@@ -1,0 +1,349 @@
+package schema
+
+import (
+	"fmt"
+	"sort"
+)
+
+// OperationKind identifies a physical database schema change.
+type OperationKind string
+
+const (
+	OperationCreateTable OperationKind = "create_table"
+	OperationAddColumn   OperationKind = "add_column"
+	OperationAlterColumn OperationKind = "alter_column"
+	OperationDropColumn  OperationKind = "drop_column"
+	OperationCreateIndex OperationKind = "create_index"
+	OperationDropIndex   OperationKind = "drop_index"
+)
+
+// MigrationOperation describes one planned database schema change.
+type MigrationOperation struct {
+	Kind       OperationKind
+	Table      string
+	Column     string
+	Index      string
+	Definition *ColumnSchema
+	IndexDef   *IndexSchema
+	Breaking   bool
+	Reason     string
+}
+
+// MigrationPlan describes the changes needed to align a database
+// table with its desired schema. It is a preview and is not executable
+// until explicitly approved.
+type MigrationPlan struct {
+	DocType    string
+	Table      string
+	Breaking   bool
+	Executable bool
+	Operations []MigrationOperation
+}
+
+// Planner compares desired schemas with existing database schemas.
+type Planner struct{}
+
+// NewPlanner creates a schema migration planner.
+func NewPlanner() *Planner {
+	return &Planner{}
+}
+
+// Plan creates a migration preview by comparing desired and existing schemas.
+// A nil existing schema means the table does not currently exist.
+func (p *Planner) Plan(
+	desired TableSchema,
+	existing *TableSchema,
+) (MigrationPlan, error) {
+	if desired.Name == "" {
+		return MigrationPlan{}, fmt.Errorf("desired table name is required")
+	}
+
+	if err := validateTableSchema(desired); err != nil {
+		return MigrationPlan{}, fmt.Errorf("invalid desired schema: %w", err)
+	}
+
+	plan := MigrationPlan{
+		DocType:    desired.DocType,
+		Table:      desired.Name,
+		Executable: true,
+	}
+
+	if existing == nil {
+		plan.Operations = append(plan.Operations, MigrationOperation{
+			Kind:   OperationCreateTable,
+			Table:  desired.Name,
+			Reason: "table does not exist",
+		})
+
+		for i := range desired.Columns {
+			column := desired.Columns[i]
+			plan.Operations = append(plan.Operations, MigrationOperation{
+				Kind:       OperationAddColumn,
+				Table:      desired.Name,
+				Column:     column.Name,
+				Definition: columnPointer(column),
+				Reason:     "column belongs to a new table",
+			})
+		}
+
+		for i := range desired.Indexes {
+			index := desired.Indexes[i]
+			plan.Operations = append(plan.Operations, MigrationOperation{
+				Kind:     OperationCreateIndex,
+				Table:    desired.Name,
+				Index:    index.Name,
+				IndexDef: indexPointer(index),
+				Reason:   "index belongs to a new table",
+			})
+		}
+
+		sortOperations(plan.Operations)
+		return plan, nil
+	}
+
+	if existing.Name != desired.Name {
+		return MigrationPlan{}, fmt.Errorf(
+			"cannot compare different tables: desired %q, existing %q",
+			desired.Name,
+			existing.Name,
+		)
+	}
+
+	if err := validateTableSchema(*existing); err != nil {
+		return MigrationPlan{}, fmt.Errorf("invalid existing schema: %w", err)
+	}
+
+	existingColumns := make(map[string]ColumnSchema, len(existing.Columns))
+	for _, column := range existing.Columns {
+		existingColumns[column.Name] = column
+	}
+
+	desiredColumns := make(map[string]ColumnSchema, len(desired.Columns))
+
+	for _, column := range desired.Columns {
+		desiredColumns[column.Name] = column
+
+		oldColumn, found := existingColumns[column.Name]
+		if !found {
+			breaking := !column.Nullable && column.Default == nil
+
+			plan.Operations = append(plan.Operations, MigrationOperation{
+				Kind:       OperationAddColumn,
+				Table:      desired.Name,
+				Column:     column.Name,
+				Definition: columnPointer(column),
+				Breaking:   breaking,
+				Reason:     "column does not exist",
+			})
+
+			if breaking {
+				plan.Breaking = true
+			}
+			continue
+		}
+
+		if oldColumn.DataType != column.DataType ||
+			oldColumn.Nullable != column.Nullable ||
+			oldColumn.Unique != column.Unique ||
+			oldColumn.PrimaryKey != column.PrimaryKey ||
+			!defaultsEqual(oldColumn.Default, column.Default) {
+
+			plan.Operations = append(plan.Operations, MigrationOperation{
+				Kind:       OperationAlterColumn,
+				Table:      desired.Name,
+				Column:     column.Name,
+				Definition: columnPointer(column),
+				Breaking:   true,
+				Reason:     "column definition has changed",
+			})
+
+			plan.Breaking = true
+			plan.Executable = false
+		}
+	}
+
+	// Removed columns require a destructive migration.
+	for _, oldColumn := range existing.Columns {
+		if _, found := desiredColumns[oldColumn.Name]; found {
+			continue
+		}
+
+		plan.Operations = append(plan.Operations, MigrationOperation{
+			Kind:     OperationDropColumn,
+			Table:    desired.Name,
+			Column:   oldColumn.Name,
+			Breaking: true,
+			Reason:   "column is no longer present in the desired schema",
+		})
+
+		plan.Breaking = true
+		plan.Executable = false
+	}
+
+	plan.Operations = append(
+		plan.Operations,
+		p.planIndexes(desired, *existing)...,
+	)
+
+	sortOperations(plan.Operations)
+	return plan, nil
+}
+
+// planIndexes compares existing and desired indexes.
+func (p *Planner) planIndexes(
+	desired TableSchema,
+	existing TableSchema,
+) []MigrationOperation {
+	existingIndexes := make(map[string]IndexSchema, len(existing.Indexes))
+
+	for _, index := range existing.Indexes {
+		existingIndexes[index.Name] = index
+	}
+
+	desiredIndexes := make(map[string]IndexSchema, len(desired.Indexes))
+	var operations []MigrationOperation
+
+	for _, index := range desired.Indexes {
+		desiredIndexes[index.Name] = index
+
+		oldIndex, found := existingIndexes[index.Name]
+		if !found {
+			operations = append(operations, MigrationOperation{
+				Kind:     OperationCreateIndex,
+				Table:    desired.Name,
+				Index:    index.Name,
+				IndexDef: indexPointer(index),
+				Reason:   "index does not exist",
+			})
+			continue
+		}
+
+		if oldIndex.Unique != index.Unique ||
+			!stringSlicesEqual(oldIndex.Columns, index.Columns) {
+
+			operations = append(operations, MigrationOperation{
+				Kind:     OperationDropIndex,
+				Table:    desired.Name,
+				Index:    oldIndex.Name,
+				IndexDef: indexPointer(oldIndex),
+				Reason:   "existing index definition has changed",
+			})
+
+			operations = append(operations, MigrationOperation{
+				Kind:     OperationCreateIndex,
+				Table:    desired.Name,
+				Index:    index.Name,
+				IndexDef: indexPointer(index),
+				Reason:   "replacement index definition",
+			})
+		}
+	}
+
+	for _, oldIndex := range existing.Indexes {
+		if _, found := desiredIndexes[oldIndex.Name]; found {
+			continue
+		}
+
+		operations = append(operations, MigrationOperation{
+			Kind:     OperationDropIndex,
+			Table:    desired.Name,
+			Index:    oldIndex.Name,
+			IndexDef: indexPointer(oldIndex),
+			Reason:   "index is no longer present in the desired schema",
+		})
+	}
+
+	return operations
+}
+
+// validateTableSchema checks required names and duplicate schema entries.
+func validateTableSchema(table TableSchema) error {
+	columns := make(map[string]struct{}, len(table.Columns))
+
+	for _, column := range table.Columns {
+		if column.Name == "" {
+			return fmt.Errorf("column name is required")
+		}
+
+		if _, exists := columns[column.Name]; exists {
+			return fmt.Errorf("duplicate column %q", column.Name)
+		}
+
+		columns[column.Name] = struct{}{}
+	}
+
+	indexes := make(map[string]struct{}, len(table.Indexes))
+
+	for _, index := range table.Indexes {
+		if index.Name == "" {
+			return fmt.Errorf("index name is required")
+		}
+
+		if _, exists := indexes[index.Name]; exists {
+			return fmt.Errorf("duplicate index %q", index.Name)
+		}
+
+		if len(index.Columns) == 0 {
+			return fmt.Errorf("index %q has no columns", index.Name)
+		}
+
+		for _, column := range index.Columns {
+			if _, exists := columns[column]; !exists {
+				return fmt.Errorf(
+					"index %q references unknown column %q",
+					index.Name,
+					column,
+				)
+			}
+		}
+
+		indexes[index.Name] = struct{}{}
+	}
+
+	return nil
+}
+
+func columnPointer(column ColumnSchema) *ColumnSchema {
+	copy := column
+	return &copy
+}
+
+func indexPointer(index IndexSchema) *IndexSchema {
+	copy := index
+	return &copy
+}
+
+func defaultsEqual(a, b any) bool {
+	return fmt.Sprintf("%#v", a) == fmt.Sprintf("%#v", b)
+}
+
+func stringSlicesEqual(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+
+	return true
+}
+
+// sortOperations keeps operations in a predictable execution order.
+func sortOperations(operations []MigrationOperation) {
+	sort.SliceStable(operations, func(i, j int) bool {
+		a, b := operations[i], operations[j]
+
+		if operationOrder(a.Kind) != operationOrder(b.Kind) {
+			return operationOrder(a.Kind) < operationOrder(b.Kind)
+		}
+
+		if a.Column != b.Column {
+			return a.Column < b.Column
+		}
+
+		return a.Index < b.Index
+	})
+}

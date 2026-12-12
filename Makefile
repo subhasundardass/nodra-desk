@@ -1,0 +1,72 @@
+GO ?= go
+PNPM ?= pnpm
+CONFIG ?= config.yaml
+DESKTOP_DEV_PORT ?= 5174
+
+.PHONY: generate bindings frontend-install frontend-build desktop-build desktop desktop-dev-build desktop-dev server-build server dev test fmt vet
+generate:
+	$(GO) run entgo.io/ent/cmd/ent generate ./ent/schema
+	$(MAKE) bindings
+bindings:
+	wails3 generate bindings -ts -f "-tags desktop" ./cmd/desktop
+frontend-install:
+	cd frontend && $(PNPM) install
+frontend-build: bindings
+	cd frontend && $(PNPM) build
+desktop-build: frontend-build
+	mkdir -p build
+	$(GO) build -buildvcs=false -tags desktop -o build/nodra-desk ./cmd/desktop
+desktop: desktop-build
+	NODRA_DESK_CONFIG=$(CONFIG) ./build/nodra-desk
+desktop-dev-build: bindings
+	mkdir -p build
+	$(GO) build -buildvcs=false -tags desktop -o build/nodra-desk-dev ./cmd/desktop
+desktop-dev: desktop-dev-build
+	@set -eu; \
+	frontend_pid=; \
+	cleanup() { if [ -n "$$frontend_pid" ]; then kill -TERM -- "-$$frontend_pid" 2>/dev/null || true; wait "$$frontend_pid" 2>/dev/null || true; fi; }; \
+	trap cleanup EXIT INT TERM; \
+	setsid sh -c 'cd frontend && exec $(PNPM) exec vite --host 127.0.0.1 --port $(DESKTOP_DEV_PORT) --strictPort' & frontend_pid=$$!; \
+	ready=0; tries=0; \
+	while [ "$$tries" -lt 120 ]; do \
+		if curl --fail --silent http://127.0.0.1:$(DESKTOP_DEV_PORT)/ >/dev/null; then ready=1; break; fi; \
+		if ! kill -0 "$$frontend_pid" 2>/dev/null; then wait "$$frontend_pid"; exit 1; fi; \
+		tries=$$((tries + 1)); sleep 0.25; \
+	done; \
+	if [ "$$ready" -ne 1 ]; then echo 'Desktop frontend did not become ready on port $(DESKTOP_DEV_PORT)' >&2; exit 1; fi; \
+	echo 'Launching Nodra Desk desktop with frontend hot reload'; \
+	FRONTEND_DEVSERVER_URL=http://127.0.0.1:$(DESKTOP_DEV_PORT) NODRA_DESK_CONFIG=$(CONFIG) WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1 ./build/nodra-desk-dev
+server-build:
+	mkdir -p build
+	$(GO) build -buildvcs=false -o build/nodra-desk-server ./cmd/server
+server: server-build
+	NODRA_DESK_CONFIG=$(CONFIG) ./build/nodra-desk-server
+dev:
+	@set -eu; \
+	server_pid=; \
+	cleanup() { if [ -n "$$server_pid" ]; then kill "$$server_pid" 2>/dev/null || true; wait "$$server_pid" 2>/dev/null || true; fi; }; \
+	trap cleanup EXIT INT TERM; \
+	if ! curl --fail --silent http://127.0.0.1:8080/healthz >/dev/null; then \
+		mkdir -p build; \
+		$(GO) build -buildvcs=false -o build/nodra-desk-server ./cmd/server; \
+		NODRA_DESK_CONFIG=$(CONFIG) ./build/nodra-desk-server & server_pid=$$!; \
+		ready=0; tries=0; \
+		while [ "$$tries" -lt 120 ]; do \
+			if curl --fail --silent http://127.0.0.1:8080/healthz >/dev/null; then ready=1; break; fi; \
+			if ! kill -0 "$$server_pid" 2>/dev/null; then wait "$$server_pid"; exit 1; fi; \
+			tries=$$((tries + 1)); sleep 0.25; \
+		done; \
+		if [ "$$ready" -ne 1 ]; then echo 'API did not become ready at 127.0.0.1:8080' >&2; exit 1; fi; \
+	else echo 'Using API already listening at 127.0.0.1:8080'; fi; \
+	if curl --fail --silent http://127.0.0.1:5173/ >/dev/null; then \
+		echo 'Frontend is already running at http://127.0.0.1:5173/'; \
+		if [ -n "$$server_pid" ]; then wait "$$server_pid"; fi; \
+		exit 0; \
+	fi; \
+	cd frontend; $(PNPM) dev
+test:
+	$(GO) test ./...
+fmt:
+	gofmt -w $$(find . -name '*.go' -not -path './frontend/node_modules/*')
+vet:
+	$(GO) vet ./...
