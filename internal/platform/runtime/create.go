@@ -26,7 +26,8 @@ func (r *Runtime) Create(ctx context.Context, request Request) error {
 	document := documents.NewDocument(request.Resource, request.Values)
 	document.Name = strings.TrimSpace(request.Document)
 
-	if err := r.validateDocument(document, true); err != nil {
+	// Validate caller-supplied values, including read-only restrictions.
+	if err := r.validateDocument(ctx, document, request.Values); err != nil {
 		return err
 	}
 
@@ -36,7 +37,8 @@ func (r *Runtime) Create(ctx context.Context, request Request) error {
 		}
 	}
 
-	if err := r.validateDocument(document, true); err != nil {
+	// Revalidate the final document after trusted hook modifications.
+	if err := r.validateDocument(ctx, document, nil); err != nil {
 		return err
 	}
 

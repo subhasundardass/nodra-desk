@@ -17,7 +17,8 @@ func (r *Runtime) Get(
 		return documents.Document{}, errors.New("runtime document service is required")
 	}
 
-	if strings.TrimSpace(request.Document) == "" {
+	documentName := strings.TrimSpace(request.Document)
+	if documentName == "" {
 		return documents.Document{}, errors.New("document name is required")
 	}
 
@@ -25,5 +26,5 @@ func (r *Runtime) Get(
 		return documents.Document{}, err
 	}
 
-	return r.documents.Get(ctx, request.Resource, request.Document)
+	return r.documents.Get(ctx, request.Resource, documentName)
 }
