@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// Submit submits a document after checking permission and running hooks.
+// Submit submits a document after checking permission, metadata, and hooks.
 func (r *Runtime) Submit(ctx context.Context, request Request) error {
 	if r == nil || r.documents == nil {
 		return errors.New("runtime document service is required")
@@ -21,8 +21,15 @@ func (r *Runtime) Submit(ctx context.Context, request Request) error {
 		return err
 	}
 
-	document, err := r.documents.Get(ctx, request.Resource, request.Document)
+	documentName := strings.TrimSpace(request.Document)
+
+	document, err := r.documents.Get(ctx, request.Resource, documentName)
 	if err != nil {
+		return err
+	}
+
+	// Validate the document before running lifecycle hooks.
+	if err := r.validateDocument(ctx, document, nil); err != nil {
 		return err
 	}
 
@@ -32,18 +39,23 @@ func (r *Runtime) Submit(ctx context.Context, request Request) error {
 		}
 	}
 
-	if err := r.documents.Submit(ctx, request.Resource, request.Document); err != nil {
+	// Validate any changes made by the trusted hook.
+	if err := r.validateDocument(ctx, document, nil); err != nil {
 		return err
 	}
 
-	document, err = r.documents.Get(ctx, request.Resource, request.Document)
+	if err := r.documents.Submit(ctx, request.Resource, documentName); err != nil {
+		return err
+	}
+
+	document, err = r.documents.Get(ctx, request.Resource, documentName)
 	if err != nil {
 		return err
 	}
 
 	if r.hooks != nil {
 		if err := r.hooks.Run("after_submit", &document); err != nil {
-			return fmt.Errorf("after_submit hook: %w", err)
+			return err
 		}
 	}
 
@@ -64,7 +76,9 @@ func (r *Runtime) Cancel(ctx context.Context, request Request) error {
 		return err
 	}
 
-	document, err := r.documents.Get(ctx, request.Resource, request.Document)
+	documentName := strings.TrimSpace(request.Document)
+
+	document, err := r.documents.Get(ctx, request.Resource, documentName)
 	if err != nil {
 		return err
 	}
@@ -75,18 +89,18 @@ func (r *Runtime) Cancel(ctx context.Context, request Request) error {
 		}
 	}
 
-	if err := r.documents.Cancel(ctx, request.Resource, request.Document); err != nil {
+	if err := r.documents.Cancel(ctx, request.Resource, documentName); err != nil {
 		return err
 	}
 
-	document, err = r.documents.Get(ctx, request.Resource, request.Document)
+	document, err = r.documents.Get(ctx, request.Resource, documentName)
 	if err != nil {
 		return err
 	}
 
 	if r.hooks != nil {
 		if err := r.hooks.Run("after_cancel", &document); err != nil {
-			return fmt.Errorf("after_cancel hook: %w", err)
+			return err
 		}
 	}
 

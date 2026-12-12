@@ -24,7 +24,7 @@ func (r *Runtime) Update(ctx context.Context, request Request) error {
 	document, err := r.documents.Get(
 		ctx,
 		request.Resource,
-		request.Document,
+		strings.TrimSpace(request.Document),
 	)
 	if err != nil {
 		return err
@@ -34,11 +34,13 @@ func (r *Runtime) Update(ctx context.Context, request Request) error {
 		document.Values = make(map[string]any)
 	}
 
+	// Merge only the fields supplied by the caller.
 	for field, value := range request.Values {
 		document.Values[field] = value
 	}
 
-	if err := r.validateDocument(document, false); err != nil {
+	// Validate submitted fields, including read-only restrictions.
+	if err := r.validateDocument(ctx, document, request.Values); err != nil {
 		return err
 	}
 
@@ -48,7 +50,8 @@ func (r *Runtime) Update(ctx context.Context, request Request) error {
 		}
 	}
 
-	if err := r.validateDocument(document, false); err != nil {
+	// Revalidate the final document after trusted hook modifications.
+	if err := r.validateDocument(ctx, document, nil); err != nil {
 		return err
 	}
 

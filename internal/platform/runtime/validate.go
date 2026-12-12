@@ -11,6 +11,14 @@ func (r *Runtime) Validate(request Request, action string) error {
 		return errors.New("runtime is required")
 	}
 
+	if r.resources == nil {
+		return errors.New("runtime resource registry is required")
+	}
+
+	if r.methods == nil {
+		return errors.New("runtime method registry is required")
+	}
+
 	resourceName := strings.TrimSpace(request.Resource)
 	methodName := strings.TrimSpace(request.Method)
 	role := strings.TrimSpace(request.Role)

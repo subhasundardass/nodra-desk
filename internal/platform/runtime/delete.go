@@ -5,8 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-
-	"github.com/incurl/nodra-desk/internal/platform/documents"
 )
 
 // Delete removes a document after checking delete permission.
@@ -23,10 +21,12 @@ func (r *Runtime) Delete(ctx context.Context, request Request) error {
 		return err
 	}
 
+	documentName := strings.TrimSpace(request.Document)
+
 	document, err := r.documents.Get(
 		ctx,
 		request.Resource,
-		request.Document,
+		documentName,
 	)
 	if err != nil {
 		return err
@@ -41,7 +41,7 @@ func (r *Runtime) Delete(ctx context.Context, request Request) error {
 	if err := r.documents.Delete(
 		ctx,
 		request.Resource,
-		request.Document,
+		documentName,
 	); err != nil {
 		return err
 	}
@@ -49,12 +49,9 @@ func (r *Runtime) Delete(ctx context.Context, request Request) error {
 	// The deleted document is passed to after_delete hooks.
 	if r.hooks != nil {
 		if err := r.hooks.Run("after_delete", &document); err != nil {
-			return fmt.Errorf("after_delete hook: %w", err)
+			return err
 		}
 	}
 
 	return nil
 }
-
-// Keep the documents package referenced for the document lifecycle contract.
-var _ documents.Document
