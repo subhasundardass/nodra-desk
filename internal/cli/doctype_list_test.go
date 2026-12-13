@@ -75,3 +75,13 @@ func TestWriteDocTypeTableWhenEmpty(t *testing.T) {
 		t.Fatalf("empty table output is unclear: %s", output.String())
 	}
 }
+
+func TestDocTypeListRejectsUnsupportedFormatBeforeDatabaseAccess(t *testing.T) {
+	cmd := NewRootCommand()
+	cmd.SetArgs([]string{"doctype", "list", "--format", "yaml"})
+
+	err := cmd.Execute()
+	if err == nil || !strings.Contains(err.Error(), `unsupported output format "yaml"`) {
+		t.Fatalf("expected unsupported format error, got: %v", err)
+	}
+}
