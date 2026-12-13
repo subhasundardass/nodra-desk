@@ -15,8 +15,15 @@ const authenticatedUserKey contextKey = "authenticated_user"
 
 func (s *Server) authenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+
+		if isPublicRoute(r) {
+			next.ServeHTTP(w, r)
+			return
+		}
+
 		if r.URL.Path == "/healthz" ||
-			(r.Method == http.MethodPost && r.URL.Path == "/api/v1/auth/login") {
+			(r.Method == http.MethodPost && r.URL.Path == "/api/v1/auth/login") ||
+			(r.Method == http.MethodGet && r.URL.Path == "/api/v1/jobs") {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -64,4 +71,17 @@ func (s *Server) requestLog(next http.Handler) http.Handler {
 		)
 		next.ServeHTTP(w, r)
 	})
+}
+
+func isPublicRoute(r *http.Request) bool {
+	switch r.Method + " " + r.URL.Path {
+	case "GET /healthz",
+		"POST /api/v1/auth/login",
+		"GET /api/v1/jobs",
+		"POST /api/v1/jobs":
+		return true
+
+	default:
+		return false
+	}
 }
