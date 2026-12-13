@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"github.com/incurl/nodra-desk/internal/config"
+	"github.com/incurl/nodra-desk/internal/infrastructure/database"
 	"github.com/incurl/nodra-desk/internal/platform/metadata"
 	"github.com/spf13/cobra"
 )
@@ -19,14 +20,15 @@ func newDoctorCommand() *cobra.Command {
 		Long:  "Check application configuration, database connectivity, and the published DocType catalog without running schema migrations.",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			cfg, err := loadDoctorConfig(configPath)
+			cfg, err := config.Load(configPath)
 			if err != nil {
 				_, _ = fmt.Fprintf(cmd.OutOrStdout(), "[FAIL] Configuration: %v\n", err)
 				return err
 			}
 			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "[ OK ] Configuration loaded (database driver: %s)\n", cfg.Database.Driver)
 
-			cfg, db, err := openConfiguredDatabase(cmd.Context(), configPath)
+			cfg.Database.AutoMigrate = false
+			db, err := database.Open(cmd.Context(), cfg)
 			if err != nil {
 				_, _ = fmt.Fprintf(cmd.OutOrStdout(), "[FAIL] Database connection: %v\n", err)
 				return err
@@ -49,6 +51,3 @@ func newDoctorCommand() *cobra.Command {
 	return cmd
 }
 
-func loadDoctorConfig(path string) (config.Config, error) {
-	return config.Load(path)
-}
