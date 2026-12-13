@@ -151,6 +151,9 @@ func writeMigrationPreview(cmd *cobra.Command, preview migrations.MigrationPrevi
 		if target == "" {
 			target = operation.Index
 		}
+		if target == "" {
+			target = operation.Table
+		}
 		_, _ = fmt.Fprintf(cmd.OutOrStdout(), "- %-14s %-32s %s\n", operation.Kind, target, operation.Reason)
 	}
 	_, _ = fmt.Fprintln(cmd.OutOrStdout(), "Preview saved. No schema changes were applied.")
