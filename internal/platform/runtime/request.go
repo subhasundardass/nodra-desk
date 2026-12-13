@@ -7,6 +7,7 @@ type Request struct {
 	Resource string
 	Method   string
 	Role     string
+	Roles    []string
 	Document string
 	Values   map[string]any
 }

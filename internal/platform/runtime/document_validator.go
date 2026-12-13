@@ -29,7 +29,7 @@ func (r *Runtime) validateDocument(
 	}
 
 	if err := documents.ValidateDocument(document); err != nil {
-		return err
+		return fmt.Errorf("%w: %w", ErrValidation, err)
 	}
 
 	published, err := r.metadata.GetPublished(document.DocType)
@@ -39,11 +39,19 @@ func (r *Runtime) validateDocument(
 
 	if submitted != nil {
 		if err := r.validateReadOnlyFields(published.Definition, submitted); err != nil {
-			return err
+			return fmt.Errorf("%w: %w", ErrValidation, err)
 		}
 	}
 
-	return r.validateValues(ctx, document.DocType, published.Definition, document.Values, "")
+	if err := r.validateValues(ctx, document.DocType, published.Definition, document.Values, ""); err != nil {
+		if errors.Is(err, ErrInfrastructure) {
+			return err
+		}
+
+		return fmt.Errorf("%w: %w", ErrValidation, err)
+	}
+
+	return nil
 }
 
 func (r *Runtime) validateReadOnlyFields(
@@ -142,7 +150,24 @@ func (r *Runtime) validateFieldValue(
 		}
 
 		if _, err := r.documents.Get(ctx, target, name); err != nil {
-			return fmt.Errorf("%s: referenced %s document %q: %w", path, target, name, err)
+			if errors.Is(err, documents.ErrNotFound) {
+				return fmt.Errorf(
+					"%s: referenced %s document %q: %w",
+					path,
+					target,
+					name,
+					err,
+				)
+			}
+
+			return fmt.Errorf(
+				"%w: %s: failed to validate linked %s document %q: %w",
+				ErrInfrastructure,
+				path,
+				target,
+				name,
+				err,
+			)
 		}
 
 	case "Select":
