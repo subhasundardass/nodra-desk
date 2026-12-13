@@ -150,6 +150,46 @@ func (s *Server) deleteDocument(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func (s *Server) submitDocument(w http.ResponseWriter, r *http.Request) {
+	request, err := s.documentRequest(r, "submit")
+	if err != nil {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": err.Error()})
+		return
+	}
+
+	if request.Document == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "document name is required"})
+		return
+	}
+
+	if err := s.runtime.Submit(r.Context(), request); err != nil {
+		writeDocumentError(w, err)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) cancelDocument(w http.ResponseWriter, r *http.Request) {
+	request, err := s.documentRequest(r, "cancel")
+	if err != nil {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": err.Error()})
+		return
+	}
+
+	if request.Document == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "document name is required"})
+		return
+	}
+
+	if err := s.runtime.Cancel(r.Context(), request); err != nil {
+		writeDocumentError(w, err)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func writeDocumentError(w http.ResponseWriter, err error) {
 	switch {
 
