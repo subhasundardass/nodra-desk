@@ -38,7 +38,14 @@ func writeSyncPreview(cmd *cobra.Command, preview migrationPreview) error {
 		preview.DocType, preview.Plan.Table, len(preview.Plan.Operations),
 		preview.Plan.Breaking, preview.Plan.Executable, preview.ID)
 	for _, operation := range preview.Plan.Operations {
-		cmd.Printf("  - %-14s %-32s %s\n", operation.Kind, operation.Column+operation.Index, operation.Reason)
+		target := operation.Column
+		if target == "" {
+			target = operation.Index
+		}
+		if target == "" {
+			target = operation.Table
+		}
+		cmd.Printf("  - %-14s %-32s %s\n", operation.Kind, target, operation.Reason)
 	}
 	if len(preview.Plan.Operations) == 0 {
 		cmd.Printf("  (already synchronized)\n")
