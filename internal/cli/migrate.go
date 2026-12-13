@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"sort"
@@ -166,5 +165,3 @@ func emptyDash(value string) string {
 	return value
 }
 
-// Keep the JSON type explicit in this file's imports for stable command output.
-var _ = json.Valid
