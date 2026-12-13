@@ -16,6 +16,7 @@ func TestExecutorCreatesCompleteSQLiteDocTypeTable(t *testing.T) {
 		t.Fatalf("open SQLite database: %v", err)
 	}
 	defer db.Close()
+	db.SetMaxOpenConns(1)
 
 	dialect, err := NewDialect(DialectSQLite)
 	if err != nil {
