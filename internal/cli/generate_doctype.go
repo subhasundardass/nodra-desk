@@ -16,7 +16,7 @@ var moduleSlugPattern = regexp.MustCompile(`[^a-z0-9_-]+`)
 
 // newGenerateDocTypeCommand creates a starter metadata definition for a DocType.
 func newGenerateDocTypeCommand() *cobra.Command {
-	var module string = "Custom"
+	var module string
 	var description string
 	var output string
 
@@ -82,7 +82,7 @@ func newGenerateDocTypeCommand() *cobra.Command {
 		},
 	}
 
-	cmd.Flags().StringVarP(&module, "module", "m", "", "Module that owns this DocType")
+	cmd.Flags().StringVarP(&module, "module", "m", "Custom", "Module that owns this DocType (default: Custom)")
 	cmd.Flags().StringVarP(&description, "description", "d", "", "Description of this DocType")
 	cmd.Flags().StringVarP(&output, "output", "o", "", "Output file path (default: doctypes/<module>/<Name>/doctype.json)")
 
