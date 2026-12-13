@@ -44,8 +44,10 @@ func TestMigrationCommandsAreConsolidatedUnderDB(t *testing.T) {
 			t.Errorf("expected root command %q: %v", name, err)
 		}
 	}
-	if _, _, err := cmd.Find([]string{"migrate"}); err == nil {
-		t.Error("separate migrate command should not be registered")
+	for _, child := range cmd.Commands() {
+		if child.Name() == "migrate" {
+			t.Error("separate migrate command should not be registered at the root")
+		}
 	}
 }
 
