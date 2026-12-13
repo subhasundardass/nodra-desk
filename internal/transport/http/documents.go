@@ -152,6 +152,12 @@ func (s *Server) deleteDocument(w http.ResponseWriter, r *http.Request) {
 
 func writeDocumentError(w http.ResponseWriter, err error) {
 	switch {
+
+	case errors.Is(err, platformruntime.ErrValidation):
+		writeJSON(w, http.StatusBadRequest, map[string]string{
+			"error": err.Error(),
+		})
+
 	case errors.Is(err, documents.ErrNotFound):
 		writeJSON(w, http.StatusNotFound, map[string]string{
 			"error": "document not found",

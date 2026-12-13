@@ -29,7 +29,7 @@ func (r *Runtime) validateDocument(
 	}
 
 	if err := documents.ValidateDocument(document); err != nil {
-		return err
+		return fmt.Errorf("%w: %w", ErrValidation, err)
 	}
 
 	published, err := r.metadata.GetPublished(document.DocType)
@@ -39,11 +39,15 @@ func (r *Runtime) validateDocument(
 
 	if submitted != nil {
 		if err := r.validateReadOnlyFields(published.Definition, submitted); err != nil {
-			return err
+			return fmt.Errorf("%w: %w", ErrValidation, err)
 		}
 	}
 
-	return r.validateValues(ctx, document.DocType, published.Definition, document.Values, "")
+	if err := r.validateValues(ctx, document.DocType, published.Definition, document.Values, ""); err != nil {
+		return fmt.Errorf("%w: %w", ErrValidation, err)
+	}
+
+	return nil
 }
 
 func (r *Runtime) validateReadOnlyFields(
