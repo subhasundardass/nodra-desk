@@ -21,7 +21,6 @@ func (r *Runtime) Validate(request Request, action string) error {
 
 	resourceName := strings.TrimSpace(request.Resource)
 	methodName := strings.TrimSpace(request.Method)
-	role := strings.TrimSpace(request.Role)
 	action = strings.TrimSpace(action)
 
 	if resourceName == "" {
@@ -32,12 +31,19 @@ func (r *Runtime) Validate(request Request, action string) error {
 		return errors.New("method is required")
 	}
 
-	if role == "" {
-		return errors.New("role is required")
-	}
-
 	if action == "" {
 		return errors.New("action is required")
+	}
+
+	roles := request.Roles
+
+	// Retain compatibility with existing single-role callers.
+	if len(roles) == 0 && strings.TrimSpace(request.Role) != "" {
+		roles = []string{request.Role}
+	}
+
+	if len(roles) == 0 {
+		return errors.New("role is required")
 	}
 
 	resource, ok := r.resources.Get(resourceName)
@@ -54,21 +60,24 @@ func (r *Runtime) Validate(request Request, action string) error {
 		return errors.New("method does not belong to resource")
 	}
 
-	allowed := false
+	allowedMethod := false
 	for _, registeredMethod := range resource.Methods {
 		if registeredMethod == methodName {
-			allowed = true
+			allowedMethod = true
 			break
 		}
 	}
 
-	if !allowed {
+	if !allowedMethod {
 		return errors.New("method is not allowed for resource")
 	}
 
-	if !r.authorize(role, resourceName, action) {
-		return errors.New("permission denied")
+	// A permission granted by any assigned role is sufficient.
+	for _, role := range roles {
+		if r.authorize(role, resourceName, action) {
+			return nil
+		}
 	}
 
-	return nil
+	return errors.New("permission denied")
 }

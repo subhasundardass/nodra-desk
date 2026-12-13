@@ -1,0 +1,172 @@
+package httptransport
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strings"
+
+	platformauth "github.com/incurl/nodra-desk/internal/platform/auth"
+	"github.com/incurl/nodra-desk/internal/platform/documents"
+	platformruntime "github.com/incurl/nodra-desk/internal/platform/runtime"
+)
+
+type documentRequest struct {
+	Name   string         `json:"name"`
+	Values map[string]any `json:"values"`
+}
+
+func (s *Server) documentRequest(
+	r *http.Request,
+	method string,
+) (platformruntime.Request, error) {
+	user, ok := authenticatedUser(r.Context())
+	if !ok {
+		return platformruntime.Request{}, errors.New("unauthorized")
+	}
+
+	doctype := strings.TrimSpace(r.PathValue("doctype"))
+	if doctype == "" {
+		return platformruntime.Request{}, errors.New("doctype is required")
+	}
+
+	roles := make([]string, 0, len(user.Roles))
+	for _, role := range user.Roles {
+		if name := strings.TrimSpace(role.Name); name != "" {
+			roles = append(roles, name)
+		}
+	}
+
+	return platformruntime.Request{
+		Resource: doctype,
+		Method:   doctype + "." + method,
+		Roles:    roles,
+		Document: strings.TrimSpace(r.PathValue("name")),
+	}, nil
+}
+
+func (s *Server) getDocument(w http.ResponseWriter, r *http.Request) {
+	request, err := s.documentRequest(r, "get")
+	if err != nil {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": err.Error()})
+		return
+	}
+
+	document, err := s.runtime.Get(r.Context(), request)
+	if err != nil {
+		writeDocumentError(w, err)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, document)
+}
+
+func (s *Server) createDocument(w http.ResponseWriter, r *http.Request) {
+	request, err := s.documentRequest(r, "create")
+	if err != nil {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": err.Error()})
+		return
+	}
+
+	var body documentRequest
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&body); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid document request"})
+		return
+	}
+
+	if strings.TrimSpace(body.Name) == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "document name is required"})
+		return
+	}
+
+	if body.Values == nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "document values are required"})
+		return
+	}
+
+	request.Document = strings.TrimSpace(body.Name)
+	request.Values = body.Values
+
+	if err := s.runtime.Create(r.Context(), request); err != nil {
+		writeDocumentError(w, err)
+		return
+	}
+
+	writeJSON(w, http.StatusCreated, map[string]string{
+		"doctype": request.Resource,
+		"name":    request.Document,
+	})
+}
+
+func (s *Server) updateDocument(w http.ResponseWriter, r *http.Request) {
+	request, err := s.documentRequest(r, "update")
+	if err != nil {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": err.Error()})
+		return
+	}
+
+	if request.Document == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "document name is required"})
+		return
+	}
+
+	var body documentRequest
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&body); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid document request"})
+		return
+	}
+
+	if body.Values == nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "document values are required"})
+		return
+	}
+
+	request.Values = body.Values
+
+	if err := s.runtime.Update(r.Context(), request); err != nil {
+		writeDocumentError(w, err)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) deleteDocument(w http.ResponseWriter, r *http.Request) {
+	request, err := s.documentRequest(r, "delete")
+	if err != nil {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": err.Error()})
+		return
+	}
+
+	if request.Document == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "document name is required"})
+		return
+	}
+
+	if err := s.runtime.Delete(r.Context(), request); err != nil {
+		writeDocumentError(w, err)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func writeDocumentError(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, documents.ErrNotFound):
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "document not found"})
+
+	case strings.Contains(err.Error(), "permission denied"):
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "permission denied"})
+
+	case strings.Contains(err.Error(), "not registered"):
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "resource or method not found"})
+
+	default:
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+	}
+}
+
+// Keep this import used if your auth package's User type is referenced
+// by the authenticatedUser helper in middleware.go.
+var _ platformauth.User
