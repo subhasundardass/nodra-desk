@@ -18,7 +18,10 @@ func newDocTypeCommand() *cobra.Command {
 		Long:  "Inspect and validate Nodra DocType metadata definitions.",
 	}
 
-	cmd.AddCommand(newDocTypeValidateCommand())
+	cmd.AddCommand(
+		newDocTypeListCommand(),
+		newDocTypeValidateCommand(),
+	)
 	return cmd
 }
 
