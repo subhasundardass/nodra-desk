@@ -44,17 +44,18 @@ func newDBStatusCommand() *cobra.Command {
 }
 
 type databaseMigrationSummary struct {
-	DocTypes       int
-	Indexes        int
-	TablesCreated  int
-	ColumnsAdded   int
-	IndexesAdded   int
-	IndexesUpdated int
-	IndexesRemoved int
+	DocTypes        int
+	Columns         int
+	Indexes         int
+	TablesCreated   int
+	ColumnsAdded    int
+	IndexesAdded    int
+	IndexesUpdated  int
+	IndexesRemoved  int
 	DocTypesUpdated int
-	AlreadyCurrent int
-	Skipped        int
-	Failed         int
+	AlreadyCurrent  int
+	Skipped         int
+	Failed          int
 }
 
 func newDBMigrateCommand() *cobra.Command {
@@ -96,6 +97,7 @@ func newDBMigrateCommand() *cobra.Command {
 				if err != nil {
 					return fmt.Errorf("plan DocType %q: %w", item.Definition.Name, err)
 				}
+				summary.Columns += len(preview.DesiredSchema.Table.Columns)
 				summary.Indexes += len(preview.DesiredSchema.Table.Indexes)
 				plans = append(plans, plannedMigration{preview: preview})
 			}
@@ -175,8 +177,9 @@ func newDBMigrateCommand() *cobra.Command {
 func writeDatabaseMigrationSummary(cmd *cobra.Command, summary databaseMigrationSummary) {
 	cmd.Printf("\nMigration summary\n")
 	writer := tabwriter.NewWriter(cmd.OutOrStdout(), 0, 4, 2, ' ', 0)
-	_, _ = fmt.Fprintf(writer, "Total DocTypes\t%d\n", summary.DocTypes)
-	_, _ = fmt.Fprintf(writer, "Total indexes\t%d\n", summary.Indexes)
+	_, _ = fmt.Fprintf(writer, "Published DocTypes\t%d\n", summary.DocTypes)
+	_, _ = fmt.Fprintf(writer, "Total columns (including system)\t%d\n", summary.Columns)
+	_, _ = fmt.Fprintf(writer, "Total DocType indexes\t%d\n", summary.Indexes)
 	_, _ = fmt.Fprintf(writer, "New DocTypes / tables\t%d\n", summary.TablesCreated)
 	_, _ = fmt.Fprintf(writer, "New columns\t%d\n", summary.ColumnsAdded)
 	_, _ = fmt.Fprintf(writer, "New indexes\t%d\n", summary.IndexesAdded)
