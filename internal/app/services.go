@@ -136,15 +136,12 @@ func NewServices(
 		hookRegistry,
 	)
 
-	// Runtime is initialized here. HTTP transport still needs to accept
-	// runtimeService before document operations can be exposed over HTTP.
-	_ = runtimeService
-
 	return &http.Server{
 		Handler: httptransport.New(
 			jobService,
 			docTypeService,
 			authService,
+			runtimeService,
 			logger,
 		).Handler(),
 	}, nil
