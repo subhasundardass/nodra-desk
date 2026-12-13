@@ -13,6 +13,7 @@ import (
 	"github.com/incurl/nodra-desk/internal/infrastructure/database"
 	"github.com/incurl/nodra-desk/internal/infrastructure/database/entjobs"
 	"github.com/incurl/nodra-desk/internal/modules/jobs"
+	platformauth "github.com/incurl/nodra-desk/internal/platform/auth"
 	"github.com/incurl/nodra-desk/internal/transport/desktop"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -40,10 +41,18 @@ func main() {
 		log.Fatalf("runtime initialization failed: %v", err)
 	}
 
-	// Keep the existing Jobs bindings until generic dispatch is implemented.
+	authService := platformauth.NewService(
+		platformauth.NewRepository(db.Client()),
+	)
+
+	// Jobs is retained temporarily as a demo module.
 	jobService := jobs.NewService(entjobs.New(db.Client()))
 
-	desktopService := desktop.NewService(jobService, runtimeService)
+	desktopService := desktop.NewService(
+		jobService,
+		authService,
+		runtimeService,
+	)
 
 	wailsApp := application.New(application.Options{
 		Name: cfg.App.Name,
