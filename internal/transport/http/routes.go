@@ -33,5 +33,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT /api/v1/documents/{doctype}/{name}", s.updateDocument)
 	mux.HandleFunc("DELETE /api/v1/documents/{doctype}/{name}", s.deleteDocument)
 
+	//
+	// mux.HandleFunc("POST /api/v1/documents/{doctype}/{name}/submit", s.submitDocument)
+	// mux.HandleFunc("POST /api/v1/documents/{doctype}/{name}/cancel", s.cancelDocument)
+
 	return s.requestLog(s.authenticate(mux))
 }
