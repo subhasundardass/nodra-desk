@@ -79,6 +79,7 @@ func newDBSyncCommand() *cobra.Command {
 			hasUnexecutable := false
 			hasUnapprovedBreaking := false
 			unsupportedSQLiteCreate := false
+			unsupportedSQLiteRequiredColumn := false
 
 			for _, item := range items {
 				preview, err := service.Preview(cmd.Context(), item.Definition)
@@ -93,6 +94,9 @@ func newDBSyncCommand() *cobra.Command {
 					for _, operation := range preview.Plan.Operations {
 						if operation.Kind == "create_table" {
 							unsupportedSQLiteCreate = true
+						}
+						if operation.Kind == "add_column" && operation.Definition != nil && !operation.Definition.Nullable && operation.Definition.Default == nil {
+							unsupportedSQLiteRequiredColumn = true
 						}
 					}
 				}
@@ -113,6 +117,9 @@ func newDBSyncCommand() *cobra.Command {
 			}
 			if unsupportedSQLiteCreate {
 				return fmt.Errorf("sync aborted: the current SQLite executor cannot safely create new DocType tables; previews were saved but no plans were applied")
+			}
+			if unsupportedSQLiteRequiredColumn {
+				return fmt.Errorf("sync aborted: SQLite cannot safely add a required column without a default; previews were saved but no plans were applied")
 			}
 			if hasUnapprovedBreaking {
 				return fmt.Errorf("sync aborted: breaking changes require --allow-breaking; no plans were applied")
