@@ -5,3 +5,4 @@
 /frontend/bindings/
 *.db
 .env
+go.sum
