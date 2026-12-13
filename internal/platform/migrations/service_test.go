@@ -265,6 +265,39 @@ func TestServicePreviewCreatesNewTable(t *testing.T) {
 	}
 }
 
+func TestServicePreviewDoesNotPersistNoOpMigration(t *testing.T) {
+	repository := newTestRepository(t)
+	desired, err := schema.NewMapper().Map(validDefinition())
+	if err != nil {
+		t.Fatalf("map test DocType: %v", err)
+	}
+
+	service := newTestService(
+		&mockIntrospector{
+			exists: true,
+			table:  desired.Table,
+		},
+		nil,
+		repository,
+	)
+
+	preview, err := service.Preview(context.Background(), validDefinition())
+	if err != nil {
+		t.Fatalf("Preview() error = %v", err)
+	}
+	if len(preview.Plan.Operations) != 0 {
+		t.Fatalf("operations = %d, want 0", len(preview.Plan.Operations))
+	}
+
+	records, err := repository.ListByDocType(context.Background(), "Customer")
+	if err != nil {
+		t.Fatalf("ListByDocType() error = %v", err)
+	}
+	if len(records) != 0 {
+		t.Fatalf("no-op preview saved %d migration records, want 0", len(records))
+	}
+}
+
 func TestServicePreviewInspectsExistingTable(t *testing.T) {
 	repository := newTestRepository(t)
 	introspector := &mockIntrospector{
