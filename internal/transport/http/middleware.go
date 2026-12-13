@@ -21,21 +21,16 @@ func (s *Server) authenticate(next http.Handler) http.Handler {
 			return
 		}
 
-		header := r.Header.Get("Authorization")
-		if !strings.HasPrefix(header, "Bearer ") {
+		parts := strings.Fields(r.Header.Get("Authorization"))
+
+		if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") {
 			writeJSON(w, http.StatusUnauthorized, map[string]string{
 				"error": "unauthorized",
 			})
 			return
 		}
 
-		token := strings.TrimSpace(strings.TrimPrefix(header, "Bearer "))
-		if token == "" {
-			writeJSON(w, http.StatusUnauthorized, map[string]string{
-				"error": "unauthorized",
-			})
-			return
-		}
+		token := parts[1]
 
 		user, err := s.auth.Authenticate(r.Context(), token)
 		if err != nil {
