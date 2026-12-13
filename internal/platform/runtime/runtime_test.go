@@ -97,6 +97,7 @@ func newTestRuntime(
 			"delete",
 			"submit",
 			"cancel",
+			"TestDocument.custom",
 		},
 	}); err != nil {
 		t.Fatalf("register resource: %v", err)
@@ -116,8 +117,19 @@ func newTestRuntime(
 			Name:     methodName,
 			Resource: "TestDocument",
 		}); err != nil {
-			t.Fatalf("register method %q: %v", methodName, err)
+			t.Fatalf("register method %s: %v", methodName, err)
 		}
+	}
+
+	if err := methodRegistry.Register(methods.Method{
+		Name:     "TestDocument.custom",
+		Resource: "TestDocument",
+		Action:   "read",
+		Handler: func(ctx context.Context, call methods.Call) (any, error) {
+			return call.Values["message"], nil
+		},
+	}); err != nil {
+		t.Fatalf("register custom method: %v", err)
 	}
 
 	documentRepository := documents.NewRepository(client)
@@ -134,6 +146,43 @@ func newTestRuntime(
 	)
 
 	return runtime, documentRepository
+}
+
+func TestRuntimeCallGetMethodRequiresDocument(t *testing.T) {
+	runtime, _ := newTestRuntime(t)
+
+	request := Request{
+		Resource: "TestDocument",
+		Method:   "get",
+		Role:     "Administrator",
+	}
+
+	_, err := runtime.Call(context.Background(), request)
+	if err == nil {
+		t.Fatal("expected error when document is missing")
+	}
+}
+
+func TestRuntimeCallCustomMethod(t *testing.T) {
+	runtime, _ := newTestRuntime(t)
+
+	request := Request{
+		Resource: "TestDocument",
+		Method:   "TestDocument.custom",
+		Role:     "Administrator",
+		Values: map[string]any{
+			"message": "Hello from custom method",
+		},
+	}
+
+	result, err := runtime.Call(context.Background(), request)
+	if err != nil {
+		t.Fatalf("call custom method: %v", err)
+	}
+
+	if result != "Hello from custom method" {
+		t.Fatalf("unexpected result: %v", result)
+	}
 }
 
 func saveTestDocument(
