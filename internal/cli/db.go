@@ -78,6 +78,7 @@ func newDBSyncCommand() *cobra.Command {
 			previews := make([]pending, 0, len(items))
 			hasUnexecutable := false
 			hasUnapprovedBreaking := false
+			unsupportedSQLiteCreate := false
 
 			for _, item := range items {
 				preview, err := service.Preview(cmd.Context(), item.Definition)
@@ -87,6 +88,13 @@ func newDBSyncCommand() *cobra.Command {
 				previews = append(previews, pending{preview: preview})
 				if !preview.Plan.Executable {
 					hasUnexecutable = true
+				}
+				if cfg.Database.Driver == "sqlite" {
+					for _, operation := range preview.Plan.Operations {
+						if operation.Kind == "create_table" {
+							unsupportedSQLiteCreate = true
+						}
+					}
 				}
 				if preview.Plan.Breaking && !allowBreaking {
 					hasUnapprovedBreaking = true
@@ -102,6 +110,9 @@ func newDBSyncCommand() *cobra.Command {
 			}
 			if hasUnexecutable {
 				return fmt.Errorf("sync aborted: one or more plans contain unsupported schema operations; no plans were applied")
+			}
+			if unsupportedSQLiteCreate {
+				return fmt.Errorf("sync aborted: the current SQLite executor cannot safely create new DocType tables; previews were saved but no plans were applied")
 			}
 			if hasUnapprovedBreaking {
 				return fmt.Errorf("sync aborted: breaking changes require --allow-breaking; no plans were applied")
