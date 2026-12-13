@@ -3,6 +3,7 @@ module github.com/incurl/nodra-desk
 go 1.26.0
 
 require (
+	github.com/spf13/cobra v1.7.0
 	entgo.io/ent v0.14.5
 	github.com/jackc/pgx/v5 v5.7.6
 	github.com/spf13/viper v1.20.1

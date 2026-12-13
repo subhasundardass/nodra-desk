@@ -1,0 +1,24 @@
+package cli
+
+import (
+	"bytes"
+	"strings"
+	"testing"
+)
+
+func TestGenerateCommandIsRegistered(t *testing.T) {
+	cmd := NewRootCommand()
+	cmd.SetArgs([]string{"generate", "--help"})
+
+	var output bytes.Buffer
+	cmd.SetOut(&output)
+	cmd.SetErr(&output)
+
+	if err := cmd.Execute(); err != nil {
+		t.Fatalf("execute generate help: %v", err)
+	}
+
+	if !strings.Contains(output.String(), "Generate application resources") {
+		t.Fatalf("generate help output is missing its description: %s", output.String())
+	}
+}
