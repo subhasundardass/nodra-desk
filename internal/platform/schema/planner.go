@@ -24,6 +24,7 @@ type MigrationOperation struct {
 	Column     string
 	Index      string
 	Definition *ColumnSchema
+	TableDef   *TableSchema
 	IndexDef   *IndexSchema
 	Breaking   bool
 	Reason     string
@@ -70,21 +71,11 @@ func (p *Planner) Plan(
 
 	if existing == nil {
 		plan.Operations = append(plan.Operations, MigrationOperation{
-			Kind:   OperationCreateTable,
-			Table:  desired.Name,
-			Reason: "table does not exist",
+			Kind:     OperationCreateTable,
+			Table:    desired.Name,
+			TableDef: tablePointer(desired),
+			Reason:   "table does not exist",
 		})
-
-		for i := range desired.Columns {
-			column := desired.Columns[i]
-			plan.Operations = append(plan.Operations, MigrationOperation{
-				Kind:       OperationAddColumn,
-				Table:      desired.Name,
-				Column:     column.Name,
-				Definition: columnPointer(column),
-				Reason:     "column belongs to a new table",
-			})
-		}
 
 		for i := range desired.Indexes {
 			index := desired.Indexes[i]
@@ -301,6 +292,11 @@ func validateTableSchema(table TableSchema) error {
 	}
 
 	return nil
+}
+
+func tablePointer(table TableSchema) *TableSchema {
+	copy := table
+	return &copy
 }
 
 func columnPointer(column ColumnSchema) *ColumnSchema {
