@@ -23,6 +23,9 @@ func NewRootCommand() *cobra.Command {
 		newVersionCommand(),
 		newGenerateCommand(),
 		newDocTypeCommand(),
+		newDBCommand(),
+		newMigrateCommand(),
+		newDoctorCommand(),
 	)
 
 	return root
