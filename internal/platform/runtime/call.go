@@ -74,7 +74,7 @@ func (r *Runtime) Call(
 	return method.Handler(ctx, methods.Call{
 		Resource: request.Resource,
 		Method:   request.Method,
-		Roles:    request.Roles,
+		Roles:    roles,
 		Document: request.Document,
 		Values:   request.Values,
 	})
