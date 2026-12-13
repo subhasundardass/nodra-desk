@@ -1,8 +1,33 @@
 package migrations
 
 import (
+	"time"
+
 	"github.com/incurl/nodra-desk/internal/platform/schema"
 )
+
+// MigrationStatus represents the lifecycle state of a migration record.
+type MigrationStatus string
+
+const (
+	MigrationStatusPreview  MigrationStatus = "preview"
+	MigrationStatusApproved MigrationStatus = "approved"
+	MigrationStatusExecuted MigrationStatus = "executed"
+	MigrationStatusFailed   MigrationStatus = "failed"
+)
+
+// MigrationRecord stores the migration plan and its execution history.
+type MigrationRecord struct {
+	ID         string
+	DocType    string
+	Table      string
+	Status     MigrationStatus
+	Plan       schema.MigrationPlan
+	CreatedAt  time.Time
+	ApprovedAt *time.Time
+	ExecutedAt *time.Time
+	Error      string
+}
 
 // MigrationPreview contains the migration ID, desired schema, existing
 // schema, and proposed operations. It is saved before execution.

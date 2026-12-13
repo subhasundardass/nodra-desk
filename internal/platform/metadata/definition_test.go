@@ -2,9 +2,15 @@ package metadata
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"strings"
 	"testing"
+
+	"entgo.io/ent/dialect"
+	entsql "entgo.io/ent/dialect/sql"
+	"github.com/incurl/nodra-desk/ent"
+	_ "modernc.org/sqlite"
 )
 
 func TestBundledSalesInvoiceDefinitionValidates(t *testing.T) {
@@ -117,52 +123,50 @@ func TestOptionsNormalizeFromJSON(t *testing.T) {
 	}
 }
 
-type memoryCatalog struct {
-	items map[string]VersionedDefinition
-}
-
-func (m *memoryCatalog) EnsurePublished(_ context.Context, def Definition) (VersionedDefinition, error) {
-	if current, ok := m.items[def.Name]; ok {
-		return current, nil
-	}
-	checksum, err := Checksum(def)
-	if err != nil {
-		return VersionedDefinition{}, err
-	}
-	item := VersionedDefinition{Definition: Normalize(def), Version: 1, Checksum: checksum}
-	m.items[def.Name] = item
-	return item, nil
-}
-func (m *memoryCatalog) ListPublished(context.Context) ([]VersionedDefinition, error) {
-	out := make([]VersionedDefinition, 0, len(m.items))
-	for _, item := range m.items {
-		out = append(out, item)
-	}
-	return out, nil
-}
-func (m *memoryCatalog) GetPublished(_ context.Context, name string) (VersionedDefinition, error) {
-	item, ok := m.items[name]
-	if !ok {
-		return VersionedDefinition{}, ErrNotFound
-	}
-	return item, nil
-}
-
 func TestServicePlansAgainstPublishedRevision(t *testing.T) {
-	service, err := NewService(context.Background(), &memoryCatalog{items: map[string]VersionedDefinition{}})
+	ctx := context.Background()
+
+	db, err := sql.Open(
+		"sqlite",
+		"file:metadata-test?mode=memory&cache=shared&_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)",
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	client := ent.NewClient(
+		ent.Driver(entsql.OpenDB(dialect.SQLite, db)),
+	)
+	defer func() {
+		if err := client.Close(); err != nil {
+			t.Errorf("close Ent client: %v", err)
+		}
+	}()
+
+	if err := client.Schema.Create(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	repo := NewRepository(client)
+
+	service, err := NewService(ctx, repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+
 	current, err := service.GetPublished("SalesInvoice")
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	proposed := Normalize(current.Definition)
 	proposed.Description = "updated metadata"
-	plan, err := service.Plan(context.Background(), proposed)
+
+	plan, err := service.Plan(ctx, proposed)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if plan.FromVersion != 1 || plan.ToVersion != 2 || plan.Executable {
 		t.Fatalf("unexpected plan: %#v", plan)
 	}

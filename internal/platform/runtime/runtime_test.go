@@ -2,129 +2,49 @@ package runtime
 
 import (
 	"context"
-	"errors"
+	"database/sql"
 	"testing"
 
+	"entgo.io/ent/dialect"
+	entsql "entgo.io/ent/dialect/sql"
+	"github.com/incurl/nodra-desk/ent"
 	"github.com/incurl/nodra-desk/internal/platform/documents"
 	"github.com/incurl/nodra-desk/internal/platform/hooks"
 	"github.com/incurl/nodra-desk/internal/platform/metadata"
 	"github.com/incurl/nodra-desk/internal/platform/methods"
 	platformregistry "github.com/incurl/nodra-desk/internal/platform/registry"
+	_ "modernc.org/sqlite"
 )
 
-type testCatalog struct {
-	items map[string]metadata.VersionedDefinition
-}
-
-func newTestCatalog(definition metadata.Definition) *testCatalog {
-	checksum, _ := metadata.Checksum(definition)
-
-	return &testCatalog{
-		items: map[string]metadata.VersionedDefinition{
-			definition.Name: {
-				Definition: definition,
-				Version:    1,
-				Checksum:   checksum,
-			},
-		},
-	}
-}
-
-func (c *testCatalog) EnsurePublished(
-	_ context.Context,
-	definition metadata.Definition,
-) (metadata.VersionedDefinition, error) {
-	if item, ok := c.items[definition.Name]; ok {
-		return item, nil
-	}
-
-	checksum, err := metadata.Checksum(definition)
-	if err != nil {
-		return metadata.VersionedDefinition{}, err
-	}
-
-	item := metadata.VersionedDefinition{
-		Definition: definition,
-		Version:    1,
-		Checksum:   checksum,
-	}
-
-	c.items[definition.Name] = item
-	return item, nil
-}
-
-func (c *testCatalog) ListPublished(
-	_ context.Context,
-) ([]metadata.VersionedDefinition, error) {
-	result := make([]metadata.VersionedDefinition, 0, len(c.items))
-
-	for _, item := range c.items {
-		result = append(result, item)
-	}
-
-	return result, nil
-}
-
-func (c *testCatalog) GetPublished(
-	_ context.Context,
-	name string,
-) (metadata.VersionedDefinition, error) {
-	item, ok := c.items[name]
-	if !ok {
-		return metadata.VersionedDefinition{}, metadata.ErrNotFound
-	}
-
-	return item, nil
-}
-
-type testDocumentRepository struct {
-	items map[string]documents.Document
-}
-
-func newTestDocumentRepository() *testDocumentRepository {
-	return &testDocumentRepository{
-		items: make(map[string]documents.Document),
-	}
-}
-
-func (r *testDocumentRepository) Create(
-	_ context.Context,
-	document documents.Document,
-) error {
-	r.items[document.Name] = document
-	return nil
-}
-
-func (r *testDocumentRepository) Get(
-	_ context.Context,
-	_, name string,
-) (documents.Document, error) {
-	document, ok := r.items[name]
-	if !ok {
-		return documents.Document{}, errors.New("document not found")
-	}
-
-	return document, nil
-}
-
-func (r *testDocumentRepository) Update(
-	_ context.Context,
-	document documents.Document,
-) error {
-	r.items[document.Name] = document
-	return nil
-}
-
-func (r *testDocumentRepository) Delete(
-	_ context.Context,
-	_, name string,
-) error {
-	delete(r.items, name)
-	return nil
-}
-
-func newTestRuntime(t *testing.T) (*Runtime, *testDocumentRepository) {
+func newTestRuntime(
+	t *testing.T,
+) (*Runtime, *documents.Repository) {
 	t.Helper()
+
+	ctx := context.Background()
+
+	sqlDB, err := sql.Open(
+		"sqlite",
+		"file:"+t.Name()+"?mode=memory&cache=shared&_pragma=foreign_keys(1)",
+	)
+	if err != nil {
+		t.Fatalf("open test database: %v", err)
+	}
+
+	client := ent.NewClient(
+		ent.Driver(entsql.OpenDB(dialect.SQLite, sqlDB)),
+	)
+
+	if err := client.Schema.Create(ctx); err != nil {
+		_ = client.Close()
+		_ = sqlDB.Close()
+		t.Fatalf("create test schema: %v", err)
+	}
+
+	t.Cleanup(func() {
+		_ = client.Close()
+		_ = sqlDB.Close()
+	})
 
 	definition := metadata.Normalize(metadata.Definition{
 		Name:   "TestDocument",
@@ -155,14 +75,19 @@ func newTestRuntime(t *testing.T) (*Runtime, *testDocumentRepository) {
 		},
 	})
 
-	catalog := newTestCatalog(definition)
+	metadataRepository := metadata.NewRepository(client)
 
-	metadataService, err := metadata.NewService(context.Background(), catalog)
+	if _, err := metadataRepository.EnsurePublished(ctx, definition); err != nil {
+		t.Fatalf("publish test DocType: %v", err)
+	}
+
+	metadataService, err := metadata.NewService(ctx, metadataRepository)
 	if err != nil {
 		t.Fatalf("create metadata service: %v", err)
 	}
 
 	resources := platformregistry.NewRegistry()
+
 	if err := resources.Register(platformregistry.Resource{
 		Name: "TestDocument",
 		Methods: []string{
@@ -195,8 +120,8 @@ func newTestRuntime(t *testing.T) (*Runtime, *testDocumentRepository) {
 		}
 	}
 
-	repository := newTestDocumentRepository()
-	documentService := documents.NewService(repository)
+	documentRepository := documents.NewRepository(client)
+	documentService := documents.NewService(documentRepository)
 	hookRegistry := hooks.NewRegistry()
 
 	runtime := New(
@@ -208,21 +133,51 @@ func newTestRuntime(t *testing.T) (*Runtime, *testDocumentRepository) {
 		hookRegistry,
 	)
 
-	return runtime, repository
+	return runtime, documentRepository
+}
+
+func saveTestDocument(
+	t *testing.T,
+	repository *documents.Repository,
+	document documents.Document,
+) {
+	t.Helper()
+
+	if err := repository.Create(context.Background(), document); err != nil {
+		t.Fatalf("save test document: %v", err)
+	}
+}
+
+func getTestDocument(
+	t *testing.T,
+	repository *documents.Repository,
+	name string,
+) documents.Document {
+	t.Helper()
+
+	document, err := repository.Get(
+		context.Background(),
+		"TestDocument",
+		name,
+	)
+	if err != nil {
+		t.Fatalf("get test document %q: %v", name, err)
+	}
+
+	return document
 }
 
 func TestRuntimeGet(t *testing.T) {
 	runtime, repository := newTestRuntime(t)
 
-	repository.items["TEST-GET"] = documents.NewDocument(
+	document := documents.NewDocument(
 		"TestDocument",
 		map[string]any{
 			"title": "Existing document",
 		},
 	)
-	document := repository.items["TEST-GET"]
 	document.Name = "TEST-GET"
-	repository.items["TEST-GET"] = document
+	saveTestDocument(t, repository, document)
 
 	request := Request{
 		Resource: "TestDocument",
@@ -256,7 +211,7 @@ func TestRuntimeUpdatePreservesUnchangedFields(t *testing.T) {
 		},
 	)
 	document.Name = "TEST-UPDATE"
-	repository.items[document.Name] = document
+	saveTestDocument(t, repository, document)
 
 	request := Request{
 		Resource: "TestDocument",
@@ -272,7 +227,7 @@ func TestRuntimeUpdatePreservesUnchangedFields(t *testing.T) {
 		t.Fatalf("update document: %v", err)
 	}
 
-	updated := repository.items["TEST-UPDATE"]
+	updated := getTestDocument(t, repository, "TEST-UPDATE")
 
 	if updated.Values["title"] != "Updated title" {
 		t.Fatal("title was not updated")
@@ -293,7 +248,7 @@ func TestRuntimeUpdateRejectsUnknownField(t *testing.T) {
 		},
 	)
 	document.Name = "TEST-INVALID"
-	repository.items[document.Name] = document
+	saveTestDocument(t, repository, document)
 
 	request := Request{
 		Resource: "TestDocument",
@@ -309,7 +264,7 @@ func TestRuntimeUpdateRejectsUnknownField(t *testing.T) {
 		t.Fatal("expected unknown field error")
 	}
 
-	if repository.items["TEST-INVALID"].Values["title"] != "Original title" {
+	if getTestDocument(t, repository, "TEST-INVALID").Values["title"] != "Original title" {
 		t.Fatal("invalid update changed the document")
 	}
 }
@@ -331,14 +286,7 @@ func TestRuntimeCreate(t *testing.T) {
 		t.Fatalf("create document: %v", err)
 	}
 
-	if len(repository.items) != 1 {
-		t.Fatalf("expected one saved document, got %d", len(repository.items))
-	}
-
-	document, ok := repository.items["TEST-001"]
-	if !ok {
-		t.Fatal("document was not saved with the expected name")
-	}
+	document := getTestDocument(t, repository, "TEST-001")
 
 	if document.Values["title"] != "Test document" {
 		t.Fatal("document title was not saved correctly")
@@ -362,7 +310,8 @@ func TestRuntimeCreatePermissionDenied(t *testing.T) {
 		t.Fatal("expected permission error")
 	}
 
-	if len(repository.items) != 0 {
+	_, err := repository.Get(context.Background(), "TestDocument", "TEST-002")
+	if err == nil {
 		t.Fatal("document should not have been saved")
 	}
 }
@@ -385,7 +334,8 @@ func TestRuntimeCreateRejectsUnknownField(t *testing.T) {
 		t.Fatal("expected unknown field error")
 	}
 
-	if len(repository.items) != 0 {
+	_, err := repository.Get(context.Background(), "TestDocument", "TEST-003")
+	if err == nil {
 		t.Fatal("invalid document should not have been saved")
 	}
 }
@@ -428,10 +378,7 @@ func TestRuntimeCreateRunsHooks(t *testing.T) {
 		t.Fatal("before_create hook was not called")
 	}
 
-	document, ok := repository.items["TEST-004"]
-	if !ok {
-		t.Fatal("document was not saved")
-	}
+	document := getTestDocument(t, repository, "TEST-004")
 
 	if document.Values["title"] != "Changed by hook" {
 		t.Fatal("hook modification was not persisted")
@@ -446,7 +393,7 @@ func TestRuntimeDelete(t *testing.T) {
 		map[string]any{"title": "Delete me"},
 	)
 	document.Name = "TEST-DELETE"
-	repository.items[document.Name] = document
+	saveTestDocument(t, repository, document)
 
 	request := Request{
 		Resource: "TestDocument",
@@ -459,7 +406,8 @@ func TestRuntimeDelete(t *testing.T) {
 		t.Fatalf("delete document: %v", err)
 	}
 
-	if _, exists := repository.items["TEST-DELETE"]; exists {
+	_, err := repository.Get(context.Background(), "TestDocument", "TEST-DELETE")
+	if err == nil {
 		t.Fatal("document was not deleted")
 	}
 }
@@ -472,7 +420,7 @@ func TestRuntimeDeleteRunsHooks(t *testing.T) {
 		map[string]any{"title": "Delete me"},
 	)
 	document.Name = "TEST-DELETE-HOOK"
-	repository.items[document.Name] = document
+	saveTestDocument(t, repository, document)
 
 	beforeCalled := false
 	afterCalled := false
@@ -524,7 +472,7 @@ func TestRuntimeSubmit(t *testing.T) {
 		map[string]any{"title": "Submit me"},
 	)
 	document.Name = "TEST-SUBMIT"
-	repository.items[document.Name] = document
+	saveTestDocument(t, repository, document)
 
 	request := Request{
 		Resource: "TestDocument",
@@ -537,7 +485,7 @@ func TestRuntimeSubmit(t *testing.T) {
 		t.Fatalf("submit document: %v", err)
 	}
 
-	if repository.items["TEST-SUBMIT"].DocStatus != documents.DocStatusSubmitted {
+	if getTestDocument(t, repository, "TEST-SUBMIT").DocStatus != documents.DocStatusSubmitted {
 		t.Fatal("document was not submitted")
 	}
 }
@@ -550,7 +498,7 @@ func TestRuntimeSubmitRunsHooks(t *testing.T) {
 		map[string]any{"title": "Submit me"},
 	)
 	document.Name = "TEST-SUBMIT-HOOK"
-	repository.items[document.Name] = document
+	saveTestDocument(t, repository, document)
 
 	beforeCalled := false
 	afterCalled := false
@@ -594,7 +542,7 @@ func TestRuntimeCancel(t *testing.T) {
 	)
 	document.Name = "TEST-CANCEL"
 	document.DocStatus = documents.DocStatusSubmitted
-	repository.items[document.Name] = document
+	saveTestDocument(t, repository, document)
 
 	request := Request{
 		Resource: "TestDocument",
@@ -607,7 +555,7 @@ func TestRuntimeCancel(t *testing.T) {
 		t.Fatalf("cancel document: %v", err)
 	}
 
-	if repository.items["TEST-CANCEL"].DocStatus != documents.DocStatusCancelled {
+	if getTestDocument(t, repository, "TEST-CANCEL").DocStatus != documents.DocStatusCancelled {
 		t.Fatal("document was not cancelled")
 	}
 }
@@ -621,7 +569,7 @@ func TestRuntimeCancelRunsHooks(t *testing.T) {
 	)
 	document.Name = "TEST-CANCEL-HOOK"
 	document.DocStatus = documents.DocStatusSubmitted
-	repository.items[document.Name] = document
+	saveTestDocument(t, repository, document)
 
 	beforeCalled := false
 	afterCalled := false
