@@ -153,15 +153,29 @@ func (s *Server) deleteDocument(w http.ResponseWriter, r *http.Request) {
 func writeDocumentError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, documents.ErrNotFound):
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "document not found"})
+		writeJSON(w, http.StatusNotFound, map[string]string{
+			"error": "document not found",
+		})
 
-	case strings.Contains(err.Error(), "permission denied"):
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "permission denied"})
+	case errors.Is(err, platformruntime.ErrPermissionDenied):
+		writeJSON(w, http.StatusForbidden, map[string]string{
+			"error": "permission denied",
+		})
 
-	case strings.Contains(err.Error(), "not registered"):
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "resource or method not found"})
+	case errors.Is(err, platformruntime.ErrResourceNotRegistered),
+		errors.Is(err, platformruntime.ErrMethodNotRegistered):
+		writeJSON(w, http.StatusNotFound, map[string]string{
+			"error": "resource or method not found",
+		})
+
+	case errors.Is(err, platformruntime.ErrInvalidRequest):
+		writeJSON(w, http.StatusBadRequest, map[string]string{
+			"error": err.Error(),
+		})
 
 	default:
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		writeJSON(w, http.StatusInternalServerError, map[string]string{
+			"error": "internal server error",
+		})
 	}
 }

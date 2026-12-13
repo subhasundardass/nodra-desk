@@ -1,0 +1,10 @@
+package runtime
+
+import "errors"
+
+var (
+	ErrPermissionDenied      = errors.New("permission denied")
+	ErrResourceNotRegistered = errors.New("resource is not registered")
+	ErrMethodNotRegistered   = errors.New("method is not registered")
+	ErrInvalidRequest        = errors.New("invalid runtime request")
+)

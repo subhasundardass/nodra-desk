@@ -2,10 +2,12 @@ package runtime
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 )
 
 // Validate checks whether a request is registered and authorized.
+
 func (r *Runtime) Validate(request Request, action string) error {
 	if r == nil {
 		return errors.New("runtime is required")
@@ -24,15 +26,15 @@ func (r *Runtime) Validate(request Request, action string) error {
 	action = strings.TrimSpace(action)
 
 	if resourceName == "" {
-		return errors.New("resource is required")
+		return fmt.Errorf("%w: resource is required", ErrInvalidRequest)
 	}
 
 	if methodName == "" {
-		return errors.New("method is required")
+		return fmt.Errorf("%w: method is required", ErrInvalidRequest)
 	}
 
 	if action == "" {
-		return errors.New("action is required")
+		return fmt.Errorf("%w: action is required", ErrInvalidRequest)
 	}
 
 	roles := request.Roles
@@ -43,21 +45,21 @@ func (r *Runtime) Validate(request Request, action string) error {
 	}
 
 	if len(roles) == 0 {
-		return errors.New("role is required")
+		return fmt.Errorf("%w: role is required", ErrInvalidRequest)
 	}
 
 	resource, ok := r.resources.Get(resourceName)
 	if !ok {
-		return errors.New("resource is not registered")
+		return ErrResourceNotRegistered
 	}
 
 	method, ok := r.methods.Get(methodName)
 	if !ok {
-		return errors.New("method is not registered")
+		return ErrMethodNotRegistered
 	}
 
 	if method.Resource != resource.Name {
-		return errors.New("method does not belong to resource")
+		return fmt.Errorf("%w: method does not belong to resource", ErrInvalidRequest)
 	}
 
 	allowedMethod := false
@@ -69,7 +71,7 @@ func (r *Runtime) Validate(request Request, action string) error {
 	}
 
 	if !allowedMethod {
-		return errors.New("method is not allowed for resource")
+		return fmt.Errorf("%w: method is not allowed for resource", ErrInvalidRequest)
 	}
 
 	// A permission granted by any assigned role is sufficient.
@@ -79,5 +81,5 @@ func (r *Runtime) Validate(request Request, action string) error {
 		}
 	}
 
-	return errors.New("permission denied")
+	return ErrPermissionDenied
 }
