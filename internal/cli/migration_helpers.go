@@ -9,6 +9,7 @@ import (
 	"github.com/incurl/nodra-desk/internal/platform/metadata"
 	"github.com/incurl/nodra-desk/internal/platform/migrations"
 	"github.com/incurl/nodra-desk/internal/platform/schema"
+	"github.com/spf13/cobra"
 )
 
 type migrationPreview = migrations.MigrationPreview
@@ -32,15 +33,15 @@ func newMigrationService(cfg config.Config, db *database.Database) (*migrations.
 	return migrations.NewService(introspector, executor, repository), nil
 }
 
-func writeSyncPreview(cmd interface{ Printf(string, ...any) (int, error) }, preview migrationPreview) error {
-	_, _ = cmd.Printf("%s  table=%s  operations=%d  breaking=%t  executable=%t  migration=%s\n",
+func writeSyncPreview(cmd *cobra.Command, preview migrationPreview) error {
+	cmd.Printf("%s  table=%s  operations=%d  breaking=%t  executable=%t  migration=%s\n",
 		preview.DocType, preview.Plan.Table, len(preview.Plan.Operations),
 		preview.Plan.Breaking, preview.Plan.Executable, preview.ID)
 	for _, operation := range preview.Plan.Operations {
-		_, _ = cmd.Printf("  - %-14s %-32s %s\n", operation.Kind, operation.Column+operation.Index, operation.Reason)
+		cmd.Printf("  - %-14s %-32s %s\n", operation.Kind, operation.Column+operation.Index, operation.Reason)
 	}
 	if len(preview.Plan.Operations) == 0 {
-		_, _ = cmd.Printf("  (already synchronized)\n")
+		cmd.Printf("  (already synchronized)\n")
 	}
 	return nil
 }
