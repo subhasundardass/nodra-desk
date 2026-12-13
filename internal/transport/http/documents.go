@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"strings"
 
-	platformauth "github.com/incurl/nodra-desk/internal/platform/auth"
 	"github.com/incurl/nodra-desk/internal/platform/documents"
 	platformruntime "github.com/incurl/nodra-desk/internal/platform/runtime"
 )
@@ -166,7 +165,3 @@ func writeDocumentError(w http.ResponseWriter, err error) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 	}
 }
-
-// Keep this import used if your auth package's User type is referenced
-// by the authenticatedUser helper in middleware.go.
-var _ platformauth.User
