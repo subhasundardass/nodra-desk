@@ -48,7 +48,7 @@ func (s *Server) documentRequest(
 func (s *Server) getDocument(w http.ResponseWriter, r *http.Request) {
 	request, err := s.documentRequest(r, "get")
 	if err != nil {
-		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": err.Error()})
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
 		return
 	}
 
@@ -191,10 +191,9 @@ func (s *Server) cancelDocument(w http.ResponseWriter, r *http.Request) {
 
 func writeDocumentError(w http.ResponseWriter, err error) {
 	switch {
-
 	case errors.Is(err, platformruntime.ErrValidation):
 		writeJSON(w, http.StatusBadRequest, map[string]string{
-			"error": err.Error(),
+			"error": "document validation failed",
 		})
 
 	case errors.Is(err, documents.ErrNotFound):
@@ -215,7 +214,7 @@ func writeDocumentError(w http.ResponseWriter, err error) {
 
 	case errors.Is(err, platformruntime.ErrInvalidRequest):
 		writeJSON(w, http.StatusBadRequest, map[string]string{
-			"error": err.Error(),
+			"error": "invalid request",
 		})
 
 	default:
