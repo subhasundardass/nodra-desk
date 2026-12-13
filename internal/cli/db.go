@@ -54,6 +54,7 @@ type databaseMigrationSummary struct {
 	DocTypesUpdated int
 	AlreadyCurrent int
 	Skipped        int
+	Failed         int
 }
 
 func newDBMigrateCommand() *cobra.Command {
@@ -111,10 +112,14 @@ func newDBMigrateCommand() *cobra.Command {
 				if !preview.Plan.Executable || preview.Plan.Breaking {
 					summary.Skipped++
 					cmd.Printf("[SKIPPED] %s: breaking or unsupported schema changes require manual review\n", preview.DocType)
+					for _, operation := range operations {
+						cmd.Printf("          - %s %s: %s\n", operation.Kind, operation.Column+operation.Index, operation.Reason)
+					}
 					continue
 				}
 
 				if err := service.Execute(cmd.Context(), preview, migrations.MigrationApproval{Approved: true}); err != nil {
+					summary.Failed++
 					writeDatabaseMigrationSummary(cmd, summary)
 					return fmt.Errorf("migrate DocType %q: %w", preview.DocType, err)
 				}
@@ -172,7 +177,7 @@ func writeDatabaseMigrationSummary(cmd *cobra.Command, summary databaseMigration
 	writer := tabwriter.NewWriter(cmd.OutOrStdout(), 0, 4, 2, ' ', 0)
 	_, _ = fmt.Fprintf(writer, "Total DocTypes\t%d\n", summary.DocTypes)
 	_, _ = fmt.Fprintf(writer, "Total indexes\t%d\n", summary.Indexes)
-	_, _ = fmt.Fprintf(writer, "New tables\t%d\n", summary.TablesCreated)
+	_, _ = fmt.Fprintf(writer, "New DocTypes / tables\t%d\n", summary.TablesCreated)
 	_, _ = fmt.Fprintf(writer, "New columns\t%d\n", summary.ColumnsAdded)
 	_, _ = fmt.Fprintf(writer, "New indexes\t%d\n", summary.IndexesAdded)
 	_, _ = fmt.Fprintf(writer, "Updated indexes\t%d\n", summary.IndexesUpdated)
@@ -180,5 +185,6 @@ func writeDatabaseMigrationSummary(cmd *cobra.Command, summary databaseMigration
 	_, _ = fmt.Fprintf(writer, "Updated DocTypes\t%d\n", summary.DocTypesUpdated)
 	_, _ = fmt.Fprintf(writer, "Already up to date\t%d\n", summary.AlreadyCurrent)
 	_, _ = fmt.Fprintf(writer, "Skipped for review\t%d\n", summary.Skipped)
+	_, _ = fmt.Fprintf(writer, "Failed\t%d\n", summary.Failed)
 	_ = writer.Flush()
 }
