@@ -3,6 +3,7 @@ package httptransport
 import (
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"strings"
 
@@ -67,9 +68,8 @@ func (s *Server) createDocument(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var body documentRequest
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&body); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid document request"})
+	body, ok := decodeDocumentRequest(w, r)
+	if !ok {
 		return
 	}
 
@@ -109,9 +109,8 @@ func (s *Server) updateDocument(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var body documentRequest
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&body); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid document request"})
+	body, ok := decodeDocumentRequest(w, r)
+	if !ok {
 		return
 	}
 
@@ -224,4 +223,35 @@ func writeDocumentError(w http.ResponseWriter, err error) {
 			"error": "internal server error",
 		})
 	}
+}
+
+func decodeDocumentRequest(w http.ResponseWriter, r *http.Request) (documentRequest, bool) {
+	var body documentRequest
+
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
+	decoder.DisallowUnknownFields()
+
+	if err := decoder.Decode(&body); err != nil {
+		var maxBytesError *http.MaxBytesError
+		if errors.As(err, &maxBytesError) {
+			writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{
+				"error": "request body too large",
+			})
+		} else {
+			writeJSON(w, http.StatusBadRequest, map[string]string{
+				"error": "invalid document request",
+			})
+		}
+		return documentRequest{}, false
+	}
+
+	// Reject trailing JSON or multiple JSON objects.
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		writeJSON(w, http.StatusBadRequest, map[string]string{
+			"error": "invalid document request",
+		})
+		return documentRequest{}, false
+	}
+
+	return body, true
 }

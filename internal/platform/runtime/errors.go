@@ -8,4 +8,5 @@ var (
 	ErrMethodNotRegistered   = errors.New("method is not registered")
 	ErrInvalidRequest        = errors.New("invalid runtime request")
 	ErrValidation            = errors.New("document validation failed")
+	ErrInfrastructure        = errors.New("infrastructure operation failed")
 )

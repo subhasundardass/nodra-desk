@@ -76,6 +76,11 @@ func (r *Runtime) Validate(request Request, action string) error {
 
 	// A permission granted by any assigned role is sufficient.
 	for _, role := range roles {
+		role = strings.TrimSpace(role)
+		if role == "" {
+			continue
+		}
+
 		if r.authorize(role, resourceName, action) {
 			return nil
 		}
