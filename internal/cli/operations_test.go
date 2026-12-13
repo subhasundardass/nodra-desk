@@ -11,10 +11,8 @@ func TestOperationalCommandsAreRegistered(t *testing.T) {
 		args []string
 		want []string
 	}{
-		{[]string{"db", "status", "--help"}, []string{"database accepts connections", "--config"}},
-		{[]string{"db", "sync", "--help"}, []string{"--apply", "--allow-breaking", "--config"}},
-		{[]string{"migrate", "status", "--help"}, []string{"List recorded framework and DocType migrations", "--format", "--config"}},
-		{[]string{"migrate", "plan", "--help"}, []string{"<DocType>", "--format", "--config"}},
+		{[]string{"db", "status", "--help"}, []string{"Verify that the configured database accepts connections", "--config"}},
+		{[]string{"db", "migrate", "--help"}, []string{"Synchronize all published DocType tables", "--config"}},
 		{[]string{"doctor", "--help"}, []string{"Check application configuration, database connectivity", "--config"}},
 	}
 
@@ -39,20 +37,23 @@ func TestOperationalCommandsAreRegistered(t *testing.T) {
 	}
 }
 
-func TestDBSyncRejectsBreakingApprovalWithoutApply(t *testing.T) {
+func TestMigrationCommandsAreConsolidatedUnderDB(t *testing.T) {
 	cmd := NewRootCommand()
-	cmd.SetArgs([]string{"db", "sync", "--allow-breaking"})
-	err := cmd.Execute()
-	if err == nil || !strings.Contains(err.Error(), "--allow-breaking requires --apply") {
-		t.Fatalf("expected flag validation error, got: %v", err)
+	for _, name := range []string{"db", "doctor", "doctype", "generate", "version"} {
+		if _, _, err := cmd.Find([]string{name}); err != nil {
+			t.Errorf("expected root command %q: %v", name, err)
+		}
+	}
+	if _, _, err := cmd.Find([]string{"migrate"}); err == nil {
+		t.Error("separate migrate command should not be registered")
 	}
 }
 
-func TestMigrationPlanRequiresDocType(t *testing.T) {
+func TestDBMigrateDoesNotAcceptDocTypeArguments(t *testing.T) {
 	cmd := NewRootCommand()
-	cmd.SetArgs([]string{"migrate", "plan"})
+	cmd.SetArgs([]string{"db", "migrate", "Customer"})
 	err := cmd.Execute()
 	if err == nil {
-		t.Fatal("expected missing DocType argument error")
+		t.Fatal("expected db migrate to reject positional arguments")
 	}
 }
