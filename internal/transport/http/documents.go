@@ -16,6 +16,11 @@ type documentRequest struct {
 	Values map[string]any `json:"values"`
 }
 
+type methodCallRequest struct {
+	Document string         `json:"document"`
+	Values   map[string]any `json:"values"`
+}
+
 func (s *Server) documentRequest(
 	r *http.Request,
 	method string,
@@ -253,4 +258,63 @@ func decodeDocumentRequest(w http.ResponseWriter, r *http.Request) (documentRequ
 	}
 
 	return body, true
+}
+
+// Call Method
+func (s *Server) callMethod(w http.ResponseWriter, r *http.Request) {
+	user, ok := authenticatedUser(r.Context())
+	if !ok {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{
+			"error": "unauthorized",
+		})
+		return
+	}
+
+	methodName := strings.TrimSpace(r.PathValue("method"))
+	if methodName == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{
+			"error": "method is required",
+		})
+		return
+	}
+
+	var body methodCallRequest
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
+	decoder.DisallowUnknownFields()
+
+	if err := decoder.Decode(&body); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{
+			"error": "invalid method request",
+		})
+		return
+	}
+
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		writeJSON(w, http.StatusBadRequest, map[string]string{
+			"error": "invalid method request",
+		})
+		return
+	}
+
+	roles := make([]string, 0, len(user.Roles))
+	for _, role := range user.Roles {
+		if name := strings.TrimSpace(role.Name); name != "" {
+			roles = append(roles, name)
+		}
+	}
+
+	result, err := s.runtime.Call(r.Context(), platformruntime.Request{
+		Method:   methodName,
+		Roles:    roles,
+		Document: strings.TrimSpace(body.Document),
+		Values:   body.Values,
+	})
+	if err != nil {
+		writeDocumentError(w, err)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"result": result,
+	})
 }

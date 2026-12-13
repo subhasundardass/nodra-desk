@@ -2,16 +2,87 @@ package desktop
 
 import (
 	"context"
+	"errors"
+
 	"github.com/incurl/nodra-desk/internal/modules/jobs"
+	platformauth "github.com/incurl/nodra-desk/internal/platform/auth"
+	platformruntime "github.com/incurl/nodra-desk/internal/platform/runtime"
 )
 
-type Service struct{ jobs *jobs.Service }
+type Service struct {
+	jobs    *jobs.Service
+	auth    *platformauth.Service
+	runtime *platformruntime.Runtime
+}
 
-func NewService(j *jobs.Service) *Service { return &Service{jobs: j} }
+func NewService(
+	jobService *jobs.Service,
+	authService *platformauth.Service,
+	runtimeService *platformruntime.Runtime,
+) *Service {
+	return &Service{
+		jobs:    jobService,
+		auth:    authService,
+		runtime: runtimeService,
+	}
+}
+
+func (s *Service) Login(
+	ctx context.Context,
+	request platformauth.LoginRequest,
+) (platformauth.LoginResponse, error) {
+	if s.auth == nil {
+		return platformauth.LoginResponse{}, errors.New("authentication service is required")
+	}
+
+	return s.auth.Login(ctx, request)
+}
+
+func (s *Service) Logout(ctx context.Context, token string) error {
+	if s.auth == nil {
+		return errors.New("authentication service is required")
+	}
+
+	return s.auth.Logout(ctx, token)
+}
+
 func (s *Service) GetJobs(ctx context.Context, limit, offset int) ([]jobs.DTO, error) {
 	return s.jobs.List(ctx, limit, offset)
 }
+
 func (s *Service) CreateJob(ctx context.Context, name string, input map[string]any) (jobs.DTO, error) {
 	return s.jobs.Create(ctx, name, input)
 }
-func (s *Service) CancelJob(ctx context.Context, id int) error { return s.jobs.Cancel(ctx, id) }
+
+func (s *Service) CancelJob(ctx context.Context, id int) error {
+	return s.jobs.Cancel(ctx, id)
+}
+
+func (s *Service) Call(
+	ctx context.Context,
+	token string,
+	request platformruntime.Request,
+) (any, error) {
+	if s.auth == nil {
+		return nil, errors.New("authentication service is required")
+	}
+	if s.runtime == nil {
+		return nil, errors.New("runtime is required")
+	}
+
+	user, err := s.auth.Authenticate(ctx, token)
+	if err != nil {
+		return nil, err
+	}
+
+	roles := make([]string, 0, len(user.Roles))
+	for _, role := range user.Roles {
+		roles = append(roles, role.Name)
+	}
+
+	// Never trust roles supplied by the frontend.
+	request.Role = ""
+	request.Roles = roles
+
+	return s.runtime.Call(ctx, request)
+}

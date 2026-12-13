@@ -1,85 +1,375 @@
-# nodra-desk
+# Nodra Desk
 
-nodra-desk is a Go desktop and server application foundation. It uses Wails v3 with React and TypeScript for desktop, an independent HTTP API for browser/server deployments, Ent for type-safe persistence, SQLite for standalone use, and PostgreSQL for shared deployments.
+Nodra Desk is a Go application framework for building metadata-driven desktop and server applications.
+
+It uses:
+
+- **Go** for application and platform services.
+- **Wails v3** with React and TypeScript for the desktop application.
+- **HTTP** for browser and server-based clients.
+- **Ent ORM** for type-safe database access.
+- **SQLite** for standalone installations.
+- **PostgreSQL** for shared deployments.
+
+Desktop and HTTP transports use the same application runtime. Business operations, resource registration, method dispatch, and permission validation are handled by the platform rather than duplicated across transports.
+
+## Architecture
 
 ```mermaid
-flowchart LR
-  React -->|Wails bindings| Desktop[Desktop adapter]
-  React -->|HTTP JSON| HTTP[HTTP adapter]
-  Desktop --> Jobs[Application services]
-  HTTP --> Jobs
-  Jobs --> Ent[Ent ORM]
-  Ent --> SQLite
-  Ent --> PostgreSQL
+flowchart TD
+    React[React + TypeScript]
+
+    React --> Desktop[Wails Desktop Transport]
+    React --> HTTP[HTTP Transport]
+
+    Desktop --> Runtime[Shared Runtime]
+    HTTP --> Runtime
+
+    Runtime --> Methods[Method Registry]
+    Runtime --> Resources[Resource Registry]
+    Runtime --> Permissions[Permission Service]
+    Runtime --> Documents[Document Service]
+    Runtime --> Metadata[Metadata Service]
+    Runtime --> Hooks[Hook Registry]
+
+    Methods --> Modules[Application Modules]
+    Documents --> Ent[Ent ORM]
+    Metadata --> Ent
+    Modules --> Ent
+
+    Ent --> SQLite
+    Ent --> PostgreSQL
 ```
 
-## Current scope
+## Project structure
 
-This repository was initialized from an empty workspace, so there was no existing product implementation or workflow to migrate. The current starter includes database configuration and connection wiring, Ent schemas for jobs, artifacts, settings, users, roles and sessions, a job service, an HTTP job API, a Wails desktop service, and a small React job queue. Artifact file operations, password/session flows, role authorization, background execution, and production migration execution still need their respective domain workflows before deployment.
+```text
+.
+├── cmd/
+│   ├── desktop/             # Wails desktop entry point
+│   └── server/              # HTTP server entry point
+│
+├── ent/
+│   └── schema/              # Ent database schemas
+│
+├── frontend/
+│   ├── src/                 # React application
+│   └── bindings/             # Generated Wails bindings
+│
+├── internal/
+│   ├── app/                 # Application initialization
+│   │
+│   ├── config/              # Application configuration
+│   │
+│   ├── infrastructure/
+│   │   └── database/        # Database infrastructure
+│   │
+│   ├── modules/             # Application-specific modules
+│   │
+│   ├── platform/            # Framework capabilities
+│   │   ├── auth/
+│   │   ├── documents/
+│   │   ├── hooks/
+│   │   ├── metadata/
+│   │   ├── methods/
+│   │   ├── permissions/
+│   │   ├── registry/
+│   │   └── runtime/
+│   │
+│   └── transport/
+│       ├── desktop/         # Wails adapter
+│       └── http/            # HTTP adapter
+│
+├── migrations/              # Versioned database migrations
+└── Makefile
+```
+
+## Core concepts
+
+### Runtime
+
+The runtime is the shared execution layer of Nodra Desk.
+
+It coordinates:
+
+- Resource registration.
+- Method registration and dispatch.
+- Metadata services.
+- Document operations.
+- Permission validation.
+- Application hooks.
+
+Both desktop and HTTP transports call the same runtime.
+
+The runtime is initialized through:
+
+```go
+runtimeService, err := app.NewRuntime(ctx, db)
+if err != nil {
+    return err
+}
+```
+
+### Resources and methods
+
+Resources represent registered application DocTypes.
+
+Methods represent operations that can be executed against those resources.
+
+Standard document operations include:
+
+- `get`
+- `create`
+- `update`
+- `delete`
+- `submit`
+- `cancel`
+
+Application-defined methods can also be registered with handlers.
+
+### Metadata
+
+DocType definitions describe application resources and their fields, permissions, and other metadata.
+
+Published, non-child, non-virtual DocTypes are registered as runtime resources during initialization.
+
+Ent provides the persistence layer for metadata and application documents.
+
+### Authentication and permissions
+
+Nodra Desk uses database-backed sessions.
+
+Authentication validates the session token and retrieves the current user and assigned roles from the database.
+
+The desktop adapter does not trust role information supplied by the frontend. It derives roles from the authenticated session before calling the runtime.
+
+Permissions are evaluated by the runtime using the authenticated user's roles and the resource's permission definitions.
+
+### Application modules
+
+Application-specific functionality belongs under:
+
+```text
+internal/modules/<module>
+```
+
+Modules can register resources, methods, services, and handlers without making their business logic part of the universal platform.
+
+The Jobs module currently serves as a demonstration of application-specific functionality. It is not part of the Nodra Desk core.
 
 ## Requirements
 
-- Go 1.26 or newer (required by the pinned Wails v3 release)
-- Node.js 20 or newer
-- pnpm 12.10.1 (Corepack can provide the pinned version)
-- Wails v3 CLI (`go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0`)
-- Wails v3 prerequisites for the target desktop platform
-- Atlas CLI for versioned production schema migrations
+- Go 1.26 or newer.
+- Node.js 20 or newer.
+- pnpm 12.10.1.
+- Wails v3 CLI.
+- Wails v3 platform prerequisites.
+- Atlas CLI for versioned production schema migrations.
+
+Install the Wails CLI:
+
+```sh
+go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0
+```
 
 ## Development
 
+Copy the example configuration:
+
 ```sh
 cp config.example.yaml config.yaml
+```
+
+Install frontend dependencies and build:
+
+```sh
 make frontend-install
 make frontend-build
+```
+
+Run tests:
+
+```sh
 make test
 ```
 
-The default config creates `./data/nodra-desk.db` and `./data/artifacts` as needed. SQLite uses the pure-Go `modernc.org/sqlite` driver, enables foreign keys, sets a busy timeout, and defaults to one connection to avoid desktop write contention. Configure `database.driver: postgres` and a DSN from environment/config for shared deployments; never commit credentials.
-
-Environment variables use the `NODRA_DESK_` prefix and underscore-separated keys, for example `NODRA_DESK_DATABASE_DSN` and `NODRA_DESK_HTTP_ADDRESS`. `NODRA_DESK_CONFIG` selects a YAML file.
-Run both the API and frontend together during development:
+Run the HTTP API and frontend together:
 
 ```sh
 make dev
 ```
 
-This reuses healthy API or Vite processes already on their default ports, starts any missing process, and waits for the API health check. To run them separately, start the HTTP API:
+The API is available at:
+
+```text
+http://127.0.0.1:8080
+```
+
+The frontend is available at:
+
+```text
+http://127.0.0.1:5173
+```
+
+Run the HTTP server separately:
 
 ```sh
 NODRA_DESK_CONFIG=config.yaml make server
 ```
 
-Routes currently provided: `GET /healthz`, `GET /api/v1/jobs?limit=&offset=`, `POST /api/v1/jobs`, `GET /api/v1/jobs/{id}`, and `POST /api/v1/jobs/{id}/cancel`.
+Run the frontend separately:
 
-Run the frontend in a browser during development with `cd frontend && pnpm dev`. The Vite config proxies API requests to the local server.
+```sh
+cd frontend
+pnpm dev
+```
 
-For desktop development with frontend hot reload, run:
+### Desktop development
+
+Start the desktop application with frontend hot reload:
 
 ```sh
 make desktop-dev
 ```
 
-This builds the desktop dev binary, starts Vite on `127.0.0.1:5174`, and launches the desktop app against that dev server. Frontend edits refresh in the desktop window; restart the command after Go backend edits. Press Ctrl+C to stop the desktop app and Vite. The target sets `WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1` to work around Bubblewrap restrictions on this Ubuntu development machine.
-
-Build the desktop executable without launching it:
+Build the desktop executable:
 
 ```sh
 make desktop-build
 ```
 
-Launch it with `make desktop`. If WebKit reports a Bubblewrap/user-namespace permission error in a restricted environment, run `./build/nodra-desk` from a normal host session after building. See the [Wails Linux setup guide](https://v3.wails.io/quick-start/installation/) for platform requirements.
+Launch the desktop application:
 
-Wails v3 binding generation is done with `make generate`; generated files belong under `frontend/bindings/` and are excluded from version control. Frontend API access lives in `frontend/src/api.ts`, so application views call the same operations in desktop and HTTP modes.
+```sh
+make desktop
+```
 
-## Code generation and schema changes
+The desktop build requires the native Wails dependencies for the target operating system.
 
-Ent schemas live in `ent/schema/`. Add a schema there, define fields/indexes/edges, then run `go run entgo.io/ent/cmd/ent generate ./ent/schema`. Services return application DTOs and should not expose Ent entities to frontend clients. Development auto migration is controlled by `database.auto_migrate`; production uses reviewed Atlas migration files under `migrations/` with auto migration disabled. See [migrations/README.md](migrations/README.md).
+## HTTP API
 
-To add a module, define its service and domain-facing DTOs under `internal/modules/<module>`, put storage-specific operations behind a repository boundary, then expose the service through `internal/transport/desktop` and/or `internal/transport/http`. Desktop bindings should only adapt method calls and contexts. HTTP handlers should validate requests and translate service results; business rules belong in the shared service.
+The current HTTP transport provides the following routes.
+
+| Method | Route                                         | Purpose                   |
+| ------ | --------------------------------------------- | ------------------------- |
+| GET    | `/healthz`                                    | Health check              |
+| POST   | `/api/v1/auth/login`                          | Authenticate              |
+| POST   | `/api/v1/auth/change-password`                | Change password           |
+| GET    | `/api/v1/jobs`                                | List demo jobs            |
+| POST   | `/api/v1/jobs`                                | Create demo job           |
+| GET    | `/api/v1/jobs/{id}`                           | Get demo job              |
+| POST   | `/api/v1/jobs/{id}/cancel`                    | Cancel demo job           |
+| GET    | `/api/v1/meta/doctypes`                       | List DocTypes             |
+| GET    | `/api/v1/meta/doctypes/{name}`                | Get DocType metadata      |
+| POST   | `/api/v1/meta/doctypes/validate`              | Validate DocType metadata |
+| POST   | `/api/v1/meta/doctypes/{name}/migration-plan` | Plan schema migration     |
+| GET    | `/api/v1/documents/{doctype}/{name}`          | Get document              |
+| POST   | `/api/v1/documents/{doctype}`                 | Create document           |
+| PUT    | `/api/v1/documents/{doctype}/{name}`          | Update document           |
+| DELETE | `/api/v1/documents/{doctype}/{name}`          | Delete document           |
+| POST   | `/api/v1/methods/{method}`                    | Execute registered method |
+| POST   | `/api/v1/documents/{doctype}/{name}/submit`   | Submit document           |
+| POST   | `/api/v1/documents/{doctype}/{name}/cancel`   | Cancel document           |
+
+Authenticated HTTP requests use a bearer token:
+
+```http
+Authorization: Bearer <session-token>
+```
+
+## Database
+
+SQLite is the default database for standalone development.
+
+The default configuration creates:
+
+```text
+./data/nodra-desk.db
+./data/artifacts/
+```
+
+PostgreSQL can be configured for shared deployments.
+
+Database configuration is managed through `config.yaml` and environment variables using the `NODRA_DESK_` prefix.
+
+For example:
+
+```sh
+NODRA_DESK_CONFIG=config.yaml
+NODRA_DESK_DATABASE_DSN=<database-dsn>
+```
+
+Never commit database credentials.
+
+### Schema changes
+
+Ent schemas are located in:
+
+```text
+ent/schema/
+```
+
+Generate Ent code after modifying schemas:
+
+```sh
+go run entgo.io/ent/cmd/ent generate ./ent/schema
+```
+
+Development auto migration is controlled by:
+
+```yaml
+database:
+  auto_migrate: true
+```
+
+Production deployments should use reviewed, versioned Atlas migrations with automatic migration disabled.
+
+See [migrations/README.md](migrations/README.md).
+
+## Adding an application module
+
+Application modules belong under:
+
+```text
+internal/modules/<module>
+```
+
+A module should contain its own domain logic, services, and application-facing DTOs.
+
+Recommended responsibilities:
+
+1. Keep business rules inside the module.
+2. Keep database-specific operations behind repository boundaries.
+3. Register application methods through the method registry.
+4. Use the shared runtime for execution and permission validation.
+5. Expose operations through the appropriate transport.
+
+Transport adapters should remain thin. They translate incoming requests into runtime or application service calls and return the results.
+
+Application-specific functionality must not be added to the universal platform unless it is genuinely a reusable framework capability.
 
 ## Verification
 
-`make test`, `make vet`, and `make frontend-build` cover local build checks. SQLite is the default for repeatable local development. PostgreSQL integration coverage and desktop packaging require a PostgreSQL test service and the platform's Wails build dependencies, respectively.
+Run the project checks:
 
-On Linux, Wails desktop builds require the GTK and WebKitGTK development packages for the selected Wails release. The HTTP server and frontend checks do not require those native libraries.
+```sh
+make test
+make vet
+make frontend-build
+```
+
+Build the desktop application:
+
+```sh
+make desktop-build
+```
+
+Build the HTTP server:
+
+```sh
+make server-build
+```
+
+For Linux desktop builds, install the GTK and WebKitGTK development packages required by the selected Wails release.
+
+The HTTP server and frontend checks do not require desktop native libraries.

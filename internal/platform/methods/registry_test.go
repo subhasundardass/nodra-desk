@@ -21,7 +21,10 @@ func TestRegistryRegisterAndGet(t *testing.T) {
 		t.Fatal("Get() did not find registered method")
 	}
 
-	if got != method {
+	if got.Name != method.Name ||
+		got.Resource != method.Resource ||
+		got.Description != method.Description ||
+		got.Action != method.Action {
 		t.Fatalf("Get() = %+v, want %+v", got, method)
 	}
 }
