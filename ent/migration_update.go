@@ -42,6 +42,20 @@ func (_u *MigrationUpdate) SetNillableMigrationID(v *string) *MigrationUpdate {
 	return _u
 }
 
+// SetScope sets the "scope" field.
+func (_u *MigrationUpdate) SetScope(v migration.Scope) *MigrationUpdate {
+	_u.mutation.SetScope(v)
+	return _u
+}
+
+// SetNillableScope sets the "scope" field if the given value is not nil.
+func (_u *MigrationUpdate) SetNillableScope(v *migration.Scope) *MigrationUpdate {
+	if v != nil {
+		_u.SetScope(*v)
+	}
+	return _u
+}
+
 // SetDoctype sets the "doctype" field.
 func (_u *MigrationUpdate) SetDoctype(v string) *MigrationUpdate {
 	_u.mutation.SetDoctype(v)
@@ -56,6 +70,12 @@ func (_u *MigrationUpdate) SetNillableDoctype(v *string) *MigrationUpdate {
 	return _u
 }
 
+// ClearDoctype clears the value of the "doctype" field.
+func (_u *MigrationUpdate) ClearDoctype() *MigrationUpdate {
+	_u.mutation.ClearDoctype()
+	return _u
+}
+
 // SetTableName sets the "table_name" field.
 func (_u *MigrationUpdate) SetTableName(v string) *MigrationUpdate {
 	_u.mutation.SetTableName(v)
@@ -67,6 +87,32 @@ func (_u *MigrationUpdate) SetNillableTableName(v *string) *MigrationUpdate {
 	if v != nil {
 		_u.SetTableName(*v)
 	}
+	return _u
+}
+
+// ClearTableName clears the value of the "table_name" field.
+func (_u *MigrationUpdate) ClearTableName() *MigrationUpdate {
+	_u.mutation.ClearTableName()
+	return _u
+}
+
+// SetChecksum sets the "checksum" field.
+func (_u *MigrationUpdate) SetChecksum(v string) *MigrationUpdate {
+	_u.mutation.SetChecksum(v)
+	return _u
+}
+
+// SetNillableChecksum sets the "checksum" field if the given value is not nil.
+func (_u *MigrationUpdate) SetNillableChecksum(v *string) *MigrationUpdate {
+	if v != nil {
+		_u.SetChecksum(*v)
+	}
+	return _u
+}
+
+// ClearChecksum clears the value of the "checksum" field.
+func (_u *MigrationUpdate) ClearChecksum() *MigrationUpdate {
+	_u.mutation.ClearChecksum()
 	return _u
 }
 
@@ -87,6 +133,26 @@ func (_u *MigrationUpdate) SetNillableStatus(v *migration.Status) *MigrationUpda
 // SetPlan sets the "plan" field.
 func (_u *MigrationUpdate) SetPlan(v map[string]interface{}) *MigrationUpdate {
 	_u.mutation.SetPlan(v)
+	return _u
+}
+
+// SetStartedAt sets the "started_at" field.
+func (_u *MigrationUpdate) SetStartedAt(v time.Time) *MigrationUpdate {
+	_u.mutation.SetStartedAt(v)
+	return _u
+}
+
+// SetNillableStartedAt sets the "started_at" field if the given value is not nil.
+func (_u *MigrationUpdate) SetNillableStartedAt(v *time.Time) *MigrationUpdate {
+	if v != nil {
+		_u.SetStartedAt(*v)
+	}
+	return _u
+}
+
+// ClearStartedAt clears the value of the "started_at" field.
+func (_u *MigrationUpdate) ClearStartedAt() *MigrationUpdate {
+	_u.mutation.ClearStartedAt()
 	return _u
 }
 
@@ -189,14 +255,9 @@ func (_u *MigrationUpdate) check() error {
 			return &ValidationError{Name: "migration_id", err: fmt.Errorf(`ent: validator failed for field "Migration.migration_id": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.Doctype(); ok {
-		if err := migration.DoctypeValidator(v); err != nil {
-			return &ValidationError{Name: "doctype", err: fmt.Errorf(`ent: validator failed for field "Migration.doctype": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.TableName(); ok {
-		if err := migration.TableNameValidator(v); err != nil {
-			return &ValidationError{Name: "table_name", err: fmt.Errorf(`ent: validator failed for field "Migration.table_name": %w`, err)}
+	if v, ok := _u.mutation.Scope(); ok {
+		if err := migration.ScopeValidator(v); err != nil {
+			return &ValidationError{Name: "scope", err: fmt.Errorf(`ent: validator failed for field "Migration.scope": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Status(); ok {
@@ -222,17 +283,38 @@ func (_u *MigrationUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.MigrationID(); ok {
 		_spec.SetField(migration.FieldMigrationID, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.Scope(); ok {
+		_spec.SetField(migration.FieldScope, field.TypeEnum, value)
+	}
 	if value, ok := _u.mutation.Doctype(); ok {
 		_spec.SetField(migration.FieldDoctype, field.TypeString, value)
 	}
+	if _u.mutation.DoctypeCleared() {
+		_spec.ClearField(migration.FieldDoctype, field.TypeString)
+	}
 	if value, ok := _u.mutation.TableName(); ok {
 		_spec.SetField(migration.FieldTableName, field.TypeString, value)
+	}
+	if _u.mutation.TableNameCleared() {
+		_spec.ClearField(migration.FieldTableName, field.TypeString)
+	}
+	if value, ok := _u.mutation.Checksum(); ok {
+		_spec.SetField(migration.FieldChecksum, field.TypeString, value)
+	}
+	if _u.mutation.ChecksumCleared() {
+		_spec.ClearField(migration.FieldChecksum, field.TypeString)
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(migration.FieldStatus, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.Plan(); ok {
 		_spec.SetField(migration.FieldPlan, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.StartedAt(); ok {
+		_spec.SetField(migration.FieldStartedAt, field.TypeTime, value)
+	}
+	if _u.mutation.StartedAtCleared() {
+		_spec.ClearField(migration.FieldStartedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.ApprovedAt(); ok {
 		_spec.SetField(migration.FieldApprovedAt, field.TypeTime, value)
@@ -286,6 +368,20 @@ func (_u *MigrationUpdateOne) SetNillableMigrationID(v *string) *MigrationUpdate
 	return _u
 }
 
+// SetScope sets the "scope" field.
+func (_u *MigrationUpdateOne) SetScope(v migration.Scope) *MigrationUpdateOne {
+	_u.mutation.SetScope(v)
+	return _u
+}
+
+// SetNillableScope sets the "scope" field if the given value is not nil.
+func (_u *MigrationUpdateOne) SetNillableScope(v *migration.Scope) *MigrationUpdateOne {
+	if v != nil {
+		_u.SetScope(*v)
+	}
+	return _u
+}
+
 // SetDoctype sets the "doctype" field.
 func (_u *MigrationUpdateOne) SetDoctype(v string) *MigrationUpdateOne {
 	_u.mutation.SetDoctype(v)
@@ -300,6 +396,12 @@ func (_u *MigrationUpdateOne) SetNillableDoctype(v *string) *MigrationUpdateOne 
 	return _u
 }
 
+// ClearDoctype clears the value of the "doctype" field.
+func (_u *MigrationUpdateOne) ClearDoctype() *MigrationUpdateOne {
+	_u.mutation.ClearDoctype()
+	return _u
+}
+
 // SetTableName sets the "table_name" field.
 func (_u *MigrationUpdateOne) SetTableName(v string) *MigrationUpdateOne {
 	_u.mutation.SetTableName(v)
@@ -311,6 +413,32 @@ func (_u *MigrationUpdateOne) SetNillableTableName(v *string) *MigrationUpdateOn
 	if v != nil {
 		_u.SetTableName(*v)
 	}
+	return _u
+}
+
+// ClearTableName clears the value of the "table_name" field.
+func (_u *MigrationUpdateOne) ClearTableName() *MigrationUpdateOne {
+	_u.mutation.ClearTableName()
+	return _u
+}
+
+// SetChecksum sets the "checksum" field.
+func (_u *MigrationUpdateOne) SetChecksum(v string) *MigrationUpdateOne {
+	_u.mutation.SetChecksum(v)
+	return _u
+}
+
+// SetNillableChecksum sets the "checksum" field if the given value is not nil.
+func (_u *MigrationUpdateOne) SetNillableChecksum(v *string) *MigrationUpdateOne {
+	if v != nil {
+		_u.SetChecksum(*v)
+	}
+	return _u
+}
+
+// ClearChecksum clears the value of the "checksum" field.
+func (_u *MigrationUpdateOne) ClearChecksum() *MigrationUpdateOne {
+	_u.mutation.ClearChecksum()
 	return _u
 }
 
@@ -331,6 +459,26 @@ func (_u *MigrationUpdateOne) SetNillableStatus(v *migration.Status) *MigrationU
 // SetPlan sets the "plan" field.
 func (_u *MigrationUpdateOne) SetPlan(v map[string]interface{}) *MigrationUpdateOne {
 	_u.mutation.SetPlan(v)
+	return _u
+}
+
+// SetStartedAt sets the "started_at" field.
+func (_u *MigrationUpdateOne) SetStartedAt(v time.Time) *MigrationUpdateOne {
+	_u.mutation.SetStartedAt(v)
+	return _u
+}
+
+// SetNillableStartedAt sets the "started_at" field if the given value is not nil.
+func (_u *MigrationUpdateOne) SetNillableStartedAt(v *time.Time) *MigrationUpdateOne {
+	if v != nil {
+		_u.SetStartedAt(*v)
+	}
+	return _u
+}
+
+// ClearStartedAt clears the value of the "started_at" field.
+func (_u *MigrationUpdateOne) ClearStartedAt() *MigrationUpdateOne {
+	_u.mutation.ClearStartedAt()
 	return _u
 }
 
@@ -446,14 +594,9 @@ func (_u *MigrationUpdateOne) check() error {
 			return &ValidationError{Name: "migration_id", err: fmt.Errorf(`ent: validator failed for field "Migration.migration_id": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.Doctype(); ok {
-		if err := migration.DoctypeValidator(v); err != nil {
-			return &ValidationError{Name: "doctype", err: fmt.Errorf(`ent: validator failed for field "Migration.doctype": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.TableName(); ok {
-		if err := migration.TableNameValidator(v); err != nil {
-			return &ValidationError{Name: "table_name", err: fmt.Errorf(`ent: validator failed for field "Migration.table_name": %w`, err)}
+	if v, ok := _u.mutation.Scope(); ok {
+		if err := migration.ScopeValidator(v); err != nil {
+			return &ValidationError{Name: "scope", err: fmt.Errorf(`ent: validator failed for field "Migration.scope": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Status(); ok {
@@ -496,17 +639,38 @@ func (_u *MigrationUpdateOne) sqlSave(ctx context.Context) (_node *Migration, er
 	if value, ok := _u.mutation.MigrationID(); ok {
 		_spec.SetField(migration.FieldMigrationID, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.Scope(); ok {
+		_spec.SetField(migration.FieldScope, field.TypeEnum, value)
+	}
 	if value, ok := _u.mutation.Doctype(); ok {
 		_spec.SetField(migration.FieldDoctype, field.TypeString, value)
 	}
+	if _u.mutation.DoctypeCleared() {
+		_spec.ClearField(migration.FieldDoctype, field.TypeString)
+	}
 	if value, ok := _u.mutation.TableName(); ok {
 		_spec.SetField(migration.FieldTableName, field.TypeString, value)
+	}
+	if _u.mutation.TableNameCleared() {
+		_spec.ClearField(migration.FieldTableName, field.TypeString)
+	}
+	if value, ok := _u.mutation.Checksum(); ok {
+		_spec.SetField(migration.FieldChecksum, field.TypeString, value)
+	}
+	if _u.mutation.ChecksumCleared() {
+		_spec.ClearField(migration.FieldChecksum, field.TypeString)
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(migration.FieldStatus, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.Plan(); ok {
 		_spec.SetField(migration.FieldPlan, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.StartedAt(); ok {
+		_spec.SetField(migration.FieldStartedAt, field.TypeTime, value)
+	}
+	if _u.mutation.StartedAtCleared() {
+		_spec.ClearField(migration.FieldStartedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.ApprovedAt(); ok {
 		_spec.SetField(migration.FieldApprovedAt, field.TypeTime, value)

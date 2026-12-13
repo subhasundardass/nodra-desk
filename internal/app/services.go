@@ -7,9 +7,7 @@ import (
 	"net/http"
 
 	"github.com/incurl/nodra-desk/internal/infrastructure/database"
-	entdocuments "github.com/incurl/nodra-desk/internal/infrastructure/database/documents"
 	"github.com/incurl/nodra-desk/internal/infrastructure/database/entjobs"
-	dbmetadata "github.com/incurl/nodra-desk/internal/infrastructure/database/metadata"
 	"github.com/incurl/nodra-desk/internal/modules/jobs"
 	platformdocuments "github.com/incurl/nodra-desk/internal/platform/documents"
 	"github.com/incurl/nodra-desk/internal/platform/hooks"
@@ -31,11 +29,13 @@ func NewServices(
 		return nil, fmt.Errorf("database is required")
 	}
 
-	jobService := jobs.NewService(entjobs.New(db.Client()))
+	client := db.Client()
+
+	jobService := jobs.NewService(entjobs.New(client))
 
 	docTypeService, err := platformmetadata.NewService(
 		ctx,
-		dbmetadata.New(db.Client()),
+		platformmetadata.NewRepository(client),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("initialize metadata service: %w", err)
@@ -112,7 +112,7 @@ func NewServices(
 	permissionService := permissions.NewService(permissionRecords)
 
 	documentService := platformdocuments.NewService(
-		entdocuments.New(db.Client()),
+		platformdocuments.NewRepository(client),
 	)
 
 	hookRegistry := hooks.NewRegistry()

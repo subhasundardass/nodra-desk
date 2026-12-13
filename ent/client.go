@@ -20,7 +20,6 @@ import (
 	"github.com/incurl/nodra-desk/ent/doctype"
 	"github.com/incurl/nodra-desk/ent/doctyperevision"
 	"github.com/incurl/nodra-desk/ent/document"
-	"github.com/incurl/nodra-desk/ent/frameworkmigration"
 	"github.com/incurl/nodra-desk/ent/job"
 	"github.com/incurl/nodra-desk/ent/migration"
 	"github.com/incurl/nodra-desk/ent/role"
@@ -43,8 +42,6 @@ type Client struct {
 	DocTypeRevision *DocTypeRevisionClient
 	// Document is the client for interacting with the Document builders.
 	Document *DocumentClient
-	// FrameworkMigration is the client for interacting with the FrameworkMigration builders.
-	FrameworkMigration *FrameworkMigrationClient
 	// Job is the client for interacting with the Job builders.
 	Job *JobClient
 	// Migration is the client for interacting with the Migration builders.
@@ -71,7 +68,6 @@ func (c *Client) init() {
 	c.DocType = NewDocTypeClient(c.config)
 	c.DocTypeRevision = NewDocTypeRevisionClient(c.config)
 	c.Document = NewDocumentClient(c.config)
-	c.FrameworkMigration = NewFrameworkMigrationClient(c.config)
 	c.Job = NewJobClient(c.config)
 	c.Migration = NewMigrationClient(c.config)
 	c.Role = NewRoleClient(c.config)
@@ -167,19 +163,18 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	cfg := c.config
 	cfg.driver = tx
 	return &Tx{
-		ctx:                ctx,
-		config:             cfg,
-		AppSetting:         NewAppSettingClient(cfg),
-		Artifact:           NewArtifactClient(cfg),
-		DocType:            NewDocTypeClient(cfg),
-		DocTypeRevision:    NewDocTypeRevisionClient(cfg),
-		Document:           NewDocumentClient(cfg),
-		FrameworkMigration: NewFrameworkMigrationClient(cfg),
-		Job:                NewJobClient(cfg),
-		Migration:          NewMigrationClient(cfg),
-		Role:               NewRoleClient(cfg),
-		Session:            NewSessionClient(cfg),
-		User:               NewUserClient(cfg),
+		ctx:             ctx,
+		config:          cfg,
+		AppSetting:      NewAppSettingClient(cfg),
+		Artifact:        NewArtifactClient(cfg),
+		DocType:         NewDocTypeClient(cfg),
+		DocTypeRevision: NewDocTypeRevisionClient(cfg),
+		Document:        NewDocumentClient(cfg),
+		Job:             NewJobClient(cfg),
+		Migration:       NewMigrationClient(cfg),
+		Role:            NewRoleClient(cfg),
+		Session:         NewSessionClient(cfg),
+		User:            NewUserClient(cfg),
 	}, nil
 }
 
@@ -197,19 +192,18 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	cfg := c.config
 	cfg.driver = &txDriver{tx: tx, drv: c.driver}
 	return &Tx{
-		ctx:                ctx,
-		config:             cfg,
-		AppSetting:         NewAppSettingClient(cfg),
-		Artifact:           NewArtifactClient(cfg),
-		DocType:            NewDocTypeClient(cfg),
-		DocTypeRevision:    NewDocTypeRevisionClient(cfg),
-		Document:           NewDocumentClient(cfg),
-		FrameworkMigration: NewFrameworkMigrationClient(cfg),
-		Job:                NewJobClient(cfg),
-		Migration:          NewMigrationClient(cfg),
-		Role:               NewRoleClient(cfg),
-		Session:            NewSessionClient(cfg),
-		User:               NewUserClient(cfg),
+		ctx:             ctx,
+		config:          cfg,
+		AppSetting:      NewAppSettingClient(cfg),
+		Artifact:        NewArtifactClient(cfg),
+		DocType:         NewDocTypeClient(cfg),
+		DocTypeRevision: NewDocTypeRevisionClient(cfg),
+		Document:        NewDocumentClient(cfg),
+		Job:             NewJobClient(cfg),
+		Migration:       NewMigrationClient(cfg),
+		Role:            NewRoleClient(cfg),
+		Session:         NewSessionClient(cfg),
+		User:            NewUserClient(cfg),
 	}, nil
 }
 
@@ -239,8 +233,8 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.AppSetting, c.Artifact, c.DocType, c.DocTypeRevision, c.Document,
-		c.FrameworkMigration, c.Job, c.Migration, c.Role, c.Session, c.User,
+		c.AppSetting, c.Artifact, c.DocType, c.DocTypeRevision, c.Document, c.Job,
+		c.Migration, c.Role, c.Session, c.User,
 	} {
 		n.Use(hooks...)
 	}
@@ -250,8 +244,8 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.AppSetting, c.Artifact, c.DocType, c.DocTypeRevision, c.Document,
-		c.FrameworkMigration, c.Job, c.Migration, c.Role, c.Session, c.User,
+		c.AppSetting, c.Artifact, c.DocType, c.DocTypeRevision, c.Document, c.Job,
+		c.Migration, c.Role, c.Session, c.User,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -270,8 +264,6 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.DocTypeRevision.mutate(ctx, m)
 	case *DocumentMutation:
 		return c.Document.mutate(ctx, m)
-	case *FrameworkMigrationMutation:
-		return c.FrameworkMigration.mutate(ctx, m)
 	case *JobMutation:
 		return c.Job.mutate(ctx, m)
 	case *MigrationMutation:
@@ -997,139 +989,6 @@ func (c *DocumentClient) mutate(ctx context.Context, m *DocumentMutation) (Value
 		return (&DocumentDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown Document mutation op: %q", m.Op())
-	}
-}
-
-// FrameworkMigrationClient is a client for the FrameworkMigration schema.
-type FrameworkMigrationClient struct {
-	config
-}
-
-// NewFrameworkMigrationClient returns a client for the FrameworkMigration from the given config.
-func NewFrameworkMigrationClient(c config) *FrameworkMigrationClient {
-	return &FrameworkMigrationClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `frameworkmigration.Hooks(f(g(h())))`.
-func (c *FrameworkMigrationClient) Use(hooks ...Hook) {
-	c.hooks.FrameworkMigration = append(c.hooks.FrameworkMigration, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `frameworkmigration.Intercept(f(g(h())))`.
-func (c *FrameworkMigrationClient) Intercept(interceptors ...Interceptor) {
-	c.inters.FrameworkMigration = append(c.inters.FrameworkMigration, interceptors...)
-}
-
-// Create returns a builder for creating a FrameworkMigration entity.
-func (c *FrameworkMigrationClient) Create() *FrameworkMigrationCreate {
-	mutation := newFrameworkMigrationMutation(c.config, OpCreate)
-	return &FrameworkMigrationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of FrameworkMigration entities.
-func (c *FrameworkMigrationClient) CreateBulk(builders ...*FrameworkMigrationCreate) *FrameworkMigrationCreateBulk {
-	return &FrameworkMigrationCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *FrameworkMigrationClient) MapCreateBulk(slice any, setFunc func(*FrameworkMigrationCreate, int)) *FrameworkMigrationCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &FrameworkMigrationCreateBulk{err: fmt.Errorf("calling to FrameworkMigrationClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*FrameworkMigrationCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &FrameworkMigrationCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for FrameworkMigration.
-func (c *FrameworkMigrationClient) Update() *FrameworkMigrationUpdate {
-	mutation := newFrameworkMigrationMutation(c.config, OpUpdate)
-	return &FrameworkMigrationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *FrameworkMigrationClient) UpdateOne(_m *FrameworkMigration) *FrameworkMigrationUpdateOne {
-	mutation := newFrameworkMigrationMutation(c.config, OpUpdateOne, withFrameworkMigration(_m))
-	return &FrameworkMigrationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *FrameworkMigrationClient) UpdateOneID(id int) *FrameworkMigrationUpdateOne {
-	mutation := newFrameworkMigrationMutation(c.config, OpUpdateOne, withFrameworkMigrationID(id))
-	return &FrameworkMigrationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for FrameworkMigration.
-func (c *FrameworkMigrationClient) Delete() *FrameworkMigrationDelete {
-	mutation := newFrameworkMigrationMutation(c.config, OpDelete)
-	return &FrameworkMigrationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *FrameworkMigrationClient) DeleteOne(_m *FrameworkMigration) *FrameworkMigrationDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *FrameworkMigrationClient) DeleteOneID(id int) *FrameworkMigrationDeleteOne {
-	builder := c.Delete().Where(frameworkmigration.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &FrameworkMigrationDeleteOne{builder}
-}
-
-// Query returns a query builder for FrameworkMigration.
-func (c *FrameworkMigrationClient) Query() *FrameworkMigrationQuery {
-	return &FrameworkMigrationQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeFrameworkMigration},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a FrameworkMigration entity by its id.
-func (c *FrameworkMigrationClient) Get(ctx context.Context, id int) (*FrameworkMigration, error) {
-	return c.Query().Where(frameworkmigration.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *FrameworkMigrationClient) GetX(ctx context.Context, id int) *FrameworkMigration {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// Hooks returns the client hooks.
-func (c *FrameworkMigrationClient) Hooks() []Hook {
-	return c.hooks.FrameworkMigration
-}
-
-// Interceptors returns the client interceptors.
-func (c *FrameworkMigrationClient) Interceptors() []Interceptor {
-	return c.inters.FrameworkMigration
-}
-
-func (c *FrameworkMigrationClient) mutate(ctx context.Context, m *FrameworkMigrationMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&FrameworkMigrationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&FrameworkMigrationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&FrameworkMigrationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&FrameworkMigrationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("ent: unknown FrameworkMigration mutation op: %q", m.Op())
 	}
 }
 
@@ -1881,11 +1740,11 @@ func (c *UserClient) mutate(ctx context.Context, m *UserMutation) (Value, error)
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		AppSetting, Artifact, DocType, DocTypeRevision, Document, FrameworkMigration,
-		Job, Migration, Role, Session, User []ent.Hook
+		AppSetting, Artifact, DocType, DocTypeRevision, Document, Job, Migration, Role,
+		Session, User []ent.Hook
 	}
 	inters struct {
-		AppSetting, Artifact, DocType, DocTypeRevision, Document, FrameworkMigration,
-		Job, Migration, Role, Session, User []ent.Interceptor
+		AppSetting, Artifact, DocType, DocTypeRevision, Document, Job, Migration, Role,
+		Session, User []ent.Interceptor
 	}
 )

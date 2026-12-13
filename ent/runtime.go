@@ -10,7 +10,6 @@ import (
 	"github.com/incurl/nodra-desk/ent/doctype"
 	"github.com/incurl/nodra-desk/ent/doctyperevision"
 	"github.com/incurl/nodra-desk/ent/document"
-	"github.com/incurl/nodra-desk/ent/frameworkmigration"
 	"github.com/incurl/nodra-desk/ent/job"
 	"github.com/incurl/nodra-desk/ent/migration"
 	"github.com/incurl/nodra-desk/ent/role"
@@ -139,24 +138,6 @@ func init() {
 	documentDescRevision := documentFields[7].Descriptor()
 	// document.DefaultRevision holds the default value on creation for the revision field.
 	document.DefaultRevision = documentDescRevision.Default.(int)
-	frameworkmigrationFields := schema.FrameworkMigration{}.Fields()
-	_ = frameworkmigrationFields
-	// frameworkmigrationDescKey is the schema descriptor for key field.
-	frameworkmigrationDescKey := frameworkmigrationFields[0].Descriptor()
-	// frameworkmigration.KeyValidator is a validator for the "key" field. It is called by the builders before save.
-	frameworkmigration.KeyValidator = frameworkmigrationDescKey.Validators[0].(func(string) error)
-	// frameworkmigrationDescChecksum is the schema descriptor for checksum field.
-	frameworkmigrationDescChecksum := frameworkmigrationFields[1].Descriptor()
-	// frameworkmigration.ChecksumValidator is a validator for the "checksum" field. It is called by the builders before save.
-	frameworkmigration.ChecksumValidator = frameworkmigrationDescChecksum.Validators[0].(func(string) error)
-	// frameworkmigrationDescState is the schema descriptor for state field.
-	frameworkmigrationDescState := frameworkmigrationFields[2].Descriptor()
-	// frameworkmigration.StateValidator is a validator for the "state" field. It is called by the builders before save.
-	frameworkmigration.StateValidator = frameworkmigrationDescState.Validators[0].(func(string) error)
-	// frameworkmigrationDescStartedAt is the schema descriptor for started_at field.
-	frameworkmigrationDescStartedAt := frameworkmigrationFields[4].Descriptor()
-	// frameworkmigration.DefaultStartedAt holds the default value on creation for the started_at field.
-	frameworkmigration.DefaultStartedAt = frameworkmigrationDescStartedAt.Default.(func() time.Time)
 	jobFields := schema.Job{}.Fields()
 	_ = jobFields
 	// jobDescName is the schema descriptor for name field.
@@ -183,16 +164,8 @@ func init() {
 	migrationDescMigrationID := migrationFields[0].Descriptor()
 	// migration.MigrationIDValidator is a validator for the "migration_id" field. It is called by the builders before save.
 	migration.MigrationIDValidator = migrationDescMigrationID.Validators[0].(func(string) error)
-	// migrationDescDoctype is the schema descriptor for doctype field.
-	migrationDescDoctype := migrationFields[1].Descriptor()
-	// migration.DoctypeValidator is a validator for the "doctype" field. It is called by the builders before save.
-	migration.DoctypeValidator = migrationDescDoctype.Validators[0].(func(string) error)
-	// migrationDescTableName is the schema descriptor for table_name field.
-	migrationDescTableName := migrationFields[2].Descriptor()
-	// migration.TableNameValidator is a validator for the "table_name" field. It is called by the builders before save.
-	migration.TableNameValidator = migrationDescTableName.Validators[0].(func(string) error)
 	// migrationDescCreatedAt is the schema descriptor for created_at field.
-	migrationDescCreatedAt := migrationFields[5].Descriptor()
+	migrationDescCreatedAt := migrationFields[7].Descriptor()
 	// migration.DefaultCreatedAt holds the default value on creation for the created_at field.
 	migration.DefaultCreatedAt = migrationDescCreatedAt.Default.(func() time.Time)
 	roleFields := schema.Role{}.Fields()

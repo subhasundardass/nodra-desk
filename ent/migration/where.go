@@ -69,9 +69,19 @@ func TableName(v string) predicate.Migration {
 	return predicate.Migration(sql.FieldEQ(FieldTableName, v))
 }
 
+// Checksum applies equality check predicate on the "checksum" field. It's identical to ChecksumEQ.
+func Checksum(v string) predicate.Migration {
+	return predicate.Migration(sql.FieldEQ(FieldChecksum, v))
+}
+
 // CreatedAt applies equality check predicate on the "created_at" field. It's identical to CreatedAtEQ.
 func CreatedAt(v time.Time) predicate.Migration {
 	return predicate.Migration(sql.FieldEQ(FieldCreatedAt, v))
+}
+
+// StartedAt applies equality check predicate on the "started_at" field. It's identical to StartedAtEQ.
+func StartedAt(v time.Time) predicate.Migration {
+	return predicate.Migration(sql.FieldEQ(FieldStartedAt, v))
 }
 
 // ApprovedAt applies equality check predicate on the "approved_at" field. It's identical to ApprovedAtEQ.
@@ -154,6 +164,26 @@ func MigrationIDContainsFold(v string) predicate.Migration {
 	return predicate.Migration(sql.FieldContainsFold(FieldMigrationID, v))
 }
 
+// ScopeEQ applies the EQ predicate on the "scope" field.
+func ScopeEQ(v Scope) predicate.Migration {
+	return predicate.Migration(sql.FieldEQ(FieldScope, v))
+}
+
+// ScopeNEQ applies the NEQ predicate on the "scope" field.
+func ScopeNEQ(v Scope) predicate.Migration {
+	return predicate.Migration(sql.FieldNEQ(FieldScope, v))
+}
+
+// ScopeIn applies the In predicate on the "scope" field.
+func ScopeIn(vs ...Scope) predicate.Migration {
+	return predicate.Migration(sql.FieldIn(FieldScope, vs...))
+}
+
+// ScopeNotIn applies the NotIn predicate on the "scope" field.
+func ScopeNotIn(vs ...Scope) predicate.Migration {
+	return predicate.Migration(sql.FieldNotIn(FieldScope, vs...))
+}
+
 // DoctypeEQ applies the EQ predicate on the "doctype" field.
 func DoctypeEQ(v string) predicate.Migration {
 	return predicate.Migration(sql.FieldEQ(FieldDoctype, v))
@@ -207,6 +237,16 @@ func DoctypeHasPrefix(v string) predicate.Migration {
 // DoctypeHasSuffix applies the HasSuffix predicate on the "doctype" field.
 func DoctypeHasSuffix(v string) predicate.Migration {
 	return predicate.Migration(sql.FieldHasSuffix(FieldDoctype, v))
+}
+
+// DoctypeIsNil applies the IsNil predicate on the "doctype" field.
+func DoctypeIsNil() predicate.Migration {
+	return predicate.Migration(sql.FieldIsNull(FieldDoctype))
+}
+
+// DoctypeNotNil applies the NotNil predicate on the "doctype" field.
+func DoctypeNotNil() predicate.Migration {
+	return predicate.Migration(sql.FieldNotNull(FieldDoctype))
 }
 
 // DoctypeEqualFold applies the EqualFold predicate on the "doctype" field.
@@ -274,6 +314,16 @@ func TableNameHasSuffix(v string) predicate.Migration {
 	return predicate.Migration(sql.FieldHasSuffix(FieldTableName, v))
 }
 
+// TableNameIsNil applies the IsNil predicate on the "table_name" field.
+func TableNameIsNil() predicate.Migration {
+	return predicate.Migration(sql.FieldIsNull(FieldTableName))
+}
+
+// TableNameNotNil applies the NotNil predicate on the "table_name" field.
+func TableNameNotNil() predicate.Migration {
+	return predicate.Migration(sql.FieldNotNull(FieldTableName))
+}
+
 // TableNameEqualFold applies the EqualFold predicate on the "table_name" field.
 func TableNameEqualFold(v string) predicate.Migration {
 	return predicate.Migration(sql.FieldEqualFold(FieldTableName, v))
@@ -282,6 +332,81 @@ func TableNameEqualFold(v string) predicate.Migration {
 // TableNameContainsFold applies the ContainsFold predicate on the "table_name" field.
 func TableNameContainsFold(v string) predicate.Migration {
 	return predicate.Migration(sql.FieldContainsFold(FieldTableName, v))
+}
+
+// ChecksumEQ applies the EQ predicate on the "checksum" field.
+func ChecksumEQ(v string) predicate.Migration {
+	return predicate.Migration(sql.FieldEQ(FieldChecksum, v))
+}
+
+// ChecksumNEQ applies the NEQ predicate on the "checksum" field.
+func ChecksumNEQ(v string) predicate.Migration {
+	return predicate.Migration(sql.FieldNEQ(FieldChecksum, v))
+}
+
+// ChecksumIn applies the In predicate on the "checksum" field.
+func ChecksumIn(vs ...string) predicate.Migration {
+	return predicate.Migration(sql.FieldIn(FieldChecksum, vs...))
+}
+
+// ChecksumNotIn applies the NotIn predicate on the "checksum" field.
+func ChecksumNotIn(vs ...string) predicate.Migration {
+	return predicate.Migration(sql.FieldNotIn(FieldChecksum, vs...))
+}
+
+// ChecksumGT applies the GT predicate on the "checksum" field.
+func ChecksumGT(v string) predicate.Migration {
+	return predicate.Migration(sql.FieldGT(FieldChecksum, v))
+}
+
+// ChecksumGTE applies the GTE predicate on the "checksum" field.
+func ChecksumGTE(v string) predicate.Migration {
+	return predicate.Migration(sql.FieldGTE(FieldChecksum, v))
+}
+
+// ChecksumLT applies the LT predicate on the "checksum" field.
+func ChecksumLT(v string) predicate.Migration {
+	return predicate.Migration(sql.FieldLT(FieldChecksum, v))
+}
+
+// ChecksumLTE applies the LTE predicate on the "checksum" field.
+func ChecksumLTE(v string) predicate.Migration {
+	return predicate.Migration(sql.FieldLTE(FieldChecksum, v))
+}
+
+// ChecksumContains applies the Contains predicate on the "checksum" field.
+func ChecksumContains(v string) predicate.Migration {
+	return predicate.Migration(sql.FieldContains(FieldChecksum, v))
+}
+
+// ChecksumHasPrefix applies the HasPrefix predicate on the "checksum" field.
+func ChecksumHasPrefix(v string) predicate.Migration {
+	return predicate.Migration(sql.FieldHasPrefix(FieldChecksum, v))
+}
+
+// ChecksumHasSuffix applies the HasSuffix predicate on the "checksum" field.
+func ChecksumHasSuffix(v string) predicate.Migration {
+	return predicate.Migration(sql.FieldHasSuffix(FieldChecksum, v))
+}
+
+// ChecksumIsNil applies the IsNil predicate on the "checksum" field.
+func ChecksumIsNil() predicate.Migration {
+	return predicate.Migration(sql.FieldIsNull(FieldChecksum))
+}
+
+// ChecksumNotNil applies the NotNil predicate on the "checksum" field.
+func ChecksumNotNil() predicate.Migration {
+	return predicate.Migration(sql.FieldNotNull(FieldChecksum))
+}
+
+// ChecksumEqualFold applies the EqualFold predicate on the "checksum" field.
+func ChecksumEqualFold(v string) predicate.Migration {
+	return predicate.Migration(sql.FieldEqualFold(FieldChecksum, v))
+}
+
+// ChecksumContainsFold applies the ContainsFold predicate on the "checksum" field.
+func ChecksumContainsFold(v string) predicate.Migration {
+	return predicate.Migration(sql.FieldContainsFold(FieldChecksum, v))
 }
 
 // StatusEQ applies the EQ predicate on the "status" field.
@@ -342,6 +467,56 @@ func CreatedAtLT(v time.Time) predicate.Migration {
 // CreatedAtLTE applies the LTE predicate on the "created_at" field.
 func CreatedAtLTE(v time.Time) predicate.Migration {
 	return predicate.Migration(sql.FieldLTE(FieldCreatedAt, v))
+}
+
+// StartedAtEQ applies the EQ predicate on the "started_at" field.
+func StartedAtEQ(v time.Time) predicate.Migration {
+	return predicate.Migration(sql.FieldEQ(FieldStartedAt, v))
+}
+
+// StartedAtNEQ applies the NEQ predicate on the "started_at" field.
+func StartedAtNEQ(v time.Time) predicate.Migration {
+	return predicate.Migration(sql.FieldNEQ(FieldStartedAt, v))
+}
+
+// StartedAtIn applies the In predicate on the "started_at" field.
+func StartedAtIn(vs ...time.Time) predicate.Migration {
+	return predicate.Migration(sql.FieldIn(FieldStartedAt, vs...))
+}
+
+// StartedAtNotIn applies the NotIn predicate on the "started_at" field.
+func StartedAtNotIn(vs ...time.Time) predicate.Migration {
+	return predicate.Migration(sql.FieldNotIn(FieldStartedAt, vs...))
+}
+
+// StartedAtGT applies the GT predicate on the "started_at" field.
+func StartedAtGT(v time.Time) predicate.Migration {
+	return predicate.Migration(sql.FieldGT(FieldStartedAt, v))
+}
+
+// StartedAtGTE applies the GTE predicate on the "started_at" field.
+func StartedAtGTE(v time.Time) predicate.Migration {
+	return predicate.Migration(sql.FieldGTE(FieldStartedAt, v))
+}
+
+// StartedAtLT applies the LT predicate on the "started_at" field.
+func StartedAtLT(v time.Time) predicate.Migration {
+	return predicate.Migration(sql.FieldLT(FieldStartedAt, v))
+}
+
+// StartedAtLTE applies the LTE predicate on the "started_at" field.
+func StartedAtLTE(v time.Time) predicate.Migration {
+	return predicate.Migration(sql.FieldLTE(FieldStartedAt, v))
+}
+
+// StartedAtIsNil applies the IsNil predicate on the "started_at" field.
+func StartedAtIsNil() predicate.Migration {
+	return predicate.Migration(sql.FieldIsNull(FieldStartedAt))
+}
+
+// StartedAtNotNil applies the NotNil predicate on the "started_at" field.
+func StartedAtNotNil() predicate.Migration {
+	return predicate.Migration(sql.FieldNotNull(FieldStartedAt))
 }
 
 // ApprovedAtEQ applies the EQ predicate on the "approved_at" field.

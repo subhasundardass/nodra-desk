@@ -17,7 +17,6 @@ import (
 	"github.com/incurl/nodra-desk/ent/doctype"
 	"github.com/incurl/nodra-desk/ent/doctyperevision"
 	"github.com/incurl/nodra-desk/ent/document"
-	"github.com/incurl/nodra-desk/ent/frameworkmigration"
 	"github.com/incurl/nodra-desk/ent/job"
 	"github.com/incurl/nodra-desk/ent/migration"
 	"github.com/incurl/nodra-desk/ent/role"
@@ -83,17 +82,16 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
-			appsetting.Table:         appsetting.ValidColumn,
-			artifact.Table:           artifact.ValidColumn,
-			doctype.Table:            doctype.ValidColumn,
-			doctyperevision.Table:    doctyperevision.ValidColumn,
-			document.Table:           document.ValidColumn,
-			frameworkmigration.Table: frameworkmigration.ValidColumn,
-			job.Table:                job.ValidColumn,
-			migration.Table:          migration.ValidColumn,
-			role.Table:               role.ValidColumn,
-			session.Table:            session.ValidColumn,
-			user.Table:               user.ValidColumn,
+			appsetting.Table:      appsetting.ValidColumn,
+			artifact.Table:        artifact.ValidColumn,
+			doctype.Table:         doctype.ValidColumn,
+			doctyperevision.Table: doctyperevision.ValidColumn,
+			document.Table:        document.ValidColumn,
+			job.Table:             job.ValidColumn,
+			migration.Table:       migration.ValidColumn,
+			role.Table:            role.ValidColumn,
+			session.Table:         session.ValidColumn,
+			user.Table:            user.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)

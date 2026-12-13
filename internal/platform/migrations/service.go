@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
@@ -13,17 +14,17 @@ import (
 	"github.com/incurl/nodra-desk/internal/platform/schema"
 )
 
-// Service coordinates metadata mapping, database introspection,
-// migration planning, persistence, and approved migration execution.
+// Service coordinates schema mapping, introspection, migration planning,
+// persistence, approval and execution.
 type Service struct {
 	mapper       *schema.Mapper
 	introspector schema.DatabaseIntrospector
 	planner      *schema.Planner
 	executor     SchemaExecutor
-	repository   Repository
+	repository   *Repository
 }
 
-// SchemaExecutor defines the contract for executing approved schema plans.
+// SchemaExecutor executes approved schema migration plans.
 type SchemaExecutor interface {
 	Execute(
 		ctx context.Context,
@@ -33,11 +34,11 @@ type SchemaExecutor interface {
 	) error
 }
 
-// NewService creates a migration service with its database dependencies.
+// NewService creates a migration service.
 func NewService(
 	introspector schema.DatabaseIntrospector,
 	executor SchemaExecutor,
-	repository Repository,
+	repository *Repository,
 ) *Service {
 	return &Service{
 		mapper:       schema.NewMapper(),
@@ -49,22 +50,25 @@ func NewService(
 }
 
 // Preview maps a DocType definition, inspects the current database schema,
-// generates a plan, and saves the preview without changing the database.
+// generates a migration plan and saves the preview without changing the database.
 func (s *Service) Preview(
 	ctx context.Context,
 	definition metadata.Definition,
 ) (MigrationPreview, error) {
+	if s == nil {
+		return MigrationPreview{}, errors.New("migration service is nil")
+	}
 	if s.mapper == nil {
-		return MigrationPreview{}, fmt.Errorf("migration service: mapper is nil")
+		return MigrationPreview{}, errors.New("migration service: mapper is nil")
 	}
 	if s.introspector == nil {
-		return MigrationPreview{}, fmt.Errorf("migration service: introspector is nil")
+		return MigrationPreview{}, errors.New("migration service: introspector is nil")
 	}
 	if s.planner == nil {
-		return MigrationPreview{}, fmt.Errorf("migration service: planner is nil")
+		return MigrationPreview{}, errors.New("migration service: planner is nil")
 	}
 	if s.repository == nil {
-		return MigrationPreview{}, fmt.Errorf("migration service: repository is nil")
+		return MigrationPreview{}, errors.New("migration service: repository is nil")
 	}
 
 	desired, err := s.mapper.Map(definition)
@@ -115,6 +119,7 @@ func (s *Service) Preview(
 
 	record := MigrationRecord{
 		ID:        preview.ID,
+		Scope:     MigrationScopeDocType,
 		DocType:   preview.DocType,
 		Table:     preview.Plan.Table,
 		Status:    MigrationStatusPreview,
@@ -129,24 +134,27 @@ func (s *Service) Preview(
 	return preview, nil
 }
 
-// Execute validates approval, loads the saved plan, executes it,
+// Execute validates approval, loads the persisted plan, executes it,
 // and persists the final execution status.
 func (s *Service) Execute(
 	ctx context.Context,
 	preview MigrationPreview,
 	approval MigrationApproval,
 ) error {
+	if s == nil {
+		return errors.New("migration service is nil")
+	}
 	if s.executor == nil {
-		return fmt.Errorf("migration service: executor is nil")
+		return errors.New("migration service: executor is nil")
 	}
 	if s.repository == nil {
-		return fmt.Errorf("migration service: repository is nil")
+		return errors.New("migration service: repository is nil")
 	}
 	if preview.ID == "" {
-		return fmt.Errorf("migration preview has no ID")
+		return errors.New("migration preview has no ID")
 	}
 
-	// Reject unapproved requests before accessing the repository.
+	// Validate the supplied preview before accessing persistence.
 	if err := ValidateApproval(preview, approval); err != nil {
 		return err
 	}
@@ -156,11 +164,11 @@ func (s *Service) Execute(
 		return fmt.Errorf("load migration %q: %w", preview.ID, err)
 	}
 
-	// Ensure the supplied preview matches the persisted migration.
+	// Ensure the supplied preview matches the persisted record.
 	if record.ID != preview.ID ||
 		record.DocType != preview.DocType ||
 		record.Table != preview.Plan.Table {
-		return fmt.Errorf("migration preview does not match its saved record")
+		return errors.New("migration preview does not match its saved record")
 	}
 
 	same, err := samePlan(record.Plan, preview.Plan)
@@ -168,10 +176,10 @@ func (s *Service) Execute(
 		return err
 	}
 	if !same {
-		return fmt.Errorf("migration preview does not match its saved record")
+		return errors.New("migration preview does not match its saved record")
 	}
 
-	// Validate approval again using the authoritative saved plan.
+	// Validate approval against the persisted plan.
 	savedPreview := preview
 	savedPreview.Plan = record.Plan
 
@@ -179,10 +187,9 @@ func (s *Service) Execute(
 		return err
 	}
 
-	// Verify the saved record is internally consistent.
 	if record.Table != record.Plan.Table ||
 		record.DocType != record.Plan.DocType {
-		return fmt.Errorf("saved migration record does not match its plan")
+		return errors.New("saved migration record does not match its plan")
 	}
 
 	if record.Status != MigrationStatusPreview &&
@@ -203,7 +210,7 @@ func (s *Service) Execute(
 		return fmt.Errorf("record migration approval: %w", err)
 	}
 
-	// Execute only the plan retrieved from the repository.
+	// Execute only the plan loaded from persistence.
 	if err := s.executor.Execute(
 		ctx,
 		record.Plan,
@@ -240,6 +247,27 @@ func (s *Service) Execute(
 	return nil
 }
 
+// Get retrieves a migration by ID.
+func (s *Service) Get(ctx context.Context, id string) (MigrationRecord, error) {
+	if s == nil || s.repository == nil {
+		return MigrationRecord{}, errors.New("migration service: repository is required")
+	}
+
+	return s.repository.Get(ctx, id)
+}
+
+// ListByDocType retrieves migration history for a DocType.
+func (s *Service) ListByDocType(
+	ctx context.Context,
+	docType string,
+) ([]MigrationRecord, error) {
+	if s == nil || s.repository == nil {
+		return nil, errors.New("migration service: repository is required")
+	}
+
+	return s.repository.ListByDocType(ctx, docType)
+}
+
 // samePlan compares two migration plans using their JSON representations.
 func samePlan(a, b schema.MigrationPlan) (bool, error) {
 	left, err := json.Marshal(a)
@@ -255,7 +283,7 @@ func samePlan(a, b schema.MigrationPlan) (bool, error) {
 	return bytes.Equal(left, right), nil
 }
 
-// newMigrationID generates a unique identifier using the standard library.
+// newMigrationID generates a unique migration identifier.
 func newMigrationID() (string, error) {
 	value := make([]byte, 16)
 	if _, err := rand.Read(value); err != nil {

@@ -20,16 +20,22 @@ type Migration struct {
 	ID int `json:"id,omitempty"`
 	// MigrationID holds the value of the "migration_id" field.
 	MigrationID string `json:"migration_id,omitempty"`
+	// Scope holds the value of the "scope" field.
+	Scope migration.Scope `json:"scope,omitempty"`
 	// Doctype holds the value of the "doctype" field.
-	Doctype string `json:"doctype,omitempty"`
+	Doctype *string `json:"doctype,omitempty"`
 	// TableName holds the value of the "table_name" field.
-	TableName string `json:"table_name,omitempty"`
+	TableName *string `json:"table_name,omitempty"`
+	// Checksum holds the value of the "checksum" field.
+	Checksum *string `json:"checksum,omitempty"`
 	// Status holds the value of the "status" field.
 	Status migration.Status `json:"status,omitempty"`
 	// Plan holds the value of the "plan" field.
 	Plan map[string]interface{} `json:"plan,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
+	// StartedAt holds the value of the "started_at" field.
+	StartedAt *time.Time `json:"started_at,omitempty"`
 	// ApprovedAt holds the value of the "approved_at" field.
 	ApprovedAt *time.Time `json:"approved_at,omitempty"`
 	// ExecutedAt holds the value of the "executed_at" field.
@@ -48,9 +54,9 @@ func (*Migration) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case migration.FieldID:
 			values[i] = new(sql.NullInt64)
-		case migration.FieldMigrationID, migration.FieldDoctype, migration.FieldTableName, migration.FieldStatus, migration.FieldError:
+		case migration.FieldMigrationID, migration.FieldScope, migration.FieldDoctype, migration.FieldTableName, migration.FieldChecksum, migration.FieldStatus, migration.FieldError:
 			values[i] = new(sql.NullString)
-		case migration.FieldCreatedAt, migration.FieldApprovedAt, migration.FieldExecutedAt:
+		case migration.FieldCreatedAt, migration.FieldStartedAt, migration.FieldApprovedAt, migration.FieldExecutedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -79,17 +85,32 @@ func (_m *Migration) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.MigrationID = value.String
 			}
+		case migration.FieldScope:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field scope", values[i])
+			} else if value.Valid {
+				_m.Scope = migration.Scope(value.String)
+			}
 		case migration.FieldDoctype:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field doctype", values[i])
 			} else if value.Valid {
-				_m.Doctype = value.String
+				_m.Doctype = new(string)
+				*_m.Doctype = value.String
 			}
 		case migration.FieldTableName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field table_name", values[i])
 			} else if value.Valid {
-				_m.TableName = value.String
+				_m.TableName = new(string)
+				*_m.TableName = value.String
+			}
+		case migration.FieldChecksum:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field checksum", values[i])
+			} else if value.Valid {
+				_m.Checksum = new(string)
+				*_m.Checksum = value.String
 			}
 		case migration.FieldStatus:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -110,6 +131,13 @@ func (_m *Migration) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field created_at", values[i])
 			} else if value.Valid {
 				_m.CreatedAt = value.Time
+			}
+		case migration.FieldStartedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field started_at", values[i])
+			} else if value.Valid {
+				_m.StartedAt = new(time.Time)
+				*_m.StartedAt = value.Time
 			}
 		case migration.FieldApprovedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -171,11 +199,23 @@ func (_m *Migration) String() string {
 	builder.WriteString("migration_id=")
 	builder.WriteString(_m.MigrationID)
 	builder.WriteString(", ")
-	builder.WriteString("doctype=")
-	builder.WriteString(_m.Doctype)
+	builder.WriteString("scope=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Scope))
 	builder.WriteString(", ")
-	builder.WriteString("table_name=")
-	builder.WriteString(_m.TableName)
+	if v := _m.Doctype; v != nil {
+		builder.WriteString("doctype=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.TableName; v != nil {
+		builder.WriteString("table_name=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.Checksum; v != nil {
+		builder.WriteString("checksum=")
+		builder.WriteString(*v)
+	}
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
@@ -185,6 +225,11 @@ func (_m *Migration) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	if v := _m.StartedAt; v != nil {
+		builder.WriteString("started_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
 	builder.WriteString(", ")
 	if v := _m.ApprovedAt; v != nil {
 		builder.WriteString("approved_at=")

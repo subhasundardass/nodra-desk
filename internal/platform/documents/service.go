@@ -7,19 +7,18 @@ import (
 
 // Service handles document operations.
 type Service struct {
-	repository Repository
+	repo *Repository
 }
 
-// NewService creates a document service.
-func NewService(repository Repository) *Service {
+func NewService(repo *Repository) *Service {
 	return &Service{
-		repository: repository,
+		repo: repo,
 	}
 }
 
 // Create creates a new document.
 func (s *Service) Create(ctx context.Context, document Document) error {
-	if s == nil || s.repository == nil {
+	if s == nil || s.repo == nil {
 		return errors.New("document repository is required")
 	}
 
@@ -27,12 +26,12 @@ func (s *Service) Create(ctx context.Context, document Document) error {
 		return err
 	}
 
-	return s.repository.Create(ctx, document)
+	return s.repo.Create(ctx, document)
 }
 
 // Get retrieves a document by DocType and name.
 func (s *Service) Get(ctx context.Context, docType, name string) (Document, error) {
-	if s == nil || s.repository == nil {
+	if s == nil || s.repo == nil {
 		return Document{}, errors.New("document repository is required")
 	}
 
@@ -40,12 +39,12 @@ func (s *Service) Get(ctx context.Context, docType, name string) (Document, erro
 		return Document{}, errors.New("doctype and document name are required")
 	}
 
-	return s.repository.Get(ctx, docType, name)
+	return s.repo.Get(ctx, docType, name)
 }
 
 // Submit submits an existing document and persists its new status.
 func (s *Service) Submit(ctx context.Context, docType, name string) error {
-	if s == nil || s.repository == nil {
+	if s == nil || s.repo == nil {
 		return errors.New("document repository is required")
 	}
 
@@ -58,12 +57,12 @@ func (s *Service) Submit(ctx context.Context, docType, name string) error {
 		return err
 	}
 
-	return s.repository.Update(ctx, document)
+	return s.repo.Update(ctx, document)
 }
 
 // Cancel cancels an existing document and persists its new status.
 func (s *Service) Cancel(ctx context.Context, docType, name string) error {
-	if s == nil || s.repository == nil {
+	if s == nil || s.repo == nil {
 		return errors.New("document repository is required")
 	}
 
@@ -76,12 +75,12 @@ func (s *Service) Cancel(ctx context.Context, docType, name string) error {
 		return err
 	}
 
-	return s.repository.Update(ctx, document)
+	return s.repo.Update(ctx, document)
 }
 
 // Update saves changes to an existing document.
 func (s *Service) Update(ctx context.Context, document Document) error {
-	if s == nil || s.repository == nil {
+	if s == nil || s.repo == nil {
 		return errors.New("document repository is required")
 	}
 
@@ -93,12 +92,12 @@ func (s *Service) Update(ctx context.Context, document Document) error {
 		return errors.New("document name is required for update")
 	}
 
-	return s.repository.Update(ctx, document)
+	return s.repo.Update(ctx, document)
 }
 
 // Delete removes a document.
 func (s *Service) Delete(ctx context.Context, docType, name string) error {
-	if s == nil || s.repository == nil {
+	if s == nil || s.repo == nil {
 		return errors.New("document repository is required")
 	}
 
@@ -106,5 +105,5 @@ func (s *Service) Delete(ctx context.Context, docType, name string) error {
 		return errors.New("doctype and document name are required")
 	}
 
-	return s.repository.Delete(ctx, docType, name)
+	return s.repo.Delete(ctx, docType, name)
 }

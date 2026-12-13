@@ -8,8 +8,7 @@ import (
 	"entgo.io/ent/schema/index"
 )
 
-// Migration stores the history of metadata-driven schema changes,
-// including their preview, approval, execution status and errors.
+// Migration stores framework and DocType migration history.
 type Migration struct {
 	ent.Schema
 }
@@ -21,8 +20,21 @@ func (Migration) Fields() []ent.Field {
 			NotEmpty().
 			Unique(),
 
-		field.String("doctype").NotEmpty(),
-		field.String("table_name").NotEmpty(),
+		field.Enum("scope").
+			Values("framework", "doctype").
+			Default("doctype"),
+
+		field.String("doctype").
+			Optional().
+			Nillable(),
+
+		field.String("table_name").
+			Optional().
+			Nillable(),
+
+		field.String("checksum").
+			Optional().
+			Nillable(),
 
 		field.Enum("status").
 			Values("preview", "approved", "executed", "failed").
@@ -33,6 +45,10 @@ func (Migration) Fields() []ent.Field {
 		field.Time("created_at").
 			Default(time.Now).
 			Immutable(),
+
+		field.Time("started_at").
+			Optional().
+			Nillable(),
 
 		field.Time("approved_at").
 			Optional().
@@ -48,9 +64,10 @@ func (Migration) Fields() []ent.Field {
 	}
 }
 
-// Indexes supports migration history queries by DocType and status.
+// Indexes supports migration history queries.
 func (Migration) Indexes() []ent.Index {
 	return []ent.Index{
+		index.Fields("scope", "created_at"),
 		index.Fields("doctype", "created_at"),
 		index.Fields("status", "created_at"),
 	}

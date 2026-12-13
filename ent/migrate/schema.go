@@ -127,22 +127,6 @@ var (
 			},
 		},
 	}
-	// FrameworkMigrationsColumns holds the columns for the "framework_migrations" table.
-	FrameworkMigrationsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "key", Type: field.TypeString, Unique: true},
-		{Name: "checksum", Type: field.TypeString},
-		{Name: "state", Type: field.TypeString},
-		{Name: "error", Type: field.TypeString, Nullable: true},
-		{Name: "started_at", Type: field.TypeTime},
-		{Name: "applied_at", Type: field.TypeTime, Nullable: true},
-	}
-	// FrameworkMigrationsTable holds the schema information for the "framework_migrations" table.
-	FrameworkMigrationsTable = &schema.Table{
-		Name:       "framework_migrations",
-		Columns:    FrameworkMigrationsColumns,
-		PrimaryKey: []*schema.Column{FrameworkMigrationsColumns[0]},
-	}
 	// JobsColumns holds the columns for the "jobs" table.
 	JobsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -171,11 +155,14 @@ var (
 	MigrationsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
 		{Name: "migration_id", Type: field.TypeString, Unique: true},
-		{Name: "doctype", Type: field.TypeString},
-		{Name: "table_name", Type: field.TypeString},
+		{Name: "scope", Type: field.TypeEnum, Enums: []string{"framework", "doctype"}, Default: "doctype"},
+		{Name: "doctype", Type: field.TypeString, Nullable: true},
+		{Name: "table_name", Type: field.TypeString, Nullable: true},
+		{Name: "checksum", Type: field.TypeString, Nullable: true},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"preview", "approved", "executed", "failed"}, Default: "preview"},
 		{Name: "plan", Type: field.TypeJSON},
 		{Name: "created_at", Type: field.TypeTime},
+		{Name: "started_at", Type: field.TypeTime, Nullable: true},
 		{Name: "approved_at", Type: field.TypeTime, Nullable: true},
 		{Name: "executed_at", Type: field.TypeTime, Nullable: true},
 		{Name: "error", Type: field.TypeString, Nullable: true},
@@ -187,14 +174,19 @@ var (
 		PrimaryKey: []*schema.Column{MigrationsColumns[0]},
 		Indexes: []*schema.Index{
 			{
+				Name:    "migration_scope_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{MigrationsColumns[2], MigrationsColumns[8]},
+			},
+			{
 				Name:    "migration_doctype_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{MigrationsColumns[2], MigrationsColumns[6]},
+				Columns: []*schema.Column{MigrationsColumns[3], MigrationsColumns[8]},
 			},
 			{
 				Name:    "migration_status_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{MigrationsColumns[4], MigrationsColumns[6]},
+				Columns: []*schema.Column{MigrationsColumns[6], MigrationsColumns[8]},
 			},
 		},
 	}
@@ -278,7 +270,6 @@ var (
 		DocTypesTable,
 		DocTypeRevisionsTable,
 		DocumentsTable,
-		FrameworkMigrationsTable,
 		JobsTable,
 		MigrationsTable,
 		RolesTable,

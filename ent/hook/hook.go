@@ -69,18 +69,6 @@ func (f DocumentFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, er
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DocumentMutation", m)
 }
 
-// The FrameworkMigrationFunc type is an adapter to allow the use of ordinary
-// function as FrameworkMigration mutator.
-type FrameworkMigrationFunc func(context.Context, *ent.FrameworkMigrationMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f FrameworkMigrationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.FrameworkMigrationMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.FrameworkMigrationMutation", m)
-}
-
 // The JobFunc type is an adapter to allow the use of ordinary
 // function as Job mutator.
 type JobFunc func(context.Context, *ent.JobMutation) (ent.Value, error)

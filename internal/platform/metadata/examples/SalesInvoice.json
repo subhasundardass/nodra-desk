@@ -10,11 +10,7 @@
   "is_tree": false,
   "is_virtual": false,
   "title_field": "name",
-  "search_fields": [
-    "name",
-    "buyer",
-    "broker"
-  ],
+  "search_fields": ["name", "buyer", "broker"],
   "fields": [
     {
       "fieldname": "buyer",
@@ -71,10 +67,7 @@
       "fieldname": "gst_type",
       "label": "GST Type",
       "fieldtype": "Select",
-      "options": [
-        "Intra-State",
-        "Inter-State"
-      ],
+      "options": ["Intra-State", "Inter-State"],
       "read_only": true
     },
     {
@@ -171,11 +164,7 @@
       "fieldname": "workflow_state",
       "label": "Workflow State",
       "fieldtype": "Select",
-      "options": [
-        "Draft",
-        "Confirmed",
-        "Cancelled"
-      ],
+      "options": ["Draft", "Confirmed", "Cancelled"],
       "default": "Draft",
       "read_only": true,
       "reqd": true,
@@ -209,28 +198,19 @@
         "from": "Draft",
         "action": "Confirm",
         "to": "Confirmed",
-        "roles": [
-          "System Manager",
-          "Administrator"
-        ]
+        "roles": ["System Manager", "Administrator"]
       },
       {
         "from": "Draft",
         "action": "Cancel",
         "to": "Cancelled",
-        "roles": [
-          "System Manager",
-          "Administrator"
-        ]
+        "roles": ["System Manager", "Administrator"]
       },
       {
         "from": "Confirmed",
         "action": "Cancel",
         "to": "Cancelled",
-        "roles": [
-          "System Manager",
-          "Administrator"
-        ]
+        "roles": ["System Manager", "Administrator"]
       }
     ]
   },
