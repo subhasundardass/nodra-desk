@@ -497,3 +497,38 @@ func TestPlannerDetectsRemovedColumn(t *testing.T) {
 		t.Error("expected drop-column operation for f_old_field")
 	}
 }
+
+
+func TestPlannerPreservesCustomIndexes(t *testing.T) {
+	existing := &TableSchema{
+		Name: "dt_customer",
+		Columns: []ColumnSchema{
+			{Name: "id", DataType: TypeInteger, PrimaryKey: true, System: true},
+			{Name: "name", DataType: TypeText, Nullable: false, System: true},
+		},
+		Indexes: []IndexSchema{
+			{Name: "custom_customer_lookup", Columns: []string{"name"}},
+			{Name: "idx_dt_customer_f_old_field", Columns: []string{"name"}},
+		},
+	}
+	desired := TableSchema{
+		Name: "dt_customer",
+		Columns: []ColumnSchema{
+			{Name: "id", DataType: TypeInteger, PrimaryKey: true, System: true},
+			{Name: "name", DataType: TypeText, Nullable: false, System: true},
+		},
+	}
+
+	plan, err := NewPlanner().Plan(desired, existing)
+	if err != nil {
+		t.Fatalf("Plan() returned error: %v", err)
+	}
+
+	if len(plan.Operations) != 1 {
+		t.Fatalf("operations = %d, want one stale managed-index removal", len(plan.Operations))
+	}
+	if plan.Operations[0].Kind != OperationDropIndex ||
+		plan.Operations[0].Index != "idx_dt_customer_f_old_field" {
+		t.Fatalf("unexpected operation: %#v", plan.Operations[0])
+	}
+}
