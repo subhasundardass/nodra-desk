@@ -22,8 +22,6 @@ type Tx struct {
 	DocTypeRevision *DocTypeRevisionClient
 	// Document is the client for interacting with the Document builders.
 	Document *DocumentClient
-	// FrameworkMigration is the client for interacting with the FrameworkMigration builders.
-	FrameworkMigration *FrameworkMigrationClient
 	// Job is the client for interacting with the Job builders.
 	Job *JobClient
 	// Migration is the client for interacting with the Migration builders.
@@ -170,7 +168,6 @@ func (tx *Tx) init() {
 	tx.DocType = NewDocTypeClient(tx.config)
 	tx.DocTypeRevision = NewDocTypeRevisionClient(tx.config)
 	tx.Document = NewDocumentClient(tx.config)
-	tx.FrameworkMigration = NewFrameworkMigrationClient(tx.config)
 	tx.Job = NewJobClient(tx.config)
 	tx.Migration = NewMigrationClient(tx.config)
 	tx.Role = NewRoleClient(tx.config)

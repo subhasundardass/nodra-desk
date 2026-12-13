@@ -16,16 +16,22 @@ const (
 	FieldID = "id"
 	// FieldMigrationID holds the string denoting the migration_id field in the database.
 	FieldMigrationID = "migration_id"
+	// FieldScope holds the string denoting the scope field in the database.
+	FieldScope = "scope"
 	// FieldDoctype holds the string denoting the doctype field in the database.
 	FieldDoctype = "doctype"
 	// FieldTableName holds the string denoting the table_name field in the database.
 	FieldTableName = "table_name"
+	// FieldChecksum holds the string denoting the checksum field in the database.
+	FieldChecksum = "checksum"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
 	// FieldPlan holds the string denoting the plan field in the database.
 	FieldPlan = "plan"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
+	// FieldStartedAt holds the string denoting the started_at field in the database.
+	FieldStartedAt = "started_at"
 	// FieldApprovedAt holds the string denoting the approved_at field in the database.
 	FieldApprovedAt = "approved_at"
 	// FieldExecutedAt holds the string denoting the executed_at field in the database.
@@ -40,11 +46,14 @@ const (
 var Columns = []string{
 	FieldID,
 	FieldMigrationID,
+	FieldScope,
 	FieldDoctype,
 	FieldTableName,
+	FieldChecksum,
 	FieldStatus,
 	FieldPlan,
 	FieldCreatedAt,
+	FieldStartedAt,
 	FieldApprovedAt,
 	FieldExecutedAt,
 	FieldError,
@@ -63,13 +72,35 @@ func ValidColumn(column string) bool {
 var (
 	// MigrationIDValidator is a validator for the "migration_id" field. It is called by the builders before save.
 	MigrationIDValidator func(string) error
-	// DoctypeValidator is a validator for the "doctype" field. It is called by the builders before save.
-	DoctypeValidator func(string) error
-	// TableNameValidator is a validator for the "table_name" field. It is called by the builders before save.
-	TableNameValidator func(string) error
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 )
+
+// Scope defines the type for the "scope" enum field.
+type Scope string
+
+// ScopeDoctype is the default value of the Scope enum.
+const DefaultScope = ScopeDoctype
+
+// Scope values.
+const (
+	ScopeFramework Scope = "framework"
+	ScopeDoctype   Scope = "doctype"
+)
+
+func (s Scope) String() string {
+	return string(s)
+}
+
+// ScopeValidator is a validator for the "scope" field enum values. It is called by the builders before save.
+func ScopeValidator(s Scope) error {
+	switch s {
+	case ScopeFramework, ScopeDoctype:
+		return nil
+	default:
+		return fmt.Errorf("migration: invalid enum value for scope field: %q", s)
+	}
+}
 
 // Status defines the type for the "status" enum field.
 type Status string
@@ -112,6 +143,11 @@ func ByMigrationID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldMigrationID, opts...).ToFunc()
 }
 
+// ByScope orders the results by the scope field.
+func ByScope(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldScope, opts...).ToFunc()
+}
+
 // ByDoctype orders the results by the doctype field.
 func ByDoctype(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDoctype, opts...).ToFunc()
@@ -122,6 +158,11 @@ func ByTableName(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTableName, opts...).ToFunc()
 }
 
+// ByChecksum orders the results by the checksum field.
+func ByChecksum(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldChecksum, opts...).ToFunc()
+}
+
 // ByStatus orders the results by the status field.
 func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
@@ -130,6 +171,11 @@ func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 // ByCreatedAt orders the results by the created_at field.
 func ByCreatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCreatedAt, opts...).ToFunc()
+}
+
+// ByStartedAt orders the results by the started_at field.
+func ByStartedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldStartedAt, opts...).ToFunc()
 }
 
 // ByApprovedAt orders the results by the approved_at field.

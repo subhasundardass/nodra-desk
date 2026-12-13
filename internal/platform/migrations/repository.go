@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"time"
 
 	"github.com/incurl/nodra-desk/ent"
 	entmigration "github.com/incurl/nodra-desk/ent/migration"
@@ -14,7 +13,7 @@ import (
 
 var ErrNotFound = errors.New("migration not found")
 
-// Repository persists metadata migration records using Ent.
+// Repository persists framework and DocType migration records using Ent.
 type Repository struct {
 	client *ent.Client
 }
@@ -26,20 +25,8 @@ func NewRepository(client *ent.Client) *Repository {
 
 // Save creates a migration record.
 func (r *Repository) Save(ctx context.Context, record MigrationRecord) error {
-	if r == nil || r.client == nil {
-		return errors.New("migration repository: Ent client is required")
-	}
-
-	if record.ID == "" {
-		return errors.New("migration ID is required")
-	}
-
-	if record.DocType == "" {
-		return errors.New("migration DocType is required")
-	}
-
-	if record.Table == "" {
-		return errors.New("migration table is required")
+	if err := r.validate(record); err != nil {
+		return err
 	}
 
 	plan, err := encodePlan(record.Plan)
@@ -49,10 +36,13 @@ func (r *Repository) Save(ctx context.Context, record MigrationRecord) error {
 
 	builder := r.client.Migration.Create().
 		SetMigrationID(record.ID).
-		SetDoctype(record.DocType).
-		SetTableName(record.Table).
+		SetScope(entmigration.Scope(record.Scope)).
 		SetStatus(entmigration.Status(record.Status)).
-		SetPlan(plan)
+		SetPlan(plan).
+		SetNillableDoctype(optionalString(record.DocType)).
+		SetNillableTableName(optionalString(record.Table)).
+		SetNillableChecksum(optionalString(record.Checksum)).
+		SetNillableStartedAt(record.StartedAt)
 
 	if !record.CreatedAt.IsZero() {
 		builder.SetCreatedAt(record.CreatedAt)
@@ -79,10 +69,9 @@ func (r *Repository) Save(ctx context.Context, record MigrationRecord) error {
 
 // Get retrieves a migration record by its migration ID.
 func (r *Repository) Get(ctx context.Context, id string) (MigrationRecord, error) {
-	if r == nil || r.client == nil {
-		return MigrationRecord{}, errors.New("migration repository: Ent client is required")
+	if err := r.checkClient(); err != nil {
+		return MigrationRecord{}, err
 	}
-
 	if id == "" {
 		return MigrationRecord{}, errors.New("migration ID is required")
 	}
@@ -102,12 +91,8 @@ func (r *Repository) Get(ctx context.Context, id string) (MigrationRecord, error
 
 // Update updates an existing migration record.
 func (r *Repository) Update(ctx context.Context, record MigrationRecord) error {
-	if r == nil || r.client == nil {
-		return errors.New("migration repository: Ent client is required")
-	}
-
-	if record.ID == "" {
-		return errors.New("migration ID is required")
+	if err := r.validate(record); err != nil {
+		return err
 	}
 
 	plan, err := encodePlan(record.Plan)
@@ -126,10 +111,13 @@ func (r *Repository) Update(ctx context.Context, record MigrationRecord) error {
 	}
 
 	builder := r.client.Migration.UpdateOne(existing).
-		SetDoctype(record.DocType).
-		SetTableName(record.Table).
+		SetScope(entmigration.Scope(record.Scope)).
 		SetStatus(entmigration.Status(record.Status)).
 		SetPlan(plan).
+		SetNillableDoctype(optionalString(record.DocType)).
+		SetNillableTableName(optionalString(record.Table)).
+		SetNillableChecksum(optionalString(record.Checksum)).
+		SetNillableStartedAt(record.StartedAt).
 		ClearError().
 		ClearApprovedAt().
 		ClearExecutedAt()
@@ -153,22 +141,23 @@ func (r *Repository) Update(ctx context.Context, record MigrationRecord) error {
 	return nil
 }
 
-// ListByDocType returns migration history for a DocType,
-// ordered from newest to oldest.
+// ListByDocType returns DocType migration history, newest first.
 func (r *Repository) ListByDocType(
 	ctx context.Context,
 	docType string,
 ) ([]MigrationRecord, error) {
-	if r == nil || r.client == nil {
-		return nil, errors.New("migration repository: Ent client is required")
+	if err := r.checkClient(); err != nil {
+		return nil, err
 	}
-
 	if docType == "" {
 		return nil, errors.New("migration DocType is required")
 	}
 
 	entities, err := r.client.Migration.Query().
-		Where(entmigration.DoctypeEQ(docType)).
+		Where(
+			entmigration.ScopeEQ(entmigration.ScopeDoctype),
+			entmigration.DoctypeEQ(docType),
+		).
 		Order(ent.Desc(entmigration.FieldCreatedAt)).
 		All(ctx)
 	if err != nil {
@@ -187,6 +176,71 @@ func (r *Repository) ListByDocType(
 	return records, nil
 }
 
+// ListByScope returns migration history for a scope, newest first.
+func (r *Repository) ListByScope(
+	ctx context.Context,
+	scope MigrationScope,
+) ([]MigrationRecord, error) {
+	if err := r.checkClient(); err != nil {
+		return nil, err
+	}
+	if scope != MigrationScopeFramework && scope != MigrationScopeDocType {
+		return nil, fmt.Errorf("invalid migration scope %q", scope)
+	}
+
+	entities, err := r.client.Migration.Query().
+		Where(entmigration.ScopeEQ(entmigration.Scope(scope))).
+		Order(ent.Desc(entmigration.FieldCreatedAt)).
+		All(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list migrations for scope %q: %w", scope, err)
+	}
+
+	records := make([]MigrationRecord, 0, len(entities))
+	for _, entity := range entities {
+		record, err := mapMigrationRecord(entity)
+		if err != nil {
+			return nil, fmt.Errorf("map migration %q: %w", entity.MigrationID, err)
+		}
+		records = append(records, record)
+	}
+
+	return records, nil
+}
+
+func (r *Repository) validate(record MigrationRecord) error {
+	if err := r.checkClient(); err != nil {
+		return err
+	}
+	if record.ID == "" {
+		return errors.New("migration ID is required")
+	}
+	if record.Scope != MigrationScopeFramework &&
+		record.Scope != MigrationScopeDocType {
+		return fmt.Errorf("invalid migration scope %q", record.Scope)
+	}
+	if record.Scope == MigrationScopeDocType {
+		if record.DocType == "" {
+			return errors.New("migration DocType is required")
+		}
+		if record.Table == "" {
+			return errors.New("migration table is required")
+		}
+	}
+	if record.Scope == MigrationScopeFramework && record.Checksum == "" {
+		return errors.New("framework migration checksum is required")
+	}
+
+	return nil
+}
+
+func (r *Repository) checkClient() error {
+	if r == nil || r.client == nil {
+		return errors.New("migration repository: Ent client is required")
+	}
+	return nil
+}
+
 func mapMigrationRecord(entity *ent.Migration) (MigrationRecord, error) {
 	if entity == nil {
 		return MigrationRecord{}, errors.New("migration entity is nil")
@@ -194,33 +248,54 @@ func mapMigrationRecord(entity *ent.Migration) (MigrationRecord, error) {
 
 	plan, err := decodePlan(entity.Plan)
 	if err != nil {
-		return MigrationRecord{}, fmt.Errorf("decode migration %q plan: %w", entity.MigrationID, err)
+		return MigrationRecord{}, fmt.Errorf(
+			"decode migration %q plan: %w",
+			entity.MigrationID,
+			err,
+		)
 	}
 
 	record := MigrationRecord{
 		ID:        entity.MigrationID,
-		DocType:   entity.Doctype,
-		Table:     entity.TableName,
+		Scope:     MigrationScope(entity.Scope),
 		Status:    MigrationStatus(entity.Status),
 		Plan:      plan,
 		CreatedAt: entity.CreatedAt,
 	}
 
+	if entity.Doctype != nil {
+		record.DocType = *entity.Doctype
+	}
+	if entity.TableName != nil {
+		record.Table = *entity.TableName
+	}
+	if entity.Checksum != nil {
+		record.Checksum = *entity.Checksum
+	}
+	if entity.StartedAt != nil {
+		startedAt := *entity.StartedAt
+		record.StartedAt = &startedAt
+	}
 	if entity.ApprovedAt != nil {
 		approvedAt := *entity.ApprovedAt
 		record.ApprovedAt = &approvedAt
 	}
-
 	if entity.ExecutedAt != nil {
 		executedAt := *entity.ExecutedAt
 		record.ExecutedAt = &executedAt
 	}
-
 	if entity.Error != nil {
 		record.Error = *entity.Error
 	}
 
 	return record, nil
+}
+
+func optionalString(value string) *string {
+	if value == "" {
+		return nil
+	}
+	return &value
 }
 
 func encodePlan(plan schema.MigrationPlan) (map[string]any, error) {
@@ -250,6 +325,3 @@ func decodePlan(value map[string]any) (schema.MigrationPlan, error) {
 
 	return plan, nil
 }
-
-// Keep time imported for compile-time compatibility with time-based records.
-var _ time.Time

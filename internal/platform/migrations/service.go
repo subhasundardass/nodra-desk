@@ -119,6 +119,7 @@ func (s *Service) Preview(
 
 	record := MigrationRecord{
 		ID:        preview.ID,
+		Scope:     MigrationScopeDocType,
 		DocType:   preview.DocType,
 		Table:     preview.Plan.Table,
 		Status:    MigrationStatusPreview,

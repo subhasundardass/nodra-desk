@@ -16,7 +16,6 @@ import (
 	"github.com/incurl/nodra-desk/ent/doctype"
 	"github.com/incurl/nodra-desk/ent/doctyperevision"
 	"github.com/incurl/nodra-desk/ent/document"
-	"github.com/incurl/nodra-desk/ent/frameworkmigration"
 	"github.com/incurl/nodra-desk/ent/job"
 	"github.com/incurl/nodra-desk/ent/migration"
 	"github.com/incurl/nodra-desk/ent/predicate"
@@ -34,17 +33,16 @@ const (
 	OpUpdateOne = ent.OpUpdateOne
 
 	// Node types.
-	TypeAppSetting         = "AppSetting"
-	TypeArtifact           = "Artifact"
-	TypeDocType            = "DocType"
-	TypeDocTypeRevision    = "DocTypeRevision"
-	TypeDocument           = "Document"
-	TypeFrameworkMigration = "FrameworkMigration"
-	TypeJob                = "Job"
-	TypeMigration          = "Migration"
-	TypeRole               = "Role"
-	TypeSession            = "Session"
-	TypeUser               = "User"
+	TypeAppSetting      = "AppSetting"
+	TypeArtifact        = "Artifact"
+	TypeDocType         = "DocType"
+	TypeDocTypeRevision = "DocTypeRevision"
+	TypeDocument        = "Document"
+	TypeJob             = "Job"
+	TypeMigration       = "Migration"
+	TypeRole            = "Role"
+	TypeSession         = "Session"
+	TypeUser            = "User"
 )
 
 // AppSettingMutation represents an operation that mutates the AppSetting nodes in the graph.
@@ -3475,643 +3473,6 @@ func (m *DocumentMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown Document edge %s", name)
 }
 
-// FrameworkMigrationMutation represents an operation that mutates the FrameworkMigration nodes in the graph.
-type FrameworkMigrationMutation struct {
-	config
-	op            Op
-	typ           string
-	id            *int
-	key           *string
-	checksum      *string
-	state         *string
-	error         *string
-	started_at    *time.Time
-	applied_at    *time.Time
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*FrameworkMigration, error)
-	predicates    []predicate.FrameworkMigration
-}
-
-var _ ent.Mutation = (*FrameworkMigrationMutation)(nil)
-
-// frameworkmigrationOption allows management of the mutation configuration using functional options.
-type frameworkmigrationOption func(*FrameworkMigrationMutation)
-
-// newFrameworkMigrationMutation creates new mutation for the FrameworkMigration entity.
-func newFrameworkMigrationMutation(c config, op Op, opts ...frameworkmigrationOption) *FrameworkMigrationMutation {
-	m := &FrameworkMigrationMutation{
-		config:        c,
-		op:            op,
-		typ:           TypeFrameworkMigration,
-		clearedFields: make(map[string]struct{}),
-	}
-	for _, opt := range opts {
-		opt(m)
-	}
-	return m
-}
-
-// withFrameworkMigrationID sets the ID field of the mutation.
-func withFrameworkMigrationID(id int) frameworkmigrationOption {
-	return func(m *FrameworkMigrationMutation) {
-		var (
-			err   error
-			once  sync.Once
-			value *FrameworkMigration
-		)
-		m.oldValue = func(ctx context.Context) (*FrameworkMigration, error) {
-			once.Do(func() {
-				if m.done {
-					err = errors.New("querying old values post mutation is not allowed")
-				} else {
-					value, err = m.Client().FrameworkMigration.Get(ctx, id)
-				}
-			})
-			return value, err
-		}
-		m.id = &id
-	}
-}
-
-// withFrameworkMigration sets the old FrameworkMigration of the mutation.
-func withFrameworkMigration(node *FrameworkMigration) frameworkmigrationOption {
-	return func(m *FrameworkMigrationMutation) {
-		m.oldValue = func(context.Context) (*FrameworkMigration, error) {
-			return node, nil
-		}
-		m.id = &node.ID
-	}
-}
-
-// Client returns a new `ent.Client` from the mutation. If the mutation was
-// executed in a transaction (ent.Tx), a transactional client is returned.
-func (m FrameworkMigrationMutation) Client() *Client {
-	client := &Client{config: m.config}
-	client.init()
-	return client
-}
-
-// Tx returns an `ent.Tx` for mutations that were executed in transactions;
-// it returns an error otherwise.
-func (m FrameworkMigrationMutation) Tx() (*Tx, error) {
-	if _, ok := m.driver.(*txDriver); !ok {
-		return nil, errors.New("ent: mutation is not running in a transaction")
-	}
-	tx := &Tx{config: m.config}
-	tx.init()
-	return tx, nil
-}
-
-// ID returns the ID value in the mutation. Note that the ID is only available
-// if it was provided to the builder or after it was returned from the database.
-func (m *FrameworkMigrationMutation) ID() (id int, exists bool) {
-	if m.id == nil {
-		return
-	}
-	return *m.id, true
-}
-
-// IDs queries the database and returns the entity ids that match the mutation's predicate.
-// That means, if the mutation is applied within a transaction with an isolation level such
-// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
-// or updated by the mutation.
-func (m *FrameworkMigrationMutation) IDs(ctx context.Context) ([]int, error) {
-	switch {
-	case m.op.Is(OpUpdateOne | OpDeleteOne):
-		id, exists := m.ID()
-		if exists {
-			return []int{id}, nil
-		}
-		fallthrough
-	case m.op.Is(OpUpdate | OpDelete):
-		return m.Client().FrameworkMigration.Query().Where(m.predicates...).IDs(ctx)
-	default:
-		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
-	}
-}
-
-// SetKey sets the "key" field.
-func (m *FrameworkMigrationMutation) SetKey(s string) {
-	m.key = &s
-}
-
-// Key returns the value of the "key" field in the mutation.
-func (m *FrameworkMigrationMutation) Key() (r string, exists bool) {
-	v := m.key
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldKey returns the old "key" field's value of the FrameworkMigration entity.
-// If the FrameworkMigration object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *FrameworkMigrationMutation) OldKey(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldKey is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldKey requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldKey: %w", err)
-	}
-	return oldValue.Key, nil
-}
-
-// ResetKey resets all changes to the "key" field.
-func (m *FrameworkMigrationMutation) ResetKey() {
-	m.key = nil
-}
-
-// SetChecksum sets the "checksum" field.
-func (m *FrameworkMigrationMutation) SetChecksum(s string) {
-	m.checksum = &s
-}
-
-// Checksum returns the value of the "checksum" field in the mutation.
-func (m *FrameworkMigrationMutation) Checksum() (r string, exists bool) {
-	v := m.checksum
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldChecksum returns the old "checksum" field's value of the FrameworkMigration entity.
-// If the FrameworkMigration object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *FrameworkMigrationMutation) OldChecksum(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldChecksum is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldChecksum requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldChecksum: %w", err)
-	}
-	return oldValue.Checksum, nil
-}
-
-// ResetChecksum resets all changes to the "checksum" field.
-func (m *FrameworkMigrationMutation) ResetChecksum() {
-	m.checksum = nil
-}
-
-// SetState sets the "state" field.
-func (m *FrameworkMigrationMutation) SetState(s string) {
-	m.state = &s
-}
-
-// State returns the value of the "state" field in the mutation.
-func (m *FrameworkMigrationMutation) State() (r string, exists bool) {
-	v := m.state
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldState returns the old "state" field's value of the FrameworkMigration entity.
-// If the FrameworkMigration object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *FrameworkMigrationMutation) OldState(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldState is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldState requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldState: %w", err)
-	}
-	return oldValue.State, nil
-}
-
-// ResetState resets all changes to the "state" field.
-func (m *FrameworkMigrationMutation) ResetState() {
-	m.state = nil
-}
-
-// SetError sets the "error" field.
-func (m *FrameworkMigrationMutation) SetError(s string) {
-	m.error = &s
-}
-
-// Error returns the value of the "error" field in the mutation.
-func (m *FrameworkMigrationMutation) Error() (r string, exists bool) {
-	v := m.error
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldError returns the old "error" field's value of the FrameworkMigration entity.
-// If the FrameworkMigration object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *FrameworkMigrationMutation) OldError(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldError is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldError requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldError: %w", err)
-	}
-	return oldValue.Error, nil
-}
-
-// ClearError clears the value of the "error" field.
-func (m *FrameworkMigrationMutation) ClearError() {
-	m.error = nil
-	m.clearedFields[frameworkmigration.FieldError] = struct{}{}
-}
-
-// ErrorCleared returns if the "error" field was cleared in this mutation.
-func (m *FrameworkMigrationMutation) ErrorCleared() bool {
-	_, ok := m.clearedFields[frameworkmigration.FieldError]
-	return ok
-}
-
-// ResetError resets all changes to the "error" field.
-func (m *FrameworkMigrationMutation) ResetError() {
-	m.error = nil
-	delete(m.clearedFields, frameworkmigration.FieldError)
-}
-
-// SetStartedAt sets the "started_at" field.
-func (m *FrameworkMigrationMutation) SetStartedAt(t time.Time) {
-	m.started_at = &t
-}
-
-// StartedAt returns the value of the "started_at" field in the mutation.
-func (m *FrameworkMigrationMutation) StartedAt() (r time.Time, exists bool) {
-	v := m.started_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldStartedAt returns the old "started_at" field's value of the FrameworkMigration entity.
-// If the FrameworkMigration object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *FrameworkMigrationMutation) OldStartedAt(ctx context.Context) (v time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldStartedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldStartedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldStartedAt: %w", err)
-	}
-	return oldValue.StartedAt, nil
-}
-
-// ResetStartedAt resets all changes to the "started_at" field.
-func (m *FrameworkMigrationMutation) ResetStartedAt() {
-	m.started_at = nil
-}
-
-// SetAppliedAt sets the "applied_at" field.
-func (m *FrameworkMigrationMutation) SetAppliedAt(t time.Time) {
-	m.applied_at = &t
-}
-
-// AppliedAt returns the value of the "applied_at" field in the mutation.
-func (m *FrameworkMigrationMutation) AppliedAt() (r time.Time, exists bool) {
-	v := m.applied_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldAppliedAt returns the old "applied_at" field's value of the FrameworkMigration entity.
-// If the FrameworkMigration object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *FrameworkMigrationMutation) OldAppliedAt(ctx context.Context) (v *time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldAppliedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldAppliedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldAppliedAt: %w", err)
-	}
-	return oldValue.AppliedAt, nil
-}
-
-// ClearAppliedAt clears the value of the "applied_at" field.
-func (m *FrameworkMigrationMutation) ClearAppliedAt() {
-	m.applied_at = nil
-	m.clearedFields[frameworkmigration.FieldAppliedAt] = struct{}{}
-}
-
-// AppliedAtCleared returns if the "applied_at" field was cleared in this mutation.
-func (m *FrameworkMigrationMutation) AppliedAtCleared() bool {
-	_, ok := m.clearedFields[frameworkmigration.FieldAppliedAt]
-	return ok
-}
-
-// ResetAppliedAt resets all changes to the "applied_at" field.
-func (m *FrameworkMigrationMutation) ResetAppliedAt() {
-	m.applied_at = nil
-	delete(m.clearedFields, frameworkmigration.FieldAppliedAt)
-}
-
-// Where appends a list predicates to the FrameworkMigrationMutation builder.
-func (m *FrameworkMigrationMutation) Where(ps ...predicate.FrameworkMigration) {
-	m.predicates = append(m.predicates, ps...)
-}
-
-// WhereP appends storage-level predicates to the FrameworkMigrationMutation builder. Using this method,
-// users can use type-assertion to append predicates that do not depend on any generated package.
-func (m *FrameworkMigrationMutation) WhereP(ps ...func(*sql.Selector)) {
-	p := make([]predicate.FrameworkMigration, len(ps))
-	for i := range ps {
-		p[i] = ps[i]
-	}
-	m.Where(p...)
-}
-
-// Op returns the operation name.
-func (m *FrameworkMigrationMutation) Op() Op {
-	return m.op
-}
-
-// SetOp allows setting the mutation operation.
-func (m *FrameworkMigrationMutation) SetOp(op Op) {
-	m.op = op
-}
-
-// Type returns the node type of this mutation (FrameworkMigration).
-func (m *FrameworkMigrationMutation) Type() string {
-	return m.typ
-}
-
-// Fields returns all fields that were changed during this mutation. Note that in
-// order to get all numeric fields that were incremented/decremented, call
-// AddedFields().
-func (m *FrameworkMigrationMutation) Fields() []string {
-	fields := make([]string, 0, 6)
-	if m.key != nil {
-		fields = append(fields, frameworkmigration.FieldKey)
-	}
-	if m.checksum != nil {
-		fields = append(fields, frameworkmigration.FieldChecksum)
-	}
-	if m.state != nil {
-		fields = append(fields, frameworkmigration.FieldState)
-	}
-	if m.error != nil {
-		fields = append(fields, frameworkmigration.FieldError)
-	}
-	if m.started_at != nil {
-		fields = append(fields, frameworkmigration.FieldStartedAt)
-	}
-	if m.applied_at != nil {
-		fields = append(fields, frameworkmigration.FieldAppliedAt)
-	}
-	return fields
-}
-
-// Field returns the value of a field with the given name. The second boolean
-// return value indicates that this field was not set, or was not defined in the
-// schema.
-func (m *FrameworkMigrationMutation) Field(name string) (ent.Value, bool) {
-	switch name {
-	case frameworkmigration.FieldKey:
-		return m.Key()
-	case frameworkmigration.FieldChecksum:
-		return m.Checksum()
-	case frameworkmigration.FieldState:
-		return m.State()
-	case frameworkmigration.FieldError:
-		return m.Error()
-	case frameworkmigration.FieldStartedAt:
-		return m.StartedAt()
-	case frameworkmigration.FieldAppliedAt:
-		return m.AppliedAt()
-	}
-	return nil, false
-}
-
-// OldField returns the old value of the field from the database. An error is
-// returned if the mutation operation is not UpdateOne, or the query to the
-// database failed.
-func (m *FrameworkMigrationMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
-	switch name {
-	case frameworkmigration.FieldKey:
-		return m.OldKey(ctx)
-	case frameworkmigration.FieldChecksum:
-		return m.OldChecksum(ctx)
-	case frameworkmigration.FieldState:
-		return m.OldState(ctx)
-	case frameworkmigration.FieldError:
-		return m.OldError(ctx)
-	case frameworkmigration.FieldStartedAt:
-		return m.OldStartedAt(ctx)
-	case frameworkmigration.FieldAppliedAt:
-		return m.OldAppliedAt(ctx)
-	}
-	return nil, fmt.Errorf("unknown FrameworkMigration field %s", name)
-}
-
-// SetField sets the value of a field with the given name. It returns an error if
-// the field is not defined in the schema, or if the type mismatched the field
-// type.
-func (m *FrameworkMigrationMutation) SetField(name string, value ent.Value) error {
-	switch name {
-	case frameworkmigration.FieldKey:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetKey(v)
-		return nil
-	case frameworkmigration.FieldChecksum:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetChecksum(v)
-		return nil
-	case frameworkmigration.FieldState:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetState(v)
-		return nil
-	case frameworkmigration.FieldError:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetError(v)
-		return nil
-	case frameworkmigration.FieldStartedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetStartedAt(v)
-		return nil
-	case frameworkmigration.FieldAppliedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetAppliedAt(v)
-		return nil
-	}
-	return fmt.Errorf("unknown FrameworkMigration field %s", name)
-}
-
-// AddedFields returns all numeric fields that were incremented/decremented during
-// this mutation.
-func (m *FrameworkMigrationMutation) AddedFields() []string {
-	return nil
-}
-
-// AddedField returns the numeric value that was incremented/decremented on a field
-// with the given name. The second boolean return value indicates that this field
-// was not set, or was not defined in the schema.
-func (m *FrameworkMigrationMutation) AddedField(name string) (ent.Value, bool) {
-	return nil, false
-}
-
-// AddField adds the value to the field with the given name. It returns an error if
-// the field is not defined in the schema, or if the type mismatched the field
-// type.
-func (m *FrameworkMigrationMutation) AddField(name string, value ent.Value) error {
-	switch name {
-	}
-	return fmt.Errorf("unknown FrameworkMigration numeric field %s", name)
-}
-
-// ClearedFields returns all nullable fields that were cleared during this
-// mutation.
-func (m *FrameworkMigrationMutation) ClearedFields() []string {
-	var fields []string
-	if m.FieldCleared(frameworkmigration.FieldError) {
-		fields = append(fields, frameworkmigration.FieldError)
-	}
-	if m.FieldCleared(frameworkmigration.FieldAppliedAt) {
-		fields = append(fields, frameworkmigration.FieldAppliedAt)
-	}
-	return fields
-}
-
-// FieldCleared returns a boolean indicating if a field with the given name was
-// cleared in this mutation.
-func (m *FrameworkMigrationMutation) FieldCleared(name string) bool {
-	_, ok := m.clearedFields[name]
-	return ok
-}
-
-// ClearField clears the value of the field with the given name. It returns an
-// error if the field is not defined in the schema.
-func (m *FrameworkMigrationMutation) ClearField(name string) error {
-	switch name {
-	case frameworkmigration.FieldError:
-		m.ClearError()
-		return nil
-	case frameworkmigration.FieldAppliedAt:
-		m.ClearAppliedAt()
-		return nil
-	}
-	return fmt.Errorf("unknown FrameworkMigration nullable field %s", name)
-}
-
-// ResetField resets all changes in the mutation for the field with the given name.
-// It returns an error if the field is not defined in the schema.
-func (m *FrameworkMigrationMutation) ResetField(name string) error {
-	switch name {
-	case frameworkmigration.FieldKey:
-		m.ResetKey()
-		return nil
-	case frameworkmigration.FieldChecksum:
-		m.ResetChecksum()
-		return nil
-	case frameworkmigration.FieldState:
-		m.ResetState()
-		return nil
-	case frameworkmigration.FieldError:
-		m.ResetError()
-		return nil
-	case frameworkmigration.FieldStartedAt:
-		m.ResetStartedAt()
-		return nil
-	case frameworkmigration.FieldAppliedAt:
-		m.ResetAppliedAt()
-		return nil
-	}
-	return fmt.Errorf("unknown FrameworkMigration field %s", name)
-}
-
-// AddedEdges returns all edge names that were set/added in this mutation.
-func (m *FrameworkMigrationMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
-	return edges
-}
-
-// AddedIDs returns all IDs (to other nodes) that were added for the given edge
-// name in this mutation.
-func (m *FrameworkMigrationMutation) AddedIDs(name string) []ent.Value {
-	return nil
-}
-
-// RemovedEdges returns all edge names that were removed in this mutation.
-func (m *FrameworkMigrationMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
-	return edges
-}
-
-// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
-// the given name in this mutation.
-func (m *FrameworkMigrationMutation) RemovedIDs(name string) []ent.Value {
-	return nil
-}
-
-// ClearedEdges returns all edge names that were cleared in this mutation.
-func (m *FrameworkMigrationMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
-	return edges
-}
-
-// EdgeCleared returns a boolean which indicates if the edge with the given name
-// was cleared in this mutation.
-func (m *FrameworkMigrationMutation) EdgeCleared(name string) bool {
-	return false
-}
-
-// ClearEdge clears the value of the edge with the given name. It returns an error
-// if that edge is not defined in the schema.
-func (m *FrameworkMigrationMutation) ClearEdge(name string) error {
-	return fmt.Errorf("unknown FrameworkMigration unique edge %s", name)
-}
-
-// ResetEdge resets all changes to the edge with the given name in this mutation.
-// It returns an error if the edge is not defined in the schema.
-func (m *FrameworkMigrationMutation) ResetEdge(name string) error {
-	return fmt.Errorf("unknown FrameworkMigration edge %s", name)
-}
-
 // JobMutation represents an operation that mutates the Job nodes in the graph.
 type JobMutation struct {
 	config
@@ -4903,11 +4264,14 @@ type MigrationMutation struct {
 	typ           string
 	id            *int
 	migration_id  *string
+	scope         *migration.Scope
 	doctype       *string
 	table_name    *string
+	checksum      *string
 	status        *migration.Status
 	plan          *map[string]interface{}
 	created_at    *time.Time
+	started_at    *time.Time
 	approved_at   *time.Time
 	executed_at   *time.Time
 	error         *string
@@ -5051,6 +4415,42 @@ func (m *MigrationMutation) ResetMigrationID() {
 	m.migration_id = nil
 }
 
+// SetScope sets the "scope" field.
+func (m *MigrationMutation) SetScope(value migration.Scope) {
+	m.scope = &value
+}
+
+// Scope returns the value of the "scope" field in the mutation.
+func (m *MigrationMutation) Scope() (r migration.Scope, exists bool) {
+	v := m.scope
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldScope returns the old "scope" field's value of the Migration entity.
+// If the Migration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MigrationMutation) OldScope(ctx context.Context) (v migration.Scope, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldScope is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldScope requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldScope: %w", err)
+	}
+	return oldValue.Scope, nil
+}
+
+// ResetScope resets all changes to the "scope" field.
+func (m *MigrationMutation) ResetScope() {
+	m.scope = nil
+}
+
 // SetDoctype sets the "doctype" field.
 func (m *MigrationMutation) SetDoctype(s string) {
 	m.doctype = &s
@@ -5068,7 +4468,7 @@ func (m *MigrationMutation) Doctype() (r string, exists bool) {
 // OldDoctype returns the old "doctype" field's value of the Migration entity.
 // If the Migration object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *MigrationMutation) OldDoctype(ctx context.Context) (v string, err error) {
+func (m *MigrationMutation) OldDoctype(ctx context.Context) (v *string, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldDoctype is only allowed on UpdateOne operations")
 	}
@@ -5082,9 +4482,22 @@ func (m *MigrationMutation) OldDoctype(ctx context.Context) (v string, err error
 	return oldValue.Doctype, nil
 }
 
+// ClearDoctype clears the value of the "doctype" field.
+func (m *MigrationMutation) ClearDoctype() {
+	m.doctype = nil
+	m.clearedFields[migration.FieldDoctype] = struct{}{}
+}
+
+// DoctypeCleared returns if the "doctype" field was cleared in this mutation.
+func (m *MigrationMutation) DoctypeCleared() bool {
+	_, ok := m.clearedFields[migration.FieldDoctype]
+	return ok
+}
+
 // ResetDoctype resets all changes to the "doctype" field.
 func (m *MigrationMutation) ResetDoctype() {
 	m.doctype = nil
+	delete(m.clearedFields, migration.FieldDoctype)
 }
 
 // SetTableName sets the "table_name" field.
@@ -5104,7 +4517,7 @@ func (m *MigrationMutation) TableName() (r string, exists bool) {
 // OldTableName returns the old "table_name" field's value of the Migration entity.
 // If the Migration object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *MigrationMutation) OldTableName(ctx context.Context) (v string, err error) {
+func (m *MigrationMutation) OldTableName(ctx context.Context) (v *string, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldTableName is only allowed on UpdateOne operations")
 	}
@@ -5118,9 +4531,71 @@ func (m *MigrationMutation) OldTableName(ctx context.Context) (v string, err err
 	return oldValue.TableName, nil
 }
 
+// ClearTableName clears the value of the "table_name" field.
+func (m *MigrationMutation) ClearTableName() {
+	m.table_name = nil
+	m.clearedFields[migration.FieldTableName] = struct{}{}
+}
+
+// TableNameCleared returns if the "table_name" field was cleared in this mutation.
+func (m *MigrationMutation) TableNameCleared() bool {
+	_, ok := m.clearedFields[migration.FieldTableName]
+	return ok
+}
+
 // ResetTableName resets all changes to the "table_name" field.
 func (m *MigrationMutation) ResetTableName() {
 	m.table_name = nil
+	delete(m.clearedFields, migration.FieldTableName)
+}
+
+// SetChecksum sets the "checksum" field.
+func (m *MigrationMutation) SetChecksum(s string) {
+	m.checksum = &s
+}
+
+// Checksum returns the value of the "checksum" field in the mutation.
+func (m *MigrationMutation) Checksum() (r string, exists bool) {
+	v := m.checksum
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChecksum returns the old "checksum" field's value of the Migration entity.
+// If the Migration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MigrationMutation) OldChecksum(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChecksum is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChecksum requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChecksum: %w", err)
+	}
+	return oldValue.Checksum, nil
+}
+
+// ClearChecksum clears the value of the "checksum" field.
+func (m *MigrationMutation) ClearChecksum() {
+	m.checksum = nil
+	m.clearedFields[migration.FieldChecksum] = struct{}{}
+}
+
+// ChecksumCleared returns if the "checksum" field was cleared in this mutation.
+func (m *MigrationMutation) ChecksumCleared() bool {
+	_, ok := m.clearedFields[migration.FieldChecksum]
+	return ok
+}
+
+// ResetChecksum resets all changes to the "checksum" field.
+func (m *MigrationMutation) ResetChecksum() {
+	m.checksum = nil
+	delete(m.clearedFields, migration.FieldChecksum)
 }
 
 // SetStatus sets the "status" field.
@@ -5229,6 +4704,55 @@ func (m *MigrationMutation) OldCreatedAt(ctx context.Context) (v time.Time, err 
 // ResetCreatedAt resets all changes to the "created_at" field.
 func (m *MigrationMutation) ResetCreatedAt() {
 	m.created_at = nil
+}
+
+// SetStartedAt sets the "started_at" field.
+func (m *MigrationMutation) SetStartedAt(t time.Time) {
+	m.started_at = &t
+}
+
+// StartedAt returns the value of the "started_at" field in the mutation.
+func (m *MigrationMutation) StartedAt() (r time.Time, exists bool) {
+	v := m.started_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStartedAt returns the old "started_at" field's value of the Migration entity.
+// If the Migration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MigrationMutation) OldStartedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStartedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStartedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStartedAt: %w", err)
+	}
+	return oldValue.StartedAt, nil
+}
+
+// ClearStartedAt clears the value of the "started_at" field.
+func (m *MigrationMutation) ClearStartedAt() {
+	m.started_at = nil
+	m.clearedFields[migration.FieldStartedAt] = struct{}{}
+}
+
+// StartedAtCleared returns if the "started_at" field was cleared in this mutation.
+func (m *MigrationMutation) StartedAtCleared() bool {
+	_, ok := m.clearedFields[migration.FieldStartedAt]
+	return ok
+}
+
+// ResetStartedAt resets all changes to the "started_at" field.
+func (m *MigrationMutation) ResetStartedAt() {
+	m.started_at = nil
+	delete(m.clearedFields, migration.FieldStartedAt)
 }
 
 // SetApprovedAt sets the "approved_at" field.
@@ -5412,15 +4936,21 @@ func (m *MigrationMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *MigrationMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 12)
 	if m.migration_id != nil {
 		fields = append(fields, migration.FieldMigrationID)
+	}
+	if m.scope != nil {
+		fields = append(fields, migration.FieldScope)
 	}
 	if m.doctype != nil {
 		fields = append(fields, migration.FieldDoctype)
 	}
 	if m.table_name != nil {
 		fields = append(fields, migration.FieldTableName)
+	}
+	if m.checksum != nil {
+		fields = append(fields, migration.FieldChecksum)
 	}
 	if m.status != nil {
 		fields = append(fields, migration.FieldStatus)
@@ -5430,6 +4960,9 @@ func (m *MigrationMutation) Fields() []string {
 	}
 	if m.created_at != nil {
 		fields = append(fields, migration.FieldCreatedAt)
+	}
+	if m.started_at != nil {
+		fields = append(fields, migration.FieldStartedAt)
 	}
 	if m.approved_at != nil {
 		fields = append(fields, migration.FieldApprovedAt)
@@ -5450,16 +4983,22 @@ func (m *MigrationMutation) Field(name string) (ent.Value, bool) {
 	switch name {
 	case migration.FieldMigrationID:
 		return m.MigrationID()
+	case migration.FieldScope:
+		return m.Scope()
 	case migration.FieldDoctype:
 		return m.Doctype()
 	case migration.FieldTableName:
 		return m.TableName()
+	case migration.FieldChecksum:
+		return m.Checksum()
 	case migration.FieldStatus:
 		return m.Status()
 	case migration.FieldPlan:
 		return m.Plan()
 	case migration.FieldCreatedAt:
 		return m.CreatedAt()
+	case migration.FieldStartedAt:
+		return m.StartedAt()
 	case migration.FieldApprovedAt:
 		return m.ApprovedAt()
 	case migration.FieldExecutedAt:
@@ -5477,16 +5016,22 @@ func (m *MigrationMutation) OldField(ctx context.Context, name string) (ent.Valu
 	switch name {
 	case migration.FieldMigrationID:
 		return m.OldMigrationID(ctx)
+	case migration.FieldScope:
+		return m.OldScope(ctx)
 	case migration.FieldDoctype:
 		return m.OldDoctype(ctx)
 	case migration.FieldTableName:
 		return m.OldTableName(ctx)
+	case migration.FieldChecksum:
+		return m.OldChecksum(ctx)
 	case migration.FieldStatus:
 		return m.OldStatus(ctx)
 	case migration.FieldPlan:
 		return m.OldPlan(ctx)
 	case migration.FieldCreatedAt:
 		return m.OldCreatedAt(ctx)
+	case migration.FieldStartedAt:
+		return m.OldStartedAt(ctx)
 	case migration.FieldApprovedAt:
 		return m.OldApprovedAt(ctx)
 	case migration.FieldExecutedAt:
@@ -5509,6 +5054,13 @@ func (m *MigrationMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetMigrationID(v)
 		return nil
+	case migration.FieldScope:
+		v, ok := value.(migration.Scope)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetScope(v)
+		return nil
 	case migration.FieldDoctype:
 		v, ok := value.(string)
 		if !ok {
@@ -5522,6 +5074,13 @@ func (m *MigrationMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetTableName(v)
+		return nil
+	case migration.FieldChecksum:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChecksum(v)
 		return nil
 	case migration.FieldStatus:
 		v, ok := value.(migration.Status)
@@ -5543,6 +5102,13 @@ func (m *MigrationMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetCreatedAt(v)
+		return nil
+	case migration.FieldStartedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStartedAt(v)
 		return nil
 	case migration.FieldApprovedAt:
 		v, ok := value.(time.Time)
@@ -5595,6 +5161,18 @@ func (m *MigrationMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *MigrationMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(migration.FieldDoctype) {
+		fields = append(fields, migration.FieldDoctype)
+	}
+	if m.FieldCleared(migration.FieldTableName) {
+		fields = append(fields, migration.FieldTableName)
+	}
+	if m.FieldCleared(migration.FieldChecksum) {
+		fields = append(fields, migration.FieldChecksum)
+	}
+	if m.FieldCleared(migration.FieldStartedAt) {
+		fields = append(fields, migration.FieldStartedAt)
+	}
 	if m.FieldCleared(migration.FieldApprovedAt) {
 		fields = append(fields, migration.FieldApprovedAt)
 	}
@@ -5618,6 +5196,18 @@ func (m *MigrationMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *MigrationMutation) ClearField(name string) error {
 	switch name {
+	case migration.FieldDoctype:
+		m.ClearDoctype()
+		return nil
+	case migration.FieldTableName:
+		m.ClearTableName()
+		return nil
+	case migration.FieldChecksum:
+		m.ClearChecksum()
+		return nil
+	case migration.FieldStartedAt:
+		m.ClearStartedAt()
+		return nil
 	case migration.FieldApprovedAt:
 		m.ClearApprovedAt()
 		return nil
@@ -5638,11 +5228,17 @@ func (m *MigrationMutation) ResetField(name string) error {
 	case migration.FieldMigrationID:
 		m.ResetMigrationID()
 		return nil
+	case migration.FieldScope:
+		m.ResetScope()
+		return nil
 	case migration.FieldDoctype:
 		m.ResetDoctype()
 		return nil
 	case migration.FieldTableName:
 		m.ResetTableName()
+		return nil
+	case migration.FieldChecksum:
+		m.ResetChecksum()
 		return nil
 	case migration.FieldStatus:
 		m.ResetStatus()
@@ -5652,6 +5248,9 @@ func (m *MigrationMutation) ResetField(name string) error {
 		return nil
 	case migration.FieldCreatedAt:
 		m.ResetCreatedAt()
+		return nil
+	case migration.FieldStartedAt:
+		m.ResetStartedAt()
 		return nil
 	case migration.FieldApprovedAt:
 		m.ResetApprovedAt()

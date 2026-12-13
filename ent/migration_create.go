@@ -26,15 +26,59 @@ func (_c *MigrationCreate) SetMigrationID(v string) *MigrationCreate {
 	return _c
 }
 
+// SetScope sets the "scope" field.
+func (_c *MigrationCreate) SetScope(v migration.Scope) *MigrationCreate {
+	_c.mutation.SetScope(v)
+	return _c
+}
+
+// SetNillableScope sets the "scope" field if the given value is not nil.
+func (_c *MigrationCreate) SetNillableScope(v *migration.Scope) *MigrationCreate {
+	if v != nil {
+		_c.SetScope(*v)
+	}
+	return _c
+}
+
 // SetDoctype sets the "doctype" field.
 func (_c *MigrationCreate) SetDoctype(v string) *MigrationCreate {
 	_c.mutation.SetDoctype(v)
 	return _c
 }
 
+// SetNillableDoctype sets the "doctype" field if the given value is not nil.
+func (_c *MigrationCreate) SetNillableDoctype(v *string) *MigrationCreate {
+	if v != nil {
+		_c.SetDoctype(*v)
+	}
+	return _c
+}
+
 // SetTableName sets the "table_name" field.
 func (_c *MigrationCreate) SetTableName(v string) *MigrationCreate {
 	_c.mutation.SetTableName(v)
+	return _c
+}
+
+// SetNillableTableName sets the "table_name" field if the given value is not nil.
+func (_c *MigrationCreate) SetNillableTableName(v *string) *MigrationCreate {
+	if v != nil {
+		_c.SetTableName(*v)
+	}
+	return _c
+}
+
+// SetChecksum sets the "checksum" field.
+func (_c *MigrationCreate) SetChecksum(v string) *MigrationCreate {
+	_c.mutation.SetChecksum(v)
+	return _c
+}
+
+// SetNillableChecksum sets the "checksum" field if the given value is not nil.
+func (_c *MigrationCreate) SetNillableChecksum(v *string) *MigrationCreate {
+	if v != nil {
+		_c.SetChecksum(*v)
+	}
 	return _c
 }
 
@@ -68,6 +112,20 @@ func (_c *MigrationCreate) SetCreatedAt(v time.Time) *MigrationCreate {
 func (_c *MigrationCreate) SetNillableCreatedAt(v *time.Time) *MigrationCreate {
 	if v != nil {
 		_c.SetCreatedAt(*v)
+	}
+	return _c
+}
+
+// SetStartedAt sets the "started_at" field.
+func (_c *MigrationCreate) SetStartedAt(v time.Time) *MigrationCreate {
+	_c.mutation.SetStartedAt(v)
+	return _c
+}
+
+// SetNillableStartedAt sets the "started_at" field if the given value is not nil.
+func (_c *MigrationCreate) SetNillableStartedAt(v *time.Time) *MigrationCreate {
+	if v != nil {
+		_c.SetStartedAt(*v)
 	}
 	return _c
 }
@@ -149,6 +207,10 @@ func (_c *MigrationCreate) ExecX(ctx context.Context) {
 
 // defaults sets the default values of the builder before save.
 func (_c *MigrationCreate) defaults() {
+	if _, ok := _c.mutation.Scope(); !ok {
+		v := migration.DefaultScope
+		_c.mutation.SetScope(v)
+	}
 	if _, ok := _c.mutation.Status(); !ok {
 		v := migration.DefaultStatus
 		_c.mutation.SetStatus(v)
@@ -169,20 +231,12 @@ func (_c *MigrationCreate) check() error {
 			return &ValidationError{Name: "migration_id", err: fmt.Errorf(`ent: validator failed for field "Migration.migration_id": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.Doctype(); !ok {
-		return &ValidationError{Name: "doctype", err: errors.New(`ent: missing required field "Migration.doctype"`)}
+	if _, ok := _c.mutation.Scope(); !ok {
+		return &ValidationError{Name: "scope", err: errors.New(`ent: missing required field "Migration.scope"`)}
 	}
-	if v, ok := _c.mutation.Doctype(); ok {
-		if err := migration.DoctypeValidator(v); err != nil {
-			return &ValidationError{Name: "doctype", err: fmt.Errorf(`ent: validator failed for field "Migration.doctype": %w`, err)}
-		}
-	}
-	if _, ok := _c.mutation.TableName(); !ok {
-		return &ValidationError{Name: "table_name", err: errors.New(`ent: missing required field "Migration.table_name"`)}
-	}
-	if v, ok := _c.mutation.TableName(); ok {
-		if err := migration.TableNameValidator(v); err != nil {
-			return &ValidationError{Name: "table_name", err: fmt.Errorf(`ent: validator failed for field "Migration.table_name": %w`, err)}
+	if v, ok := _c.mutation.Scope(); ok {
+		if err := migration.ScopeValidator(v); err != nil {
+			return &ValidationError{Name: "scope", err: fmt.Errorf(`ent: validator failed for field "Migration.scope": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.Status(); !ok {
@@ -229,13 +283,21 @@ func (_c *MigrationCreate) createSpec() (*Migration, *sqlgraph.CreateSpec) {
 		_spec.SetField(migration.FieldMigrationID, field.TypeString, value)
 		_node.MigrationID = value
 	}
+	if value, ok := _c.mutation.Scope(); ok {
+		_spec.SetField(migration.FieldScope, field.TypeEnum, value)
+		_node.Scope = value
+	}
 	if value, ok := _c.mutation.Doctype(); ok {
 		_spec.SetField(migration.FieldDoctype, field.TypeString, value)
-		_node.Doctype = value
+		_node.Doctype = &value
 	}
 	if value, ok := _c.mutation.TableName(); ok {
 		_spec.SetField(migration.FieldTableName, field.TypeString, value)
-		_node.TableName = value
+		_node.TableName = &value
+	}
+	if value, ok := _c.mutation.Checksum(); ok {
+		_spec.SetField(migration.FieldChecksum, field.TypeString, value)
+		_node.Checksum = &value
 	}
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(migration.FieldStatus, field.TypeEnum, value)
@@ -248,6 +310,10 @@ func (_c *MigrationCreate) createSpec() (*Migration, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(migration.FieldCreatedAt, field.TypeTime, value)
 		_node.CreatedAt = value
+	}
+	if value, ok := _c.mutation.StartedAt(); ok {
+		_spec.SetField(migration.FieldStartedAt, field.TypeTime, value)
+		_node.StartedAt = &value
 	}
 	if value, ok := _c.mutation.ApprovedAt(); ok {
 		_spec.SetField(migration.FieldApprovedAt, field.TypeTime, value)

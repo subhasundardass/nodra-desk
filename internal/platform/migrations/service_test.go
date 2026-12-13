@@ -78,6 +78,7 @@ func newTestRepository(t *testing.T) *Repository {
 
 	if err := client.Schema.Create(ctx); err != nil {
 		_ = client.Close()
+		_ = db.Close()
 		t.Fatalf("create test schema: %v", err)
 	}
 
@@ -140,6 +141,7 @@ func savePreview(
 
 	err := repository.Save(context.Background(), MigrationRecord{
 		ID:        preview.ID,
+		Scope:     MigrationScopeDocType,
 		DocType:   preview.DocType,
 		Table:     preview.Plan.Table,
 		Status:    MigrationStatusPreview,
@@ -149,6 +151,12 @@ func savePreview(
 	if err != nil {
 		t.Fatalf("save preview: %v", err)
 	}
+}
+
+func breakingPreview() MigrationPreview {
+	preview := validPreview()
+	preview.Plan.Breaking = true
+	return preview
 }
 
 func TestValidateApproval(t *testing.T) {
@@ -214,12 +222,6 @@ func TestValidateApprovalRejectsInvalidPreview(t *testing.T) {
 	}
 }
 
-func breakingPreview() MigrationPreview {
-	preview := validPreview()
-	preview.Plan.Breaking = true
-	return preview
-}
-
 func TestServicePreviewCreatesNewTable(t *testing.T) {
 	repository := newTestRepository(t)
 	executor := &mockExecutor{}
@@ -251,6 +253,9 @@ func TestServicePreviewCreatesNewTable(t *testing.T) {
 	record, err := repository.Get(context.Background(), preview.ID)
 	if err != nil {
 		t.Fatalf("Get() error = %v", err)
+	}
+	if record.Scope != MigrationScopeDocType {
+		t.Fatalf("scope = %q, want doctype", record.Scope)
 	}
 	if record.Status != MigrationStatusPreview {
 		t.Fatalf("status = %q, want preview", record.Status)
@@ -315,9 +320,6 @@ func TestServicePreviewPropagatesInspectionError(t *testing.T) {
 }
 
 func TestServicePreviewPropagatesRepositoryError(t *testing.T) {
-	// The concrete Ent repository is exercised against SQLite.
-	// Repository failure injection is not appropriate here.
-	// This test is covered by database-level error handling tests.
 	t.Skip("requires an injectable repository failure")
 }
 
