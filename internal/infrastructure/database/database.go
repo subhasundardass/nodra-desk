@@ -57,6 +57,15 @@ func Open(ctx context.Context, cfg config.Config) (*Database, error) {
 }
 
 func (d *Database) Client() *ent.Client { return d.client }
+
+// SQLDB returns the underlying database/sql connection pool.
+// It is intended for infrastructure services such as schema inspection.
+func (d *Database) SQLDB() *sql.DB {
+	if d == nil {
+		return nil
+	}
+	return d.sqlDB
+}
 func (d *Database) Close() error {
 	if d == nil || d.client == nil {
 		return nil
