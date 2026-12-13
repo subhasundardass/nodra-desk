@@ -33,11 +33,10 @@ func newMigrateStatusCommand() *cobra.Command {
 			if outputFormat != "table" && outputFormat != "json" {
 				return fmt.Errorf("unsupported output format %q (use table or json)", outputFormat)
 			}
-			cfg, db, err := openConfiguredDatabase(cmd.Context(), configPath)
+			_, db, err := openConfiguredDatabase(cmd.Context(), configPath)
 			if err != nil {
 				return err
 			}
-			_ = cfg
 			defer db.Close()
 
 			repository := migrations.NewRepository(db.Client())
