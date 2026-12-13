@@ -3,18 +3,20 @@ package cli
 import (
 	"fmt"
 	"os"
+	"text/tabwriter"
 
+	"github.com/incurl/nodra-desk/internal/platform/migrations"
 	"github.com/spf13/cobra"
 )
 
-// newDBCommand groups database inspection and synchronization commands.
+// newDBCommand groups database inspection and migration commands.
 func newDBCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "db",
-		Short: "Inspect and synchronize the application database",
-		Long:  "Inspect database connectivity and compare published DocType definitions with physical database tables.",
+		Short: "Inspect and migrate the application database",
+		Long:  "Inspect database connectivity and synchronize the physical schema with published DocType definitions.",
 	}
-	cmd.AddCommand(newDBStatusCommand(), newDBSyncCommand())
+	cmd.AddCommand(newDBStatusCommand(), newDBMigrateCommand())
 	return cmd
 }
 
@@ -23,7 +25,7 @@ func newDBStatusCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "status",
 		Short: "Show database connection status",
-		Long:  "Load the application configuration and verify that the configured database accepts connections. This command does not run schema migrations.",
+		Long:  "Verify that the configured database accepts connections without running schema migrations.",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cfg, db, err := openConfiguredDatabase(cmd.Context(), configPath)
@@ -34,7 +36,6 @@ func newDBStatusCommand() *cobra.Command {
 
 			cmd.Printf("Database status: connected\n")
 			cmd.Printf("Driver:          %s\n", cfg.Database.Driver)
-			cmd.Printf("Auto-migration:  disabled for this inspection\n")
 			return nil
 		},
 	}
@@ -42,21 +43,27 @@ func newDBStatusCommand() *cobra.Command {
 	return cmd
 }
 
-func newDBSyncCommand() *cobra.Command {
-	var configPath string
-	var apply bool
-	var allowBreaking bool
+type databaseMigrationSummary struct {
+	DocTypes       int
+	Indexes        int
+	TablesCreated  int
+	ColumnsAdded   int
+	IndexesAdded   int
+	IndexesUpdated int
+	IndexesRemoved int
+	DocTypesUpdated int
+	AlreadyCurrent int
+	Skipped        int
+}
 
+func newDBMigrateCommand() *cobra.Command {
+	var configPath string
 	cmd := &cobra.Command{
-		Use:   "sync",
-		Short: "Synchronize published DocType schemas",
-		Long:  "Compare every published DocType with the physical database schema. By default this only creates migration previews. Use --apply to execute supported changes; breaking changes additionally require --allow-breaking.",
+		Use:   "migrate",
+		Short: "Create and synchronize DocType database schemas",
+		Long:  "Synchronize all published DocType tables, columns, and indexes with their metadata definitions. Safe supported changes are applied automatically. Breaking or unsupported changes are reported and left untouched.",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			if allowBreaking && !apply {
-				return fmt.Errorf("--allow-breaking requires --apply")
-			}
-
 			cfg, db, err := openConfiguredDatabase(cmd.Context(), configPath)
 			if err != nil {
 				return err
@@ -72,76 +79,97 @@ func newDBSyncCommand() *cobra.Command {
 				return err
 			}
 
-			type pending struct {
-				preview migrationPreview
+			type plannedMigration struct {
+				preview migrations.MigrationPreview
 			}
-			previews := make([]pending, 0, len(items))
-			hasUnexecutable := false
-			hasUnapprovedBreaking := false
-			unsupportedSQLiteCreate := false
-			unsupportedSQLiteRequiredColumn := false
-
+			plans := make([]plannedMigration, 0, len(items))
+			summary := databaseMigrationSummary{DocTypes: len(items)}
 			for _, item := range items {
 				preview, err := service.Preview(cmd.Context(), item.Definition)
 				if err != nil {
 					return fmt.Errorf("plan DocType %q: %w", item.Definition.Name, err)
 				}
-				previews = append(previews, pending{preview: preview})
-				if !preview.Plan.Executable {
-					hasUnexecutable = true
-				}
-				if cfg.Database.Driver == "sqlite" {
-					for _, operation := range preview.Plan.Operations {
-						if operation.Kind == "create_table" {
-							unsupportedSQLiteCreate = true
-						}
-						if operation.Kind == "add_column" && operation.Definition != nil && !operation.Definition.Nullable && operation.Definition.Default == nil {
-							unsupportedSQLiteRequiredColumn = true
-						}
-					}
-				}
-				if preview.Plan.Breaking && !allowBreaking {
-					hasUnapprovedBreaking = true
-				}
-				if err := writeSyncPreview(cmd, preview); err != nil {
-					return err
-				}
+				summary.Indexes += len(preview.DesiredSchema.Table.Indexes)
+				plans = append(plans, plannedMigration{preview: preview})
 			}
 
-			if !apply {
-				cmd.Printf("\nPreview only. No DocType table changes were applied.\n")
-				return nil
-			}
-			if hasUnexecutable {
-				return fmt.Errorf("sync aborted: one or more plans contain unsupported schema operations; no plans were applied")
-			}
-			if unsupportedSQLiteCreate {
-				return fmt.Errorf("sync aborted: the current SQLite executor cannot safely create new DocType tables; previews were saved but no plans were applied")
-			}
-			if unsupportedSQLiteRequiredColumn {
-				return fmt.Errorf("sync aborted: SQLite cannot safely add a required column without a default; previews were saved but no plans were applied")
-			}
-			if hasUnapprovedBreaking {
-				return fmt.Errorf("sync aborted: breaking changes require --allow-breaking; no plans were applied")
-			}
-
-			for _, item := range previews {
-				if len(item.preview.Plan.Operations) == 0 {
+			cmd.Printf("Starting database migration...\n\n")
+			for _, item := range plans {
+				preview := item.preview
+				operations := preview.Plan.Operations
+				if len(operations) == 0 {
+					summary.AlreadyCurrent++
+					cmd.Printf("[CURRENT] %s\n", preview.DocType)
 					continue
 				}
-				if err := service.Execute(cmd.Context(), item.preview, migrationApproval{
-					Approved:      true,
-					AllowBreaking: allowBreaking,
-				}); err != nil {
-					return fmt.Errorf("apply DocType %q (migration %s): %w", item.preview.DocType, item.preview.ID, err)
+				if !preview.Plan.Executable || preview.Plan.Breaking {
+					summary.Skipped++
+					cmd.Printf("[SKIPPED] %s: breaking or unsupported schema changes require manual review\n", preview.DocType)
+					continue
 				}
-				cmd.Printf("Applied: %s (%s)\n", item.preview.DocType, item.preview.ID)
+
+				if err := service.Execute(cmd.Context(), preview, migrations.MigrationApproval{Approved: true}); err != nil {
+					writeDatabaseMigrationSummary(cmd, summary)
+					return fmt.Errorf("migrate DocType %q: %w", preview.DocType, err)
+				}
+
+				createdTable := preview.ExistingSchema == nil
+				if createdTable {
+					summary.TablesCreated++
+					cmd.Printf("[CREATED] %s (table %s)\n", preview.DocType, preview.Plan.Table)
+				} else {
+					summary.DocTypesUpdated++
+					cmd.Printf("[UPDATED] %s\n", preview.DocType)
+				}
+
+				droppedIndexes := make(map[string]bool)
+				createdIndexes := make(map[string]bool)
+				for _, operation := range operations {
+					switch operation.Kind {
+					case "add_column":
+						if !createdTable {
+							summary.ColumnsAdded++
+						}
+					case "create_index":
+						createdIndexes[operation.Index] = true
+						summary.IndexesAdded++
+					case "drop_index":
+						droppedIndexes[operation.Index] = true
+					}
+				}
+				for name := range droppedIndexes {
+					if createdIndexes[name] {
+						summary.IndexesUpdated++
+						summary.IndexesAdded--
+					} else {
+						summary.IndexesRemoved++
+					}
+				}
+			}
+
+			writeDatabaseMigrationSummary(cmd, summary)
+			if summary.Skipped > 0 {
+				return fmt.Errorf("%d DocType(s) require manual migration review", summary.Skipped)
 			}
 			return nil
 		},
 	}
 	cmd.Flags().StringVar(&configPath, "config", os.Getenv("NODRA_DESK_CONFIG"), "Application configuration file")
-	cmd.Flags().BoolVar(&apply, "apply", false, "Execute supported schema changes after planning")
-	cmd.Flags().BoolVar(&allowBreaking, "allow-breaking", false, "Approve breaking changes (requires --apply)")
 	return cmd
+}
+
+func writeDatabaseMigrationSummary(cmd *cobra.Command, summary databaseMigrationSummary) {
+	cmd.Printf("\nMigration summary\n")
+	writer := tabwriter.NewWriter(cmd.OutOrStdout(), 0, 4, 2, ' ', 0)
+	_, _ = fmt.Fprintf(writer, "Total DocTypes\t%d\n", summary.DocTypes)
+	_, _ = fmt.Fprintf(writer, "Total indexes\t%d\n", summary.Indexes)
+	_, _ = fmt.Fprintf(writer, "New tables\t%d\n", summary.TablesCreated)
+	_, _ = fmt.Fprintf(writer, "New columns\t%d\n", summary.ColumnsAdded)
+	_, _ = fmt.Fprintf(writer, "New indexes\t%d\n", summary.IndexesAdded)
+	_, _ = fmt.Fprintf(writer, "Updated indexes\t%d\n", summary.IndexesUpdated)
+	_, _ = fmt.Fprintf(writer, "Removed indexes\t%d\n", summary.IndexesRemoved)
+	_, _ = fmt.Fprintf(writer, "Updated DocTypes\t%d\n", summary.DocTypesUpdated)
+	_, _ = fmt.Fprintf(writer, "Already up to date\t%d\n", summary.AlreadyCurrent)
+	_, _ = fmt.Fprintf(writer, "Skipped for review\t%d\n", summary.Skipped)
+	_ = writer.Flush()
 }
