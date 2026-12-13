@@ -26,6 +26,10 @@ func newDocTypeListCommand() *cobra.Command {
 		Long:  "List DocType definitions published in the application's configured database.",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if outputFormat != "table" && outputFormat != "json" {
+				return fmt.Errorf("unsupported output format %q (use table or json)", outputFormat)
+			}
+
 			cfg, err := config.Load(configPath)
 			if err != nil {
 				return fmt.Errorf("load application configuration: %w", err)
@@ -68,7 +72,7 @@ func newDocTypeListCommand() *cobra.Command {
 				}
 				return nil
 			default:
-				return fmt.Errorf("unsupported output format %q (use table or json)", outputFormat)
+				return nil
 			}
 		},
 	}
