@@ -19,7 +19,10 @@ func NewRootCommand() *cobra.Command {
 		SilenceErrors: true,
 	}
 
-	root.AddCommand(newVersionCommand())
+	root.AddCommand(
+		newVersionCommand(),
+		newGenerateCommand(),
+	)
 
 	return root
 }
