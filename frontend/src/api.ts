@@ -1,5 +1,3 @@
-import * as DesktopService from "../bindings/github.com/incurl/nodra-desk/internal/transport/desktop/service.js";
-
 export type Job = {
   id: number;
   name: string;
@@ -10,16 +8,31 @@ export type Job = {
 
 declare global {
   interface Window {
-    NodraDesk?: { apiBase?: string };
+    NodraDesk?: {
+      apiBase?: string;
+    };
   }
 }
 
-const desktop = () =>
-  window.location.protocol === "wails:" ||
-  window.location.hostname === "wails.localhost" ||
-  window.location.hostname.endsWith(".wails.localhost");
+function isDesktop(): boolean {
+  if (typeof window === "undefined") {
+    return false;
+  }
 
-const apiBase = window.NodraDesk?.apiBase ?? "";
+  return (
+    window.location.protocol === "wails:" ||
+    window.location.hostname === "wails.localhost" ||
+    window.location.hostname.endsWith(".wails.localhost")
+  );
+}
+
+function getApiBase(): string {
+  if (typeof window === "undefined") {
+    return "";
+  }
+
+  return window.NodraDesk?.apiBase ?? "";
+}
 
 type ApiRequestOptions = RequestInit & {
   auth?: boolean;
@@ -29,8 +42,11 @@ async function apiRequest(
   path: string,
   options: ApiRequestOptions = {},
 ): Promise<Response> {
-  const { auth = true, ...requestOptions } = options;
+  if (typeof window === "undefined") {
+    throw new Error("Browser API cannot be called during server rendering.");
+  }
 
+  const { auth = true, ...requestOptions } = options;
   const headers = new Headers(requestOptions.headers);
 
   if (requestOptions.body && !headers.has("Content-Type")) {
@@ -45,42 +61,64 @@ async function apiRequest(
     }
   }
 
-  return fetch(`${apiBase}${path}`, {
+  return fetch(`${getApiBase()}${path}`, {
     ...requestOptions,
     headers,
   });
 }
 
+async function desktopService() {
+  return import("../bindings/github.com/incurl/nodra-desk/internal/transport/desktop/service.js");
+}
+
 export async function listJobs(): Promise<Job[]> {
-  if (desktop()) return DesktopService.GetJobs(50, 0);
+  if (isDesktop()) {
+    const service = await desktopService();
+    return service.GetJobs(50, 0);
+  }
 
   const response = await apiRequest("/api/v1/jobs");
 
-  if (!response.ok) throw new Error("Could not load jobs");
+  if (!response.ok) {
+    throw new Error("Could not load jobs");
+  }
 
   return response.json();
 }
 
 export async function createJob(name: string): Promise<Job> {
-  if (desktop()) return DesktopService.CreateJob(name, {});
+  if (isDesktop()) {
+    const service = await desktopService();
+    return service.CreateJob(name, {});
+  }
 
   const response = await apiRequest("/api/v1/jobs", {
     method: "POST",
     auth: false,
-    body: JSON.stringify({ name, input: {} }),
+    body: JSON.stringify({
+      name,
+      input: {},
+    }),
   });
 
-  if (!response.ok) throw new Error("Could not create job");
+  if (!response.ok) {
+    throw new Error("Could not create job");
+  }
 
   return response.json();
 }
 
 export async function cancelJob(id: number): Promise<void> {
-  if (desktop()) return DesktopService.CancelJob(id);
+  if (isDesktop()) {
+    const service = await desktopService();
+    return service.CancelJob(id);
+  }
 
   const response = await apiRequest(`/api/v1/jobs/${id}/cancel`, {
     method: "POST",
   });
 
-  if (!response.ok) throw new Error("Could not cancel job");
+  if (!response.ok) {
+    throw new Error("Could not cancel job");
+  }
 }
