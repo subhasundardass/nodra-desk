@@ -44,7 +44,13 @@ func (r *Runtime) Submit(ctx context.Context, request Request) error {
 		return err
 	}
 
-	if err := r.documents.Submit(ctx, request.Resource, documentName); err != nil {
+	// Change the status on the same document modified by the hook.
+	if err := document.Submit(); err != nil {
+		return err
+	}
+
+	// Persist both hook changes and the new document status.
+	if err := r.documents.Update(ctx, document); err != nil {
 		return err
 	}
 
@@ -89,7 +95,18 @@ func (r *Runtime) Cancel(ctx context.Context, request Request) error {
 		}
 	}
 
-	if err := r.documents.Cancel(ctx, request.Resource, documentName); err != nil {
+	// Validate any changes made by the trusted hook.
+	if err := r.validateDocument(ctx, document, nil); err != nil {
+		return err
+	}
+
+	// Change the status on the same document modified by the hook.
+	if err := document.Cancel(); err != nil {
+		return err
+	}
+
+	// Persist both hook changes and the new document status.
+	if err := r.documents.Update(ctx, document); err != nil {
 		return err
 	}
 
