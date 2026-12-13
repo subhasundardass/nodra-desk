@@ -360,8 +360,8 @@ func TestDialectQuotesIdentifiers(t *testing.T) {
 	}
 }
 
-// TestPlannerCreatesNewTable verifies that a missing table produces a
-// create-table operation and the required column and index operations.
+// TestPlannerCreatesNewTable verifies that a missing table produces one
+// complete create-table operation and the required index operations.
 func TestPlannerCreatesNewTable(t *testing.T) {
 	desired := TableSchema{
 		Name:    "dt_customer",
@@ -394,15 +394,16 @@ func TestPlannerCreatesNewTable(t *testing.T) {
 	}
 
 	foundCreateTable := false
-	foundAddColumn := false
+	foundTableDefinition := false
 	foundCreateIndex := false
 
 	for _, operation := range plan.Operations {
 		switch operation.Kind {
 		case OperationCreateTable:
 			foundCreateTable = true
-		case OperationAddColumn:
-			foundAddColumn = true
+			if operation.TableDef != nil && len(operation.TableDef.Columns) == len(desired.Columns) {
+				foundTableDefinition = true
+			}
 		case OperationCreateIndex:
 			foundCreateIndex = true
 		}
@@ -411,8 +412,8 @@ func TestPlannerCreatesNewTable(t *testing.T) {
 	if !foundCreateTable {
 		t.Error("expected create-table operation")
 	}
-	if !foundAddColumn {
-		t.Error("expected add-column operation")
+	if !foundTableDefinition {
+		t.Error("expected create-table operation to contain all column definitions")
 	}
 	if !foundCreateIndex {
 		t.Error("expected create-index operation")
