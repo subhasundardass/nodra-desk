@@ -13,6 +13,7 @@ func TestOperationalCommandsAreRegistered(t *testing.T) {
 	}{
 		{[]string{"db", "status", "--help"}, []string{"Verify that the configured database accepts connections", "--config"}},
 		{[]string{"db", "migrate", "--help"}, []string{"Synchronize all published DocType tables", "--config"}},
+		{[]string{"doctype", "publish", "--help"}, []string{"Publish a DocType definition", "--config"}},
 		{[]string{"doctor", "--help"}, []string{"Check application configuration, database connectivity", "--config"}},
 	}
 
@@ -57,5 +58,13 @@ func TestDBMigrateDoesNotAcceptDocTypeArguments(t *testing.T) {
 	err := cmd.Execute()
 	if err == nil {
 		t.Fatal("expected db migrate to reject positional arguments")
+	}
+}
+
+func TestDocTypePublishRequiresDefinitionPath(t *testing.T) {
+	cmd := NewRootCommand()
+	cmd.SetArgs([]string{"doctype", "publish"})
+	if err := cmd.Execute(); err == nil {
+		t.Fatal("expected publish command to require a definition path")
 	}
 }
