@@ -1,0 +1,253 @@
+package httptransport
+
+import (
+	"bytes"
+	"context"
+	"database/sql"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"time"
+
+	"entgo.io/ent/dialect"
+	entsql "entgo.io/ent/dialect/sql"
+	"github.com/incurl/nodra-desk/ent"
+	platformauth "github.com/incurl/nodra-desk/internal/platform/auth"
+	"github.com/incurl/nodra-desk/internal/platform/methods"
+	"github.com/incurl/nodra-desk/internal/platform/permissions"
+	platformregistry "github.com/incurl/nodra-desk/internal/platform/registry"
+	platformruntime "github.com/incurl/nodra-desk/internal/platform/runtime"
+	_ "modernc.org/sqlite"
+)
+
+func newMethodRouteTestServer(
+	t *testing.T,
+	roleName string,
+) (*Server, string) {
+	t.Helper()
+
+	ctx := context.Background()
+
+	sqlDB, err := sql.Open(
+		"sqlite",
+		"file:"+t.Name()+"?mode=memory&cache=shared&_pragma=foreign_keys(1)",
+	)
+	if err != nil {
+		t.Fatalf("open test database: %v", err)
+	}
+
+	client := ent.NewClient(
+		ent.Driver(entsql.OpenDB(dialect.SQLite, sqlDB)),
+	)
+
+	if err := client.Schema.Create(ctx); err != nil {
+		_ = client.Close()
+		_ = sqlDB.Close()
+		t.Fatalf("create test schema: %v", err)
+	}
+
+	t.Cleanup(func() {
+		_ = client.Close()
+		_ = sqlDB.Close()
+	})
+
+	role, err := client.Role.Create().
+		SetName(roleName).
+		SetPermissions([]string{}).
+		Save(ctx)
+	if err != nil {
+		t.Fatalf("create test role: %v", err)
+	}
+
+	user, err := client.User.Create().
+		SetEmail("route-test@example.com").
+		SetPasswordHash("test-password-hash").
+		SetActive(true).
+		AddRoles(role).
+		Save(ctx)
+	if err != nil {
+		t.Fatalf("create test user: %v", err)
+	}
+
+	token := "test-session-token"
+
+	tokenHash, err := platformauth.HashSessionToken(token)
+	if err != nil {
+		t.Fatalf("hash session token: %v", err)
+	}
+
+	if err := platformauth.NewRepository(client).CreateSession(
+		ctx,
+		user.ID,
+		tokenHash,
+		platformauth.NewSessionExpiry(time.Now()),
+	); err != nil {
+		t.Fatalf("create test session: %v", err)
+	}
+
+	resources := platformregistry.NewRegistry()
+
+	methodName := "TestDocument.echo"
+
+	if err := resources.Register(platformregistry.Resource{
+		Name:    "TestDocument",
+		Methods: []string{methodName},
+	}); err != nil {
+		t.Fatalf("register test resource: %v", err)
+	}
+
+	methodRegistry := methods.NewRegistry()
+
+	if err := methodRegistry.Register(methods.Method{
+		Name:     methodName,
+		Resource: "TestDocument",
+		Action:   "read",
+		Handler: func(
+			ctx context.Context,
+			call methods.Call,
+		) (any, error) {
+			return call.Values["message"], nil
+		},
+	}); err != nil {
+		t.Fatalf("register test method: %v", err)
+	}
+
+	permissionService := permissions.NewService([]permissions.Permission{
+		{
+			Role:     "Administrator",
+			Resource: "TestDocument",
+			Read:     true,
+		},
+	})
+
+	runtime := platformruntime.New(
+		resources,
+		methodRegistry,
+		nil,
+		permissionService,
+		nil,
+		nil,
+	)
+
+	server := New(
+		nil,
+		nil,
+		platformauth.NewService(platformauth.NewRepository(client)),
+		runtime,
+		nil,
+	)
+
+	return server, token
+}
+
+func TestMethodRoute(t *testing.T) {
+	t.Run("executes registered method", func(t *testing.T) {
+		server, token := newMethodRouteTestServer(t, "Administrator")
+
+		body := bytes.NewBufferString(`{
+			"values": {
+				"message": "hello from method"
+			}
+		}`)
+
+		request := httptest.NewRequest(
+			http.MethodPost,
+			"/api/v1/methods/TestDocument.echo",
+			body,
+		)
+		request.Header.Set("Authorization", "Bearer "+token)
+		request.Header.Set("Content-Type", "application/json")
+
+		response := httptest.NewRecorder()
+		server.Handler().ServeHTTP(response, request)
+
+		if response.Code != http.StatusOK {
+			t.Fatalf(
+				"expected status %d, got %d: %s",
+				http.StatusOK,
+				response.Code,
+				response.Body.String(),
+			)
+		}
+
+		var result struct {
+			Result string `json:"result"`
+		}
+
+		if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
+			t.Fatalf("decode response: %v", err)
+		}
+
+		if result.Result != "hello from method" {
+			t.Fatalf("unexpected result: %q", result.Result)
+		}
+	})
+
+	t.Run("rejects unauthenticated request", func(t *testing.T) {
+		server, _ := newMethodRouteTestServer(t, "Administrator")
+
+		request := httptest.NewRequest(
+			http.MethodPost,
+			"/api/v1/methods/TestDocument.echo",
+			bytes.NewBufferString(`{"values":{"message":"hello"}}`),
+		)
+
+		response := httptest.NewRecorder()
+		server.Handler().ServeHTTP(response, request)
+
+		if response.Code != http.StatusUnauthorized {
+			t.Fatalf(
+				"expected status %d, got %d",
+				http.StatusUnauthorized,
+				response.Code,
+			)
+		}
+	})
+
+	t.Run("rejects unregistered method", func(t *testing.T) {
+		server, token := newMethodRouteTestServer(t, "Administrator")
+
+		request := httptest.NewRequest(
+			http.MethodPost,
+			"/api/v1/methods/TestDocument.unknown",
+			bytes.NewBufferString(`{"values":{}}`),
+		)
+		request.Header.Set("Authorization", "Bearer "+token)
+
+		response := httptest.NewRecorder()
+		server.Handler().ServeHTTP(response, request)
+
+		if response.Code != http.StatusNotFound {
+			t.Fatalf(
+				"expected status %d, got %d: %s",
+				http.StatusNotFound,
+				response.Code,
+				response.Body.String(),
+			)
+		}
+	})
+
+	t.Run("rejects insufficient permission", func(t *testing.T) {
+		server, token := newMethodRouteTestServer(t, "Guest")
+
+		request := httptest.NewRequest(
+			http.MethodPost,
+			"/api/v1/methods/TestDocument.echo",
+			bytes.NewBufferString(`{"values":{"message":"hello"}}`),
+		)
+		request.Header.Set("Authorization", "Bearer "+token)
+
+		response := httptest.NewRecorder()
+		server.Handler().ServeHTTP(response, request)
+
+		if response.Code != http.StatusForbidden {
+			t.Fatalf(
+				"expected status %d, got %d: %s",
+				http.StatusForbidden,
+				response.Code,
+				response.Body.String(),
+			)
+		}
+	})
+}
