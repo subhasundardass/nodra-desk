@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"net"
 	"os"
 	"os/signal"
 	"syscall"
@@ -38,22 +37,7 @@ func main() {
 	}
 	defer db.Close()
 
-	host, _, err := net.SplitHostPort(cfg.HTTP.Address)
-	if err != nil {
-		logger.Error("invalid HTTP address", "error", err)
-		os.Exit(1)
-	}
-
-	ip := net.ParseIP(host)
-	loopback := host == "localhost" || (ip != nil && ip.IsLoopback())
-
-	token := os.Getenv("NODRA_DESK_HTTP_TOKEN")
-	if !loopback && token == "" {
-		logger.Error("NODRA_DESK_HTTP_TOKEN is required when binding outside loopback")
-		os.Exit(1)
-	}
-
-	server, err := app.NewServices(ctx, db, token, logger)
+	server, err := app.NewServices(ctx, db, logger)
 	if err != nil {
 		logger.Error("application services startup failed", "error", err)
 		os.Exit(1)

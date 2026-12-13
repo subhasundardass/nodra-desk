@@ -37,8 +37,7 @@ make test
 
 The default config creates `./data/nodra-desk.db` and `./data/artifacts` as needed. SQLite uses the pure-Go `modernc.org/sqlite` driver, enables foreign keys, sets a busy timeout, and defaults to one connection to avoid desktop write contention. Configure `database.driver: postgres` and a DSN from environment/config for shared deployments; never commit credentials.
 
-Environment variables use the `NODRA_DESK_` prefix and underscore-separated keys, for example `NODRA_DESK_DATABASE_DSN` and `NODRA_DESK_HTTP_ADDRESS`. `NODRA_DESK_CONFIG` selects a YAML file. `NODRA_DESK_HTTP_TOKEN` enables bearer-token protection for the starter API; without it the API is intended for loopback development only.
-
+Environment variables use the `NODRA_DESK_` prefix and underscore-separated keys, for example `NODRA_DESK_DATABASE_DSN` and `NODRA_DESK_HTTP_ADDRESS`. `NODRA_DESK_CONFIG` selects a YAML file.
 Run both the API and frontend together during development:
 
 ```sh

@@ -9,6 +9,7 @@ import (
 	"github.com/incurl/nodra-desk/internal/infrastructure/database"
 	"github.com/incurl/nodra-desk/internal/infrastructure/database/entjobs"
 	"github.com/incurl/nodra-desk/internal/modules/jobs"
+	platformauth "github.com/incurl/nodra-desk/internal/platform/auth"
 	platformdocuments "github.com/incurl/nodra-desk/internal/platform/documents"
 	"github.com/incurl/nodra-desk/internal/platform/hooks"
 	platformmetadata "github.com/incurl/nodra-desk/internal/platform/metadata"
@@ -22,7 +23,6 @@ import (
 func NewServices(
 	ctx context.Context,
 	db *database.Database,
-	token string,
 	logger *slog.Logger,
 ) (*http.Server, error) {
 	if db == nil {
@@ -31,8 +31,14 @@ func NewServices(
 
 	client := db.Client()
 
+	// Authentication.
+	authRepository := platformauth.NewRepository(client)
+	authService := platformauth.NewService(authRepository)
+
+	// Jobs.
 	jobService := jobs.NewService(entjobs.New(client))
 
+	// Metadata.
 	docTypeService, err := platformmetadata.NewService(
 		ctx,
 		platformmetadata.NewRepository(client),
@@ -45,6 +51,7 @@ func NewServices(
 	methodRegistry := methods.NewRegistry()
 
 	permissionRecords := make([]permissions.Permission, 0)
+
 	operations := []string{
 		"get",
 		"create",
@@ -111,12 +118,15 @@ func NewServices(
 
 	permissionService := permissions.NewService(permissionRecords)
 
+	// Documents.
 	documentService := platformdocuments.NewService(
 		platformdocuments.NewRepository(client),
 	)
 
+	// Hooks.
 	hookRegistry := hooks.NewRegistry()
 
+	// Runtime.
 	runtimeService := platformruntime.New(
 		resourceRegistry,
 		methodRegistry,
@@ -134,7 +144,7 @@ func NewServices(
 		Handler: httptransport.New(
 			jobService,
 			docTypeService,
-			token,
+			authService,
 			logger,
 		).Handler(),
 	}, nil
