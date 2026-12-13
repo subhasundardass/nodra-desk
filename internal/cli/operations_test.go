@@ -13,9 +13,9 @@ func TestOperationalCommandsAreRegistered(t *testing.T) {
 	}{
 		{[]string{"db", "status", "--help"}, []string{"database accepts connections", "--config"}},
 		{[]string{"db", "sync", "--help"}, []string{"--apply", "--allow-breaking", "--config"}},
-		{[]string{"migrate", "status", "--help"}, []string{"migration history", "--format", "--config"}},
+		{[]string{"migrate", "status", "--help"}, []string{"List recorded framework and DocType migrations", "--format", "--config"}},
 		{[]string{"migrate", "plan", "--help"}, []string{"<DocType>", "--format", "--config"}},
-		{[]string{"doctor", "--help"}, []string{"Diagnose the Nodra application environment", "--config"}},
+		{[]string{"doctor", "--help"}, []string{"Check application configuration, database connectivity", "--config"}},
 	}
 
 	for _, test := range tests {
