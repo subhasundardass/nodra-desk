@@ -21,7 +21,7 @@ func TestDocTypeListCommandIsRegistered(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		"List published DocTypes",
+		"List DocType definitions published in the application's configured database.",
 		"--module",
 		"--format",
 		"--config",
