@@ -232,3 +232,54 @@ func mapUser(record *ent.User) User {
 
 	return result
 }
+
+// UpdatePasswordAndRevokeSessions changes the password and revokes all
+// existing sessions in one database transaction.
+func (r *Repository) UpdatePasswordAndRevokeSessions(
+	ctx context.Context,
+	userID int,
+	passwordHash string,
+) error {
+	if r == nil || r.client == nil {
+		return errors.New("authentication database is not configured")
+	}
+
+	if userID <= 0 {
+		return errors.New("valid user ID is required")
+	}
+
+	if passwordHash == "" {
+		return errors.New("password hash is required")
+	}
+
+	tx, err := r.client.Tx(ctx)
+	if err != nil {
+		return fmt.Errorf("begin password change transaction: %w", err)
+	}
+	defer tx.Rollback()
+
+	_, err = tx.User.
+		UpdateOneID(userID).
+		SetPasswordHash(passwordHash).
+		Save(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return ErrNotFound
+		}
+		return fmt.Errorf("update password hash: %w", err)
+	}
+
+	_, err = tx.Session.
+		Delete().
+		Where(session.HasUserWith(user.IDEQ(userID))).
+		Exec(ctx)
+	if err != nil {
+		return fmt.Errorf("revoke user sessions: %w", err)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit password change: %w", err)
+	}
+
+	return nil
+}

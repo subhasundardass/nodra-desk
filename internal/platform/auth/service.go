@@ -18,8 +18,8 @@ func NewService(repo *Repository) *Service {
 
 // Login authenticates a user and creates a database-backed session.
 func (s *Service) Login(ctx context.Context, request LoginRequest) (LoginResponse, error) {
-	if s == nil || s.repo == nil {
-		return LoginResponse{}, errors.New("authentication service is not configured")
+	if err := s.checkRepository(); err != nil {
+		return LoginResponse{}, err
 	}
 
 	email := strings.ToLower(strings.TrimSpace(request.Email))
@@ -46,12 +46,12 @@ func (s *Service) Login(ctx context.Context, request LoginRequest) (LoginRespons
 
 	token, err := GenerateSessionToken()
 	if err != nil {
-		return LoginResponse{}, err
+		return LoginResponse{}, fmt.Errorf("generate session token: %w", err)
 	}
 
 	tokenHash, err := HashSessionToken(token)
 	if err != nil {
-		return LoginResponse{}, err
+		return LoginResponse{}, fmt.Errorf("hash session token: %w", err)
 	}
 
 	expiresAt := NewSessionExpiry(time.Now())
@@ -69,8 +69,8 @@ func (s *Service) Login(ctx context.Context, request LoginRequest) (LoginRespons
 
 // Authenticate validates a session and returns its current database identity.
 func (s *Service) Authenticate(ctx context.Context, token string) (User, error) {
-	if s == nil || s.repo == nil {
-		return User{}, errors.New("authentication service is not configured")
+	if err := s.checkRepository(); err != nil {
+		return User{}, err
 	}
 
 	tokenHash, err := HashSessionToken(token)
@@ -86,12 +86,8 @@ func (s *Service) Authenticate(ctx context.Context, token string) (User, error) 
 		return User{}, fmt.Errorf("find session: %w", err)
 	}
 
-	if !session.ExpiresAt.After(time.Now()) {
-		_ = s.repo.DeleteSessionByTokenHash(ctx, tokenHash)
-		return User{}, ErrInvalidSession
-	}
-
-	if !session.User.Active {
+	if !session.ExpiresAt.After(time.Now()) || !session.User.Active {
+		// Best-effort cleanup of expired or inactive sessions.
 		_ = s.repo.DeleteSessionByTokenHash(ctx, tokenHash)
 		return User{}, ErrInvalidSession
 	}
@@ -99,7 +95,7 @@ func (s *Service) Authenticate(ctx context.Context, token string) (User, error) 
 	return session.User, nil
 }
 
-// CurrentSession returns the authenticated user's current session information.
+// CurrentSession returns the authenticated user's current session.
 func (s *Service) CurrentSession(ctx context.Context, token string) (SessionDTO, error) {
 	user, err := s.Authenticate(ctx, token)
 	if err != nil {
@@ -116,7 +112,7 @@ func (s *Service) CurrentSession(ctx context.Context, token string) (SessionDTO,
 		if errors.Is(err, ErrNotFound) {
 			return SessionDTO{}, ErrInvalidSession
 		}
-		return SessionDTO{}, fmt.Errorf("find session: %w", err)
+		return SessionDTO{}, fmt.Errorf("find current session: %w", err)
 	}
 
 	return SessionDTO{
@@ -127,8 +123,8 @@ func (s *Service) CurrentSession(ctx context.Context, token string) (SessionDTO,
 
 // Logout revokes the supplied session.
 func (s *Service) Logout(ctx context.Context, token string) error {
-	if s == nil || s.repo == nil {
-		return errors.New("authentication service is not configured")
+	if err := s.checkRepository(); err != nil {
+		return err
 	}
 
 	tokenHash, err := HashSessionToken(token)
@@ -136,8 +132,7 @@ func (s *Service) Logout(ctx context.Context, token string) error {
 		return ErrInvalidSession
 	}
 
-	err = s.repo.DeleteSessionByTokenHash(ctx, tokenHash)
-	if err != nil {
+	if err := s.repo.DeleteSessionByTokenHash(ctx, tokenHash); err != nil {
 		if errors.Is(err, ErrNotFound) {
 			return ErrInvalidSession
 		}
@@ -147,14 +142,15 @@ func (s *Service) Logout(ctx context.Context, token string) error {
 	return nil
 }
 
-// ChangePassword updates the password and revokes all existing user sessions.
+// ChangePassword verifies the current password, updates the password,
+// and revokes every session belonging to the user.
 func (s *Service) ChangePassword(
 	ctx context.Context,
 	userID int,
 	request ChangePasswordRequest,
 ) error {
-	if s == nil || s.repo == nil {
-		return errors.New("authentication service is not configured")
+	if err := s.checkRepository(); err != nil {
+		return err
 	}
 
 	if userID <= 0 {
@@ -169,11 +165,16 @@ func (s *Service) ChangePassword(
 		return errors.New("new password must be different")
 	}
 
-	// The caller must obtain the authenticated user's identity from
-	// Authenticate, not from an untrusted request body.
-	user, err := s.findUserForPasswordChange(ctx, userID)
+	user, err := s.repo.FindUserByID(ctx, userID)
 	if err != nil {
-		return err
+		if errors.Is(err, ErrNotFound) {
+			return ErrInvalidCredentials
+		}
+		return fmt.Errorf("find user for password change: %w", err)
+	}
+
+	if !user.Active {
+		return ErrInactiveUser
 	}
 
 	valid, err := VerifyPassword(request.CurrentPassword, user.PasswordHash)
@@ -186,21 +187,18 @@ func (s *Service) ChangePassword(
 		return err
 	}
 
-	if err := s.repo.UpdatePasswordHash(ctx, userID, newHash); err != nil {
-		return fmt.Errorf("update password: %w", err)
-	}
-
-	if err := s.repo.DeleteUserSessions(ctx, userID); err != nil {
-		return fmt.Errorf("revoke user sessions: %w", err)
+	if err := s.repo.UpdatePasswordAndRevokeSessions(ctx, userID, newHash); err != nil {
+		return fmt.Errorf("change password: %w", err)
 	}
 
 	return nil
 }
 
-func (s *Service) findUserForPasswordChange(ctx context.Context, userID int) (User, error) {
-	// The repository currently exposes email lookup only. A dedicated
-	// user-ID lookup will be added to the repository contract.
-	return User{}, errors.New("password change repository lookup is not implemented")
+func (s *Service) checkRepository() error {
+	if s == nil || s.repo == nil {
+		return errors.New("authentication service is not configured")
+	}
+	return nil
 }
 
 func toUserDTO(user User) UserDTO {
