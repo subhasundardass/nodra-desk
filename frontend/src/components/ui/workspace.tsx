@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Button } from "./button";
 
-export type WorkspaceView = "list" | "kanban" | "report";
+export type WorkspaceView = "list" | "form" | "kanban" | "report";
 
 export interface WorkspaceViewOption {
   id: WorkspaceView;
@@ -74,4 +74,30 @@ export function WorkspaceSection({
   className?: string;
 }) {
   return <section className={`workspace-section ${className}`}>{children}</section>;
+}
+
+export function DocumentFormView({
+  title,
+  subtitle,
+  status,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  status: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="document-form-view">
+      <header className="document-form-heading">
+        <div>
+          <p className="eyebrow">DOCUMENT</p>
+          <h2>{title}</h2>
+          {subtitle && <p>{subtitle}</p>}
+        </div>
+        <span className="document-status">{status}</span>
+      </header>
+      <div className="document-form-body">{children}</div>
+    </section>
+  );
 }

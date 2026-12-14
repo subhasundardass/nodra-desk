@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { createColumnHelper } from "@tanstack/react-table";
-import { ChartNoAxesCombined, Columns3, List } from "lucide-react";
+import { ChartNoAxesCombined, Columns3, FilePenLine, List } from "lucide-react";
 
 import { createJob, listJobs, type Job } from "../api";
 import { Badge } from "../components/ui/badge";
@@ -10,13 +10,14 @@ import { Button } from "../components/ui/button";
 import { DataTable } from "../components/ui/data-table";
 import { FormField } from "../components/ui/form-field";
 import { Input } from "../components/ui/input";
-import { WorkspaceHeader, WorkspaceSection, WorkspaceViewSwitcher, type WorkspaceView } from "../components/ui/workspace";
-import { KanbanToolbar, ListToolbar, ReportToolbar } from "../components/ui/view-toolbars";
+import { DocumentFormView, WorkspaceHeader, WorkspaceSection, WorkspaceViewSwitcher, type WorkspaceView } from "../components/ui/workspace";
+import { FormToolbar, KanbanToolbar, ListToolbar, ReportToolbar } from "../components/ui/view-toolbars";
 
 export const Route = createFileRoute("/jobs")({ component: JobsPage });
 const column = createColumnHelper<Job>();
 const viewOptions = [
   { id: "list", label: "List", icon: List },
+  { id: "form", label: "Form", icon: FilePenLine },
   { id: "kanban", label: "Kanban", icon: Columns3 },
   { id: "report", label: "Report", icon: ChartNoAxesCombined },
 ] as const;
@@ -78,8 +79,18 @@ function JobsPage() {
     if (name.trim()) create.mutate(name.trim());
   }
   function openCreate() {
+    setName("");
     setCreateOpen(true);
+    setView("form");
     window.setTimeout(() => nameInputRef.current?.focus(), 0);
+  }
+  function closeForm() {
+    setCreateOpen(false);
+    setName("");
+    setView("list");
+  }
+  function saveForm() {
+    if (name.trim() && !create.isPending) create.mutate(name.trim());
   }
   function toggleSearch() {
     setSearchOpen((open) => !open);
@@ -103,10 +114,12 @@ function JobsPage() {
 
   return (
     <div className="workspace-page">
-      <WorkspaceHeader eyebrow="OPERATIONS / AUTOMATION" title="Background jobs" description="Monitor, create and review tasks handled by the application runtime." />
+      <WorkspaceHeader eyebrow="OPERATIONS / AUTOMATION" title={view === "form" ? "New background job" : "Background jobs"} description={view === "form" ? "Create a new task for the application runtime." : "Monitor, create and review tasks handled by the application runtime."} />
       <div className="workspace-toolbar-row">
-        <WorkspaceViewSwitcher value={view} options={[...viewOptions]} onChange={setView} />
-        {view === "list" ? (
+        {view !== "form" && <WorkspaceViewSwitcher value={view} options={[...viewOptions]} onChange={setView} />}
+        {view === "form" ? (
+          <FormToolbar onSave={saveForm} onCancel={closeForm} onReset={() => setName("")} saving={create.isPending} canSave={!!name.trim()} />
+        ) : view === "list" ? (
           <ListToolbar onNew={openCreate} onRefresh={() => void jobs.refetch()} onExport={exportVisible} onPrint={() => window.print()} canExport={visibleJobs.length > 0} searchOpen={searchOpen} searchTerm={searchTerm} onToggleSearch={toggleSearch} onSearchChange={setSearchTerm} onCloseSearch={closeSearch} />
         ) : view === "kanban" ? (
           <KanbanToolbar onNew={openCreate} onRefresh={() => void jobs.refetch()} onSearch={toggleSearch} searchOpen={searchOpen} searchTerm={searchTerm} onToggleSearch={toggleSearch} onSearchChange={setSearchTerm} onCloseSearch={closeSearch} />
@@ -116,22 +129,24 @@ function JobsPage() {
       </div>
 
       {createOpen && (
+        <DocumentFormView title="New background job" subtitle="Enter the details for this background task." status="Draft">
         <WorkspaceSection className="workspace-form-panel">
           <div className="workspace-panel-heading">
             <div><h2>Create background job</h2><p>Add a task to the runtime queue.</p></div>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setCreateOpen(false)}>Close</Button>
+            <Button type="button" variant="ghost" size="sm" onClick={closeForm}>Close</Button>
           </div>
           <form className="page-form" onSubmit={submit}>
             <FormField label="Job name" htmlFor="job-name">
               <Input ref={nameInputRef} id="job-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Enter a job name" />
             </FormField>
-            <Button type="submit" disabled={!name.trim() || create.isPending}>{create.isPending ? "Creating…" : "Create job"}</Button>
+            <Button type="submit" disabled={!name.trim() || create.isPending}>{create.isPending ? "Saving…" : "Save job"}</Button>
           </form>
           {create.isError && <p className="inline-error" role="alert">{create.error.message}</p>}
         </WorkspaceSection>
+        </DocumentFormView>
       )}
 
-      <WorkspaceSection className="workspace-data-section">
+      {view !== "form" && <WorkspaceSection className="workspace-data-section">
         <div className="workspace-data-heading">
           <div><h2>{view === "list" ? "All jobs" : view === "kanban" ? "Job board" : "Job summary"}</h2><p>{visibleJobs.length} records {searchTerm ? "matching your search" : "in this view"}</p></div>
           <span className="workspace-refresh-state">{jobs.isFetching ? "Updating…" : "Up to date"}</span>
@@ -174,8 +189,8 @@ function JobsPage() {
             </div>
           </div>
         )}
-      </WorkspaceSection>
-      <div className="workspace-status-line"><span>{visibleJobs.length} of {jobs.data?.length ?? 0} jobs</span><span>Background jobs · {view.toUpperCase()} VIEW</span></div>
+      </WorkspaceSection>}
+      <div className="workspace-status-line" style={{ display: view === "form" ? "none" : undefined }}><span>{visibleJobs.length} of {jobs.data?.length ?? 0} jobs</span><span>Background jobs · {view.toUpperCase()} VIEW</span></div>
     </div>
   );
 }

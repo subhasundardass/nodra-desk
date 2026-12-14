@@ -40,3 +40,23 @@ export function ReportToolbar({ onRun, onExport, onPrint, canExport, running }: 
     { id: "print-report", label: "Print", icon: Printer, onClick: onPrint, disabled: !canExport },
   ]} />;
 }
+
+export function FormToolbar({
+  onSave,
+  onCancel,
+  onReset,
+  saving,
+  canSave,
+}: {
+  onSave: () => void;
+  onCancel: () => void;
+  onReset: () => void;
+  saving: boolean;
+  canSave: boolean;
+}) {
+  return <Toolbar ariaLabel="Document actions" actions={[
+    { id: "save-document", label: saving ? "Saving…" : "Save", icon: Check, onClick: onSave, disabled: saving || !canSave },
+    { id: "reset-document", label: "Reset", icon: RotateCcw, onClick: onReset, separatorBefore: true },
+    { id: "cancel-document", label: "Cancel", icon: X, onClick: onCancel, separatorBefore: true },
+  ]} />;
+}
