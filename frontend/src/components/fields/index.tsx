@@ -18,7 +18,7 @@ export interface FieldRendererProps extends FieldInputProps { tableColumns?: Tab
 
 const disabled = (p: FieldInputProps) => Boolean(p.disabled || p.field.disabled || p.readOnly || p.field.readOnly);
 const str = (value: unknown) => value == null ? "" : String(value);
-const options = (value?: string | string[]) => Array.isArray(value) ? value : typeof value === "string" ? value.split(/\\r?\\n/).map((s) => s.trim()).filter(Boolean) : [];
+const options = (value?: string | string[]) => Array.isArray(value) ? value : typeof value === "string" ? value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean) : [];
 
 export function DataField(p: FieldInputProps) {
   return <Input value={str(p.value)} placeholder={p.field.placeholder} maxLength={p.field.maxLength ?? 140} disabled={disabled(p)} aria-invalid={Boolean(p.error)} onChange={(e) => p.onChange(e.target.value)} />;
