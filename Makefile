@@ -11,7 +11,7 @@ generate:
 	$(MAKE) bindings
 
 bindings:
-	wails3 generate bindings -ts -f "-tags desktop" ./cmd/desktop
+	wails3 generate bindings -ts -f "-tags desktop" ./cmd/desktop ./internal/transport/desktop
 
 frontend-install:
 	cd frontend && $(PNPM) install

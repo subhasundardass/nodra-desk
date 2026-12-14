@@ -6,8 +6,9 @@
   "packageManager": "pnpm@12.10.1",
   "scripts": {
     "dev": "vite dev --host 127.0.0.1",
-    "build": "vite build && tsc --noEmit",
-    "typecheck": "tsc --noEmit"
+    "build": "pnpm generate:bindings && vite build && tsc --noEmit",
+    "typecheck": "pnpm generate:bindings && tsc --noEmit",
+    "generate:bindings": "cd .. && wails3 generate bindings -ts -f \"-tags desktop\" ./cmd/desktop ./internal/transport/desktop"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.66.0",

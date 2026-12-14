@@ -21,6 +21,18 @@ export interface DocField {
   unsupportedType?: string;
 }
 
+export interface DocTypeFieldDefinition {
+  field_id?: string;
+  fieldname: string;
+  label: string;
+  fieldtype: string;
+  options?: unknown;
+  reqd?: boolean;
+  read_only?: boolean;
+  precision?: number | null;
+  default?: unknown;
+}
+
 export interface FieldInputProps {
   field: DocField;
   value: unknown;

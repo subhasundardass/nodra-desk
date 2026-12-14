@@ -31,6 +31,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/links/{doctype}", s.searchLinks)
 
 	// Generic document routes.
+	mux.HandleFunc("GET /api/v1/documents/{doctype}", s.listDocuments)
 	mux.HandleFunc("GET /api/v1/documents/{doctype}/{name}", s.getDocument)
 	mux.HandleFunc("POST /api/v1/documents/{doctype}", s.createDocument)
 	mux.HandleFunc("PUT /api/v1/documents/{doctype}/{name}", s.updateDocument)

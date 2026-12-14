@@ -1,12 +1,21 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { AlertCircle, FileText, LoaderCircle } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  AlertCircle, Check, FilePlus2, FileText, LoaderCircle, Search,
+  Save, Send, Ban, Trash2,
+} from "lucide-react";
 
-import { getDocType, listDocTypes, searchLinkOptions } from "../api";
+import {
+  cancelDocument, createDocument, deleteDocument, getDocument,
+  getDocType, listDocTypes, searchLinkOptions, submitDocument, updateDocument,
+} from "../api";
 import type { DocTypeFieldDefinition } from "../api";
 import { FieldRenderer, type DocField } from "../components/fields";
+import { Button } from "../components/ui/button";
+import { Input } from "../components/ui/input";
 import { InlineFormField } from "../components/ui/inline-form-field";
+import { DocumentList } from "../components/documents/document-list";
 import { WorkspaceHeader, WorkspaceSection } from "../components/ui/workspace";
 
 export const Route = createFileRoute("/doctype-form")({
@@ -24,7 +33,9 @@ function toDocField(field: DocTypeFieldDefinition): DocField {
     ? field.options.filter((item): item is string => typeof item === "string")
     : typeof field.options === "string" && field.fieldtype === "Select"
       ? field.options.split(/\r?\n/).map((item) => item.trim()).filter(Boolean)
-      : undefined;
+      : typeof field.options === "string" && (field.fieldtype === "Link" || field.fieldtype === "Table")
+        ? field.options
+        : undefined;
 
   return {
     fieldname: field.fieldname,
@@ -39,18 +50,32 @@ function toDocField(field: DocTypeFieldDefinition): DocField {
 }
 
 function initialFieldValue(field: DocTypeFieldDefinition): unknown {
-  if (field.default !== undefined && field.default !== null) {
-    return field.default;
-  }
+  if (field.default !== undefined && field.default !== null) return field.default;
   if (field.fieldtype === "Check") return false;
   if (field.fieldtype === "Table") return [];
   if (field.fieldtype === "JSON") return {};
   return "";
 }
 
+function initialValues(fields: DocTypeFieldDefinition[]): Record<string, unknown> {
+  return Object.fromEntries(fields.map((field) => [field.fieldname, initialFieldValue(field)]));
+}
+
+function statusLabel(status: number): string {
+  if (status === 1) return "Submitted";
+  if (status === 2) return "Cancelled";
+  return "Draft";
+}
+
 function DocTypeFormPage() {
   const [selectedName, setSelectedName] = useState("");
   const [values, setValues] = useState<Record<string, unknown>>({});
+  const [documentName, setDocumentName] = useState("");
+  const [docStatus, setDocStatus] = useState(0);
+  const [isExisting, setIsExisting] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState<{ kind: "success" | "error"; message: string } | null>(null);
+  const queryClient = useQueryClient();
 
   const docTypesQuery = useQuery({
     queryKey: ["metadata", "doctypes"],
@@ -80,21 +105,134 @@ function DocTypeFormPage() {
 
   useEffect(() => {
     if (!definition) return;
-    setValues(Object.fromEntries(
-      definition.fields.map((field) => [field.fieldname, initialFieldValue(field)]),
-    ));
+    setValues(initialValues(definition.fields));
+    setDocumentName("");
+    setDocStatus(0);
+    setIsExisting(false);
+    setFeedback(null);
   }, [definitionQuery.data?.checksum]);
 
   function updateValue(fieldname: string, value: unknown) {
     setValues((current) => ({ ...current, [fieldname]: value }));
+    setFeedback(null);
   }
+
+  function startNewDocument() {
+    if (!definition) return;
+    setValues(initialValues(definition.fields));
+    setDocumentName("");
+    setDocStatus(0);
+    setIsExisting(false);
+    setFeedback(null);
+  }
+
+  async function loadDocument(targetName = documentName) {
+    if (!activeName || !targetName.trim()) {
+      setFeedback({ kind: "error", message: "Enter a document name before loading." });
+      return;
+    }
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const document = await getDocument(activeName, targetName.trim());
+      setDocumentName(document.name);
+      setValues(document.values ?? {});
+      setDocStatus(document.docstatus ?? 0);
+      setIsExisting(true);
+      setFeedback({ kind: "success", message: "Document loaded." });
+    } catch (error) {
+      setFeedback({ kind: "error", message: error instanceof Error ? error.message : "Could not load document." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveDocument() {
+    if (!definition || !documentName.trim()) {
+      setFeedback({ kind: "error", message: "Document name is required." });
+      return;
+    }
+    const missing = definition.fields.find((field) => {
+      if (!field.reqd || field.read_only) return false;
+      const value = values[field.fieldname];
+      return value === null || value === undefined || value === "" ||
+        (typeof value === "string" && value.trim() === "") ||
+        (Array.isArray(value) && value.length === 0);
+    });
+    if (missing) {
+      setFeedback({ kind: "error", message: `${missing.label} is required.` });
+      return;
+    }
+
+    const writableValues = Object.fromEntries(
+      definition.fields
+        .filter((field) => !field.read_only)
+        .map((field) => [field.fieldname, values[field.fieldname]])
+        .filter(([, value]) => value !== undefined),
+    );
+
+    setBusy(true);
+    setFeedback(null);
+    try {
+      if (isExisting) {
+        await updateDocument(activeName, documentName.trim(), writableValues);
+        setFeedback({ kind: "success", message: "Document saved." });
+      } else {
+        await createDocument(activeName, documentName.trim(), writableValues);
+        setIsExisting(true);
+        setFeedback({ kind: "success", message: "Document created and saved." });
+      }
+      void queryClient.invalidateQueries({ queryKey: ["documents", activeName] });
+    } catch (error) {
+      setFeedback({ kind: "error", message: error instanceof Error ? error.message : "Could not save document." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function runLifecycleAction(action: "submit" | "cancel" | "delete") {
+    if (!activeName || !documentName.trim()) return;
+    const prompts = {
+      submit: "Submit this document? It will become read-only.",
+      cancel: "Cancel this submitted document?",
+      delete: "Permanently delete this draft document?",
+    };
+    if (!window.confirm(prompts[action])) return;
+
+    setBusy(true);
+    setFeedback(null);
+    try {
+      if (action === "submit") {
+        await submitDocument(activeName, documentName.trim());
+        setDocStatus(1);
+        void queryClient.invalidateQueries({ queryKey: ["documents", activeName] });
+        setFeedback({ kind: "success", message: "Document submitted." });
+      } else if (action === "cancel") {
+        await cancelDocument(activeName, documentName.trim());
+        setDocStatus(2);
+        void queryClient.invalidateQueries({ queryKey: ["documents", activeName] });
+        setFeedback({ kind: "success", message: "Document cancelled." });
+      } else {
+        await deleteDocument(activeName, documentName.trim());
+        void queryClient.invalidateQueries({ queryKey: ["documents", activeName] });
+        startNewDocument();
+        setFeedback({ kind: "success", message: "Document deleted." });
+      }
+    } catch (error) {
+      setFeedback({ kind: "error", message: error instanceof Error ? error.message : `Could not ${action} document.` });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const readOnly = docStatus !== 0;
 
   return (
     <div className="workspace-page metadata-form-page">
       <WorkspaceHeader
         eyebrow="WORKSPACE / APPLICATION RESOURCES"
-        title="DocType form"
-        description="A document form rendered from the published DocType definition."
+        title="Document form"
+        description="Create, load and manage documents using their published DocType definition."
       />
 
       <WorkspaceSection className="workspace-form-panel metadata-form-panel">
@@ -106,8 +244,12 @@ function DocTypeFormPage() {
             onChange={(event) => {
               setSelectedName(event.target.value);
               setValues({});
+              setDocumentName("");
+              setIsExisting(false);
+              setDocStatus(0);
+              setFeedback(null);
             }}
-            disabled={docTypesQuery.isLoading || !availableDocTypes.length}
+            disabled={docTypesQuery.isLoading || !availableDocTypes.length || busy}
           >
             {availableDocTypes.map((item) => (
               <option key={item.definition.name} value={item.definition.name}>
@@ -137,8 +279,60 @@ function DocTypeFormPage() {
                 <h2><FileText size={16} /> {definition.name}</h2>
                 <p>{definition.description || `Module: ${definition.module}`}</p>
               </div>
-              <span>{fields.length} fields</span>
+              <span className="document-status">{statusLabel(docStatus)}</span>
             </div>
+
+            <DocumentList
+              doctype={activeName}
+              fields={definition.fields}
+              onOpen={(name) => {
+                setDocumentName(name);
+                void loadDocument(name);
+              }}
+            />
+
+            <div className="flex flex-wrap items-end gap-2 border-b border-[#d8d8d8] px-3 py-3">
+              <div className="min-w-56 flex-1">
+                <label htmlFor="document-name" className="mb-1 block text-xs font-medium text-[#444]">
+                  Document name
+                </label>
+                <Input
+                  id="document-name"
+                  value={documentName}
+                  onChange={(event) => setDocumentName(event.target.value)}
+                  placeholder="Enter document ID"
+                  disabled={busy || isExisting}
+                />
+              </div>
+              <Button type="button" variant="outline" disabled={busy || !documentName.trim()} onClick={() => void loadDocument()}>
+                <Search size={14} /> Load
+              </Button>
+              <Button type="button" variant="outline" disabled={busy} onClick={startNewDocument}>
+                <FilePlus2 size={14} /> New
+              </Button>
+              {!readOnly ? (
+                <Button type="button" disabled={busy} onClick={saveDocument}>
+                  {busy ? <LoaderCircle size={14} className="animate-spin" /> : <Save size={14} />}
+                  Save
+                </Button>
+              ) : null}
+              {isExisting && definition.is_submittable && docStatus === 0 ? (
+                <Button type="button" disabled={busy} onClick={() => runLifecycleAction("submit")}>
+                  <Send size={14} /> Submit
+                </Button>
+              ) : null}
+              {isExisting && definition.is_submittable && docStatus === 1 ? (
+                <Button type="button" variant="outline" disabled={busy} onClick={() => runLifecycleAction("cancel")}>
+                  <Ban size={14} /> Cancel
+                </Button>
+              ) : null}
+              {isExisting && docStatus === 0 ? (
+                <Button type="button" variant="destructive" disabled={busy} onClick={() => runLifecycleAction("delete")}>
+                  <Trash2 size={14} /> Delete
+                </Button>
+              ) : null}
+            </div>
+
             <div className="inline-document-grid">
               {fields.map((field) => (
                 <InlineFormField
@@ -153,13 +347,22 @@ function DocTypeFormPage() {
                     field={field}
                     value={values[field.fieldname]}
                     onChange={(value) => updateValue(field.fieldname, value)}
+                    disabled={readOnly || busy}
                     linkSearch={searchLinkOptions}
                   />
                 </InlineFormField>
               ))}
             </div>
+            {feedback ? (
+              <p className={feedback.kind === "error" ? "metadata-form-error" : "inline-document-feedback"} role="status">
+                {feedback.kind === "error" ? <AlertCircle size={14} /> : <Check size={14} />}
+                {feedback.message}
+              </p>
+            ) : null}
             <p className="metadata-form-note">
-              Preview only. Values are held locally and are not saved as a document.
+              {isExisting
+                ? `Document ${documentName} · Revision is managed by the server.`
+                : "New document · Enter a document name, complete the required fields and save."}
             </p>
           </>
         ) : null}

@@ -16,6 +16,8 @@ export type DocTypeFieldDefinition = {
   read_only?: boolean;
   precision?: number | null;
   default?: unknown;
+  in_list_view?: boolean;
+  in_standard_filter?: boolean;
 };
 
 export type DocTypeDefinition = {
@@ -24,6 +26,7 @@ export type DocTypeDefinition = {
   description?: string;
   is_child?: boolean;
   is_virtual?: boolean;
+  is_submittable?: boolean;
   fields: DocTypeFieldDefinition[];
 };
 
@@ -199,5 +202,155 @@ export async function searchLinkOptions(doctype: string, query: string, limit = 
   return readJSON(
     await apiRequest(`/api/v1/links/${encodeURIComponent(doctype)}?${params.toString()}`),
     "Could not search linked records",
+  );
+}
+
+
+export type DocumentRecord = {
+  name: string;
+  doctype: string;
+  owner: string;
+  values: Record<string, unknown>;
+  docstatus: number;
+  created_at?: string;
+  updated_at?: string;
+  revision?: number;
+};
+
+function sessionToken(): string {
+  return typeof window === "undefined" ? "" : sessionStorage.getItem("session_token") ?? "";
+}
+
+async function readVoid(response: Response, message: string): Promise<void> {
+  if (response.ok) return;
+  const body = await response.json().catch(() => null) as { error?: string } | null;
+  throw new Error(body?.error || message);
+}
+
+export async function getDocument(doctype: string, name: string): Promise<DocumentRecord> {
+  if (isDesktop()) {
+    const service = await desktopService();
+    return service.GetDocument(sessionToken(), doctype, name) as Promise<DocumentRecord>;
+  }
+  return readJSON(
+    await apiRequest(`/api/v1/documents/${encodeURIComponent(doctype)}/${encodeURIComponent(name)}`),
+    "Could not load document",
+  );
+}
+
+export async function createDocument(
+  doctype: string,
+  name: string,
+  values: Record<string, unknown>,
+): Promise<void> {
+  if (isDesktop()) {
+    const service = await desktopService();
+    await service.CreateDocument(sessionToken(), doctype, name, values);
+    return;
+  }
+  await readVoid(await apiRequest(`/api/v1/documents/${encodeURIComponent(doctype)}`, {
+    method: "POST",
+    body: JSON.stringify({ name, values }),
+  }), "Could not create document");
+}
+
+export async function updateDocument(
+  doctype: string,
+  name: string,
+  values: Record<string, unknown>,
+): Promise<void> {
+  if (isDesktop()) {
+    const service = await desktopService();
+    await service.UpdateDocument(sessionToken(), doctype, name, values);
+    return;
+  }
+  await readVoid(await apiRequest(
+    `/api/v1/documents/${encodeURIComponent(doctype)}/${encodeURIComponent(name)}`,
+    { method: "PUT", body: JSON.stringify({ values }) },
+  ), "Could not save document");
+}
+
+export async function deleteDocument(doctype: string, name: string): Promise<void> {
+  if (isDesktop()) {
+    const service = await desktopService();
+    await service.DeleteDocument(sessionToken(), doctype, name);
+    return;
+  }
+  await readVoid(await apiRequest(
+    `/api/v1/documents/${encodeURIComponent(doctype)}/${encodeURIComponent(name)}`,
+    { method: "DELETE" },
+  ), "Could not delete document");
+}
+
+export async function submitDocument(doctype: string, name: string): Promise<void> {
+  if (isDesktop()) {
+    const service = await desktopService();
+    await service.SubmitDocument(sessionToken(), doctype, name);
+    return;
+  }
+  await readVoid(await apiRequest(
+    `/api/v1/documents/${encodeURIComponent(doctype)}/${encodeURIComponent(name)}/submit`,
+    { method: "POST" },
+  ), "Could not submit document");
+}
+
+export async function cancelDocument(doctype: string, name: string): Promise<void> {
+  if (isDesktop()) {
+    const service = await desktopService();
+    await service.CancelDocument(sessionToken(), doctype, name);
+    return;
+  }
+  await readVoid(await apiRequest(
+    `/api/v1/documents/${encodeURIComponent(doctype)}/${encodeURIComponent(name)}/cancel`,
+    { method: "POST" },
+  ), "Could not cancel document");
+}
+
+
+export type DocumentListResult = {
+  items: DocumentRecord[];
+  total: number;
+  limit: number;
+  offset: number;
+};
+
+export type DocumentListOptions = {
+  search?: string;
+  filters?: Record<string, string>;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+  limit?: number;
+  offset?: number;
+};
+
+export async function listDocuments(
+  doctype: string,
+  options: DocumentListOptions = {},
+): Promise<DocumentListResult> {
+  const limit = options.limit ?? 20;
+  const offset = options.offset ?? 0;
+  const filters = options.filters ?? {};
+  const sortBy = options.sortBy ?? "name";
+  const sortOrder = options.sortOrder ?? "asc";
+
+  if (isDesktop()) {
+    const service = await desktopService();
+    return service.ListDocuments(
+      sessionToken(), doctype, options.search ?? "", filters,
+      sortBy, sortOrder, limit, offset,
+    ) as Promise<DocumentListResult>;
+  }
+
+  const params = new URLSearchParams({
+    q: options.search ?? "",
+    filters: JSON.stringify(filters),
+    sort_by: sortBy,
+    sort_order: sortOrder,
+    limit: String(limit),
+    offset: String(offset),
+  });
+  return readJSON(
+    await apiRequest(`/api/v1/documents/${encodeURIComponent(doctype)}?${params.toString()}`),
+    "Could not load documents",
   );
 }

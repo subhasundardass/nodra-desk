@@ -1,83 +1,182 @@
+import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
-import { Input } from "../../ui/input";
+
+import { getDocType } from "../../../api";
 import { Button } from "../../ui/button";
+import { Input } from "../../ui/input";
 import { fieldValueToString, isFieldDisabled } from "../utils";
-import type { FieldRendererProps } from "../types";
+import { FieldRenderer } from "../field-renderer";
+import type { DocField, DocTypeFieldDefinition, FieldRendererProps, TableColumn } from "../types";
+
+function toChildField(field: DocTypeFieldDefinition): DocField {
+  const supported = new Set<DocField["fieldtype"]>([
+    "Data", "SmallText", "Text", "Link", "Date", "Select", "Table",
+    "Int", "Float", "Currency", "Check", "Datetime", "JSON",
+  ]);
+  const fieldtype = supported.has(field.fieldtype as DocField["fieldtype"])
+    ? field.fieldtype as DocField["fieldtype"]
+    : "Unsupported";
+  const options = Array.isArray(field.options)
+    ? field.options.filter((item): item is string => typeof item === "string")
+    : typeof field.options === "string" && field.fieldtype === "Select"
+      ? field.options.split(/\r?\n/).map((item) => item.trim()).filter(Boolean)
+      : typeof field.options === "string" && (field.fieldtype === "Link" || field.fieldtype === "Table")
+        ? field.options
+        : undefined;
+
+  return {
+    fieldname: field.fieldname,
+    label: field.label,
+    fieldtype,
+    unsupportedType: fieldtype === "Unsupported" ? field.fieldtype : undefined,
+    options,
+    required: field.reqd,
+    readOnly: field.read_only,
+    precision: field.precision ?? undefined,
+  };
+}
+
+function initialRowValue(field: DocTypeFieldDefinition): unknown {
+  if (field.default !== undefined && field.default !== null) return field.default;
+  if (field.fieldtype === "Check") return false;
+  if (field.fieldtype === "JSON") return {};
+  if (field.fieldtype === "Table") return [];
+  return "";
+}
 
 export function TableField(props: FieldRendererProps) {
-  const columns = props.tableColumns ?? [{ key: "value", label: "Value" }];
-  const rows = Array.isArray(props.value) ? props.value as Record<string, unknown>[] : [];
+  const childDocType = typeof props.field.options === "string" ? props.field.options : "";
+  const childDefinitionQuery = useQuery({
+    queryKey: ["metadata", "doctype", childDocType],
+    queryFn: () => getDocType(childDocType),
+    enabled: Boolean(childDocType),
+  });
 
-  function updateRow(index: number, key: string, value: string) {
+  const childFields = useMemo(
+    () => (childDefinitionQuery.data?.definition.is_child
+      ? childDefinitionQuery.data.definition.fields
+      : [])
+      .filter((field) => field.fieldtype !== "Table")
+      .map(toChildField),
+    [childDefinitionQuery.data],
+  );
+  const columns = childDocType ? childFields : props.tableColumns ?? [];
+  const rows = Array.isArray(props.value) ? props.value as Record<string, unknown>[] : [];
+  const disabled = isFieldDisabled(props);
+
+  function updateRow(index: number, key: string, value: unknown) {
     props.onChange(rows.map((row, rowIndex) =>
       rowIndex === index ? { ...row, [key]: value } : row,
     ));
   }
 
+  function addRow() {
+    const initial = childDocType && childDefinitionQuery.data?.definition.is_child
+      ? Object.fromEntries(
+          childDefinitionQuery.data.definition.fields
+            .filter((field) => field.fieldtype !== "Table")
+            .map((field) => [field.fieldname, initialRowValue(field)]),
+        )
+      : Object.fromEntries((props.tableColumns ?? []).map((column) => [column.key, ""]));
+    props.onChange([...rows, initial]);
+  }
+
   return (
     <div className="form-catalogue-table-wrap">
-      <table className="form-catalogue-table">
-        <thead>
-          <tr>
-            <th style={{ width: 42 }}>#</th>
-            {columns.map((column) => (
-              <th key={column.key} style={column.width ? { width: column.width } : undefined}>
-                {column.label}
-              </th>
-            ))}
-            <th style={{ width: 42 }} />
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, index) => (
-            <tr key={String(row.__rowId ?? index)}>
-              <td className="form-catalogue-row-number">{index + 1}</td>
-              {columns.map((column) => (
-                <td key={column.key}>
-                  <Input
-                    aria-label={column.label}
-                    type={column.type === "number" ? "number" : "text"}
-                    step={column.step}
-                    value={fieldValueToString(row[column.key])}
-                    disabled={isFieldDisabled(props)}
-                    onChange={(event) => updateRow(index, column.key, event.target.value)}
-                  />
-                </td>
+      {childDocType && childDefinitionQuery.isLoading ? (
+        <p className="px-3 py-2 text-xs text-muted-foreground">Loading {childDocType} fields…</p>
+      ) : childDocType && childDefinitionQuery.isError ? (
+        <p className="px-3 py-2 text-xs text-destructive" role="alert">
+          Could not load child DocType {childDocType}: {childDefinitionQuery.error.message}
+        </p>
+      ) : childDocType && childDefinitionQuery.data && !childDefinitionQuery.data.definition.is_child ? (
+        <p className="px-3 py-2 text-xs text-destructive" role="alert">
+          {childDocType} is not marked as a child DocType.
+        </p>
+      ) : !columns.length ? (
+        <p className="px-3 py-2 text-xs text-muted-foreground">
+          {childDocType ? "The child DocType has no renderable fields." : "Configure a child DocType in this Table field's options."}
+        </p>
+      ) : (
+        <div className="max-w-full overflow-x-auto">
+          <table className="form-catalogue-table">
+            <thead>
+              <tr>
+                <th style={{ width: 42 }}>#</th>
+                {columns.map((column) => (
+                  <th key={"fieldname" in column ? column.fieldname : column.key}>
+                    {"fieldname" in column ? column.label : column.label}
+                  </th>
+                ))}
+                <th style={{ width: 42 }} />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, index) => (
+                <tr key={String(row.__rowId ?? index)}>
+                  <td className="form-catalogue-row-number">{index + 1}</td>
+                  {columns.map((column) => {
+                    if ("fieldname" in column) {
+                      return (
+                        <td key={column.fieldname} className="min-w-40">
+                          <FieldRenderer
+                            field={column}
+                            value={row[column.fieldname]}
+                            onChange={(value) => updateRow(index, column.fieldname, value)}
+                            disabled={disabled}
+                            linkSearch={props.linkSearch}
+                          />
+                        </td>
+                      );
+                    }
+
+                    return (
+                      <td key={column.key}>
+                        <Input
+                          aria-label={column.label}
+                          type={column.type === "number" ? "number" : "text"}
+                          step={column.step}
+                          value={fieldValueToString(row[column.key])}
+                          disabled={disabled}
+                          onChange={(event) => updateRow(index, column.key, event.target.value)}
+                        />
+                      </td>
+                    );
+                  })}
+                  <td>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Remove row"
+                      disabled={disabled}
+                      onClick={() => props.onChange(rows.filter((_, rowIndex) => rowIndex !== index))}
+                    >
+                      <Trash2 size={13} />
+                    </Button>
+                  </td>
+                </tr>
               ))}
-              <td>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Remove row"
-                  disabled={isFieldDisabled(props)}
-                  onClick={() => props.onChange(rows.filter((_, rowIndex) => rowIndex !== index))}
-                >
-                  <Trash2 size={13} />
-                </Button>
-              </td>
-            </tr>
-          ))}
-          {!rows.length ? (
-            <tr>
-              <td colSpan={columns.length + 2} className="p-3 text-center text-xs text-[#777]">
-                No rows
-              </td>
-            </tr>
-          ) : null}
-        </tbody>
-      </table>
+              {!rows.length ? (
+                <tr>
+                  <td colSpan={columns.length + 2} className="p-3 text-center text-xs text-[#777]">
+                    No rows
+                  </td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        </div>
+      )}
       <div className="flex min-h-9 items-center justify-between px-2 text-[10px] text-[#777]">
         <span>{rows.length} rows</span>
         <Button
           type="button"
           size="sm"
           variant="outline"
-          disabled={isFieldDisabled(props)}
-          onClick={() => props.onChange([
-            ...rows,
-            Object.fromEntries(columns.map((column) => [column.key, ""])),
-          ])}
+          disabled={disabled || Boolean(childDocType && (!childDefinitionQuery.data?.definition.is_child || childDefinitionQuery.isError))}
+          onClick={addRow}
         >
           <Plus size={13} /> Add row
         </Button>
