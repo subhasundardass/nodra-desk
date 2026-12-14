@@ -700,3 +700,52 @@ html, body, #root { min-width: 960px; }
   outline: 1px solid #005fb8;
   outline-offset: -2px;
 }
+
+
+/* DocField form control catalogue */
+.form-components-page { gap: 12px; }
+.form-catalogue-note { display: flex; min-height: 35px; align-items: center; justify-content: space-between; gap: 12px; padding: 0 10px; border: 1px solid #cbd8e5; background: #f2f6fa; color: #31516f; font-size: 11px; }
+.form-catalogue-note strong { font-weight: 600; }
+.form-catalogue-note span { color: #667788; }
+.form-catalogue-section { overflow: hidden; }
+.form-catalogue-heading { display: flex; min-height: 47px; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 10px; border-bottom: 1px solid #dedede; background: #fafafa; }
+.form-catalogue-heading h2 { margin: 0; color: #252525; font-size: 13px; font-weight: 600; }
+.form-catalogue-heading p { margin: 3px 0 0; color: #737373; font-size: 11px; }
+.form-catalogue-heading > span, .form-catalogue-heading-actions > span { color: #777; font-size: 10px; white-space: nowrap; }
+.form-catalogue-heading-actions { display: flex; align-items: center; gap: 10px; }
+.form-catalogue-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
+.form-catalogue-grid-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.form-catalogue-grid-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.field-sample { display: grid; min-width: 0; align-content: start; gap: 7px; padding: 10px; border-right: 1px solid #ededed; border-bottom: 1px solid #ededed; }
+.field-sample-meta { display: flex; align-items: center; justify-content: flex-end; }
+.field-sample-meta code { padding: 2px 5px; border: 1px solid #e1e1e1; background: #f7f7f7; color: #687786; font-family: Consolas, monospace; font-size: 10px; }
+.field-sample .grid { gap: 5px; }
+.field-sample label { font-size: 11px; }
+.erp-native-control, .erp-textarea { display: block; width: 100%; min-width: 0; border: 1px solid #9ba9b7; border-radius: 1px; background: #fff; color: #202020; font: 500 13px Roboto, "Segoe UI", Arial, sans-serif; box-shadow: inset 1px 1px 2px #00000012; outline: none; }
+.erp-native-control { height: var(--erp-control-height); padding: 0 7px; }
+.erp-textarea { min-height: 62px; padding: 6px 7px; line-height: 1.4; resize: vertical; }
+.erp-textarea-small { min-height: 40px; }
+.erp-json-textarea { font-family: Consolas, "Courier New", monospace; font-size: 12px; }
+.erp-native-control:focus, .erp-textarea:focus { border-color: #316ac5; box-shadow: inset 1px 1px 2px #0000000d, 0 0 0 1px #316ac5; }
+.erp-link-control, .erp-currency-control { display: flex; min-width: 0; align-items: center; gap: 4px; }
+.erp-link-control .erp-native-control, .erp-currency-control .erp-input { flex: 1 1 auto; }
+.erp-currency-control > span { display: grid; width: 30px; height: var(--erp-control-height); flex: 0 0 30px; place-items: center; border: 1px solid #c5c5c5; background: #f2f2f2; color: #555; font-size: 12px; }
+.erp-check-control { display: inline-flex; min-height: var(--erp-control-height); align-items: center; gap: 8px; color: #333; font-size: 12px; }
+.erp-check-control input { width: 15px; height: 15px; margin: 0; accent-color: #316ac5; }
+.form-catalogue-table-wrap { overflow-x: auto; }
+.form-catalogue-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.form-catalogue-table th { height: 29px; padding: 0 8px; border-right: 1px solid #e1e1e1; border-bottom: 1px solid #d6d6d6; background: #f1f1f1; color: #4c4c4c; font-size: 11px; font-weight: 600; text-align: left; }
+.form-catalogue-table td { height: 38px; padding: 3px 5px; border-right: 1px solid #ededed; border-bottom: 1px solid #e8e8e8; background: #fff; }
+.form-catalogue-table td .h-\[var\(--erp-control-height\)\] { width: 100%; }
+.form-catalogue-row-number { color: #777; font-size: 11px; text-align: center; }
+.form-catalogue-table-footer { display: flex; min-height: 29px; align-items: center; justify-content: space-between; padding: 0 9px; background: #fafafa; color: #777; font-size: 10px; }
+.form-catalogue-table-footer strong { color: #555; font-weight: 500; }
+.form-catalogue-footer { padding: 2px 1px; color: #777; font-size: 10px; text-align: right; }
+@media (max-width: 1200px) {
+  .form-catalogue-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .form-catalogue-grid-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 960px) {
+  .form-catalogue-grid, .form-catalogue-grid-four, .form-catalogue-grid-two { grid-template-columns: minmax(0, 1fr); }
+  .form-catalogue-note { align-items: flex-start; flex-direction: column; justify-content: center; padding: 7px 10px; }
+}

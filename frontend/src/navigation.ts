@@ -1,6 +1,6 @@
-import { BriefcaseBusiness, ClipboardList, House, Layers3, type LucideIcon } from "lucide-react";
+import { BriefcaseBusiness, ClipboardList, FileInput, House, Layers3, type LucideIcon } from "lucide-react";
 
-export type AppRoute = "/" | "/jobs";
+export type AppRoute = "/" | "/jobs" | "/form-components";
 
 export interface NavigationDefinition {
   id: string;
@@ -17,6 +17,7 @@ export const navigationDefinition: NavigationDefinition[] = [
     icon: BriefcaseBusiness,
     children: [
       { id: "overview", label: "Overview", icon: House, to: "/" },
+      { id: "form-components", label: "Form components", icon: FileInput, to: "/form-components" },
     ],
   },
   {
