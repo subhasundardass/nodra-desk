@@ -187,11 +187,8 @@ func TestSQLRepositoryRollsBackChildDeletionWhenParentDeleteFails(t *testing.T) 
 	if _, err := db.ExecContext(ctx, "CREATE TABLE parent_delete_guard (parent_id BIGINT NOT NULL REFERENCES tbl_parentdoc(id))"); err != nil {
 		t.Fatalf("create delete guard: %v", err)
 	}
-	if _, err := db.ExecContext(ctx, "INSERT INTO parent_delete_guard(parent_id) SELECT id FROM tbl_parentdoc WHERE name = ?", doc.Name); err != nil {
-		// PostgreSQL uses positional parameters rather than '?'.
-		if _, pgErr := db.ExecContext(ctx, "INSERT INTO parent_delete_guard(parent_id) SELECT id FROM tbl_parentdoc WHERE name = $1", doc.Name); pgErr != nil {
-			t.Fatalf("insert delete guard: %v (fallback: %v)", err, pgErr)
-		}
+	if _, err := db.ExecContext(ctx, "INSERT INTO parent_delete_guard(parent_id) SELECT id FROM tbl_parentdoc WHERE name = "+repo.placeholder(1), doc.Name); err != nil {
+		t.Fatalf("insert delete guard: %v", err)
 	}
 
 	if err := repo.Delete(ctx, doc.DocType, doc.Name); err == nil {
