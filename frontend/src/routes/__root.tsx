@@ -1,17 +1,14 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { WorkspaceTabs, type WorkspaceTab } from "../components/layout/workspace-tabs";
 import { AppFooter } from "../components/layout/app-footer";
 import {
   createRootRoute,
-  HeadContent,
   Link,
   Outlet,
-  Scripts,
   useRouterState,
   useNavigate,
 } from "@tanstack/react-router";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { TreeMenu, type TreeMenuItem } from "../components/ui/tree-menu";
 import { findActiveNavigation, navigationDefinition, type AppRoute } from "../navigation";
@@ -19,25 +16,10 @@ import { findActiveNavigation, navigationDefinition, type AppRoute } from "../na
 import "../style.css";
 
 export const Route = createRootRoute({
-  head: () => ({
-    meta: [
-      { charSet: "utf-8" },
-      {
-        name: "viewport",
-        content: "width=device-width, initial-scale=1",
-      },
-      { title: "Nodra Desk" },
-      {
-        name: "description",
-        content: "A workspace for metadata-driven business applications.",
-      },
-    ],
-  }),
   component: RootComponent,
 });
 
 function RootComponent() {
-  const [queryClient] = useState(() => new QueryClient());
   const [isCompactWindow, setIsCompactWindow] = useState(false);
   const [sidebarPreference, setSidebarPreference] = useState<boolean | null>(null);
   const sidebarCollapsed = sidebarPreference ?? isCompactWindow;
@@ -93,9 +75,7 @@ function RootComponent() {
   }));
 
   return (
-    <RootDocument>
-      <QueryClientProvider client={queryClient}>
-        <div className={`app-shell${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
+    <div className={`app-shell${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
           <aside className="sidebar">
             <Link to="/" className="brand" aria-label="Nodra Desk home">
               <span className="brand-mark">N</span>
@@ -159,22 +139,7 @@ function RootComponent() {
 
             <AppFooter />
           </div>
-        </div>
-      </QueryClientProvider>
-    </RootDocument>
+    </div>
   );
 }
 
-function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
-  return (
-    <html lang="en">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        {children}
-        <Scripts />
-      </body>
-    </html>
-  );
-}
