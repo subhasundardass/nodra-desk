@@ -6,8 +6,12 @@ import {
   Outlet,
   Scripts,
   useRouterState,
+  useNavigate,
 } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+import { BriefcaseBusiness, ClipboardList, House, Layers3 } from "lucide-react";
+import { TreeMenu, type TreeMenuItem } from "../components/ui/tree-menu";
 
 import "../style.css";
 
@@ -33,6 +37,16 @@ function RootComponent() {
   const [queryClient] = useState(() => new QueryClient());
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const currentPage = pathname === "/jobs" ? "Background jobs" : "Overview";
+  const navigate = useNavigate();
+  const selectedId = pathname === "/jobs" ? "background-jobs" : "overview";
+  const navigationItems: TreeMenuItem[] = [
+    { id: "workspace", label: "Workspace", icon: BriefcaseBusiness, children: [
+      { id: "overview", label: "Overview", icon: House, onSelect: () => void navigate({ to: "/" }) },
+    ] },
+    { id: "operations", label: "Operations", icon: ClipboardList, children: [
+      { id: "background-jobs", label: "Background jobs", icon: Layers3, onSelect: () => void navigate({ to: "/jobs" }) },
+    ] },
+  ];
 
   return (
     <RootDocument>
@@ -47,34 +61,8 @@ function RootComponent() {
               </span>
             </Link>
 
-            <div className="sidebar-section">
-              <p className="sidebar-label">WORKSPACE</p>
-              <nav className="primary-nav" aria-label="Main navigation">
-                <Link
-                  to="/"
-                  activeOptions={{ exact: true }}
-                  activeProps={{ className: "nav-link active" }}
-                  inactiveProps={{ className: "nav-link" }}
-                >
-                  <span className="nav-symbol" aria-hidden="true">⌂</span>
-                  <span>Overview</span>
-                </Link>
-              </nav>
-            </div>
-
-            <div className="sidebar-section">
-              <p className="sidebar-label">OPERATIONS</p>
-              <nav className="primary-nav" aria-label="Operations navigation">
-                <Link
-                  to="/jobs"
-                  activeProps={{ className: "nav-link active" }}
-                  inactiveProps={{ className: "nav-link" }}
-                >
-                  <span className="nav-symbol" aria-hidden="true">▤</span>
-                  <span>Background jobs</span>
-                </Link>
-              </nav>
-            </div>
+            <div className="sidebar-tree-heading">EXPLORER</div>
+            <TreeMenu items={navigationItems} selectedId={selectedId} defaultExpandedIds={["workspace", "operations"]} ariaLabel="Application navigation" />
 
             <div className="sidebar-bottom">
               <div className="workspace-card">
