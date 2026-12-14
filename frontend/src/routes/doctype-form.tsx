@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertCircle, Check, FilePlus2, FileText, LoaderCircle, Search,
   Save, Send, Ban, Trash2,
@@ -75,6 +75,7 @@ function DocTypeFormPage() {
   const [isExisting, setIsExisting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: "success" | "error"; message: string } | null>(null);
+  const queryClient = useQueryClient();
 
   const docTypesQuery = useQuery({
     queryKey: ["metadata", "doctypes"],
@@ -152,7 +153,7 @@ function DocTypeFormPage() {
       return;
     }
     const missing = definition.fields.find((field) => {
-      if (!field.reqd) return false;
+      if (!field.reqd || field.read_only) return false;
       const value = values[field.fieldname];
       return value === null || value === undefined || value === "" ||
         (typeof value === "string" && value.trim() === "");
@@ -162,17 +163,25 @@ function DocTypeFormPage() {
       return;
     }
 
+    const writableValues = Object.fromEntries(
+      definition.fields
+        .filter((field) => !field.read_only)
+        .map((field) => [field.fieldname, values[field.fieldname]])
+        .filter(([, value]) => value !== undefined),
+    );
+
     setBusy(true);
     setFeedback(null);
     try {
       if (isExisting) {
-        await updateDocument(activeName, documentName.trim(), values);
+        await updateDocument(activeName, documentName.trim(), writableValues);
         setFeedback({ kind: "success", message: "Document saved." });
       } else {
-        await createDocument(activeName, documentName.trim(), values);
+        await createDocument(activeName, documentName.trim(), writableValues);
         setIsExisting(true);
         setFeedback({ kind: "success", message: "Document created and saved." });
       }
+      void queryClient.invalidateQueries({ queryKey: ["documents", activeName] });
     } catch (error) {
       setFeedback({ kind: "error", message: error instanceof Error ? error.message : "Could not save document." });
     } finally {
@@ -195,13 +204,16 @@ function DocTypeFormPage() {
       if (action === "submit") {
         await submitDocument(activeName, documentName.trim());
         setDocStatus(1);
+        void queryClient.invalidateQueries({ queryKey: ["documents", activeName] });
         setFeedback({ kind: "success", message: "Document submitted." });
       } else if (action === "cancel") {
         await cancelDocument(activeName, documentName.trim());
         setDocStatus(2);
+        void queryClient.invalidateQueries({ queryKey: ["documents", activeName] });
         setFeedback({ kind: "success", message: "Document cancelled." });
       } else {
         await deleteDocument(activeName, documentName.trim());
+        void queryClient.invalidateQueries({ queryKey: ["documents", activeName] });
         startNewDocument();
         setFeedback({ kind: "success", message: "Document deleted." });
       }
