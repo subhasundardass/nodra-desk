@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from "react";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { AppFooter } from "../components/layout/app-footer";
 import {
   createRootRoute,
   HeadContent,
@@ -35,6 +37,7 @@ export const Route = createRootRoute({
 
 function RootComponent() {
   const [queryClient] = useState(() => new QueryClient());
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const currentPage = pathname === "/jobs" ? "Background jobs" : "Overview";
   const navigate = useNavigate();
@@ -51,7 +54,7 @@ function RootComponent() {
   return (
     <RootDocument>
       <QueryClientProvider client={queryClient}>
-        <div className="app-shell">
+        <div className={`app-shell${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
           <aside className="sidebar">
             <Link to="/" className="brand" aria-label="Nodra Desk home">
               <span className="brand-mark">N</span>
@@ -61,7 +64,10 @@ function RootComponent() {
               </span>
             </Link>
 
-            <div className="sidebar-tree-heading">EXPLORER</div>
+            <button type="button" className="sidebar-collapse-button" onClick={() => setSidebarCollapsed((value) => !value)} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}>
+              {sidebarCollapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
+              <span>EXPLORER</span>
+            </button>
             <TreeMenu items={navigationItems} selectedId={selectedId} defaultExpandedIds={["workspace", "operations"]} ariaLabel="Application navigation" />
 
             <div className="sidebar-bottom">
@@ -94,11 +100,7 @@ function RootComponent() {
               <Outlet />
             </main>
 
-            <footer className="app-footer" aria-label="Workspace status">
-              <span className="footer-workspace"><span className="status-dot" /> Local workspace</span>
-              <span>Development</span>
-              <span className="footer-version">Nodra Desk</span>
-            </footer>
+            <AppFooter />
           </div>
         </div>
       </QueryClientProvider>
