@@ -63,6 +63,7 @@ function JobsPage() {
     onSuccess: () => {
       setName("");
       setCreateOpen(false);
+      setView("list");
       void queryClient.invalidateQueries({ queryKey: ["jobs"] });
     },
   });
@@ -132,14 +133,13 @@ function JobsPage() {
         <DocumentFormView title="New background job" subtitle="Enter the details for this background task." status="Draft">
         <WorkspaceSection className="workspace-form-panel">
           <div className="workspace-panel-heading">
-            <div><h2>Create background job</h2><p>Add a task to the runtime queue.</p></div>
-            <Button type="button" variant="ghost" size="sm" onClick={closeForm}>Close</Button>
+            <div><h2>Job details</h2><p>Enter the task details before saving.</p></div>
           </div>
           <form className="page-form" onSubmit={submit}>
             <FormField label="Job name" htmlFor="job-name">
               <Input ref={nameInputRef} id="job-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Enter a job name" />
             </FormField>
-            <Button type="submit" disabled={!name.trim() || create.isPending}>{create.isPending ? "Saving…" : "Save job"}</Button>
+            <button type="submit" className="sr-only" tabIndex={-1}>Save job</button>
           </form>
           {create.isError && <p className="inline-error" role="alert">{create.error.message}</p>}
         </WorkspaceSection>

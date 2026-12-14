@@ -1,4 +1,4 @@
-import { FileDown, Plus, Printer, RefreshCw, Search, X, Play } from "lucide-react";
+import { Check, FileDown, Play, Plus, Printer, RefreshCw, RotateCcw, Search, X } from "lucide-react";
 import { Button } from "./button";
 import { Input } from "./input";
 import { Toolbar } from "./toolbar";
