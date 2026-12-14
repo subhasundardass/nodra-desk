@@ -432,9 +432,7 @@ html, body, #root { min-width: 960px; }
 .footer-environment { color: #666; }
 .footer-lock { min-width: 42px; justify-content: center; color: #777; font-size: 10px; }
 .footer-lock.active { color: #174f87; background: #dceafa; font-weight: 700; }
-.footer-clock { flex-direction: column; justify-content: center; gap: 0; height: 22px; line-height: 10px; color: #333; }
-.footer-clock span:first-child { font-size: 11px; }
-.footer-clock span:last-child { color: #666; font-size: 9px; }
+.footer-clock { justify-content: center; height: 18px; color: #333; font-size: 11px; font-weight: 400; letter-spacing: 0; }
 .footer-version { border-right: 0; color: #666; }
 @media (max-width: 760px) {
   .app-footer { flex-direction: row; padding: 0 6px; }

@@ -2,21 +2,27 @@ import { useEffect, useState } from "react";
 
 export function AppFooter() {
   const [now, setNow] = useState(() => new Date());
-  const [capsLock, setCapsLock] = useState<boolean | null>(null);
-  const [numLock, setNumLock] = useState<boolean | null>(null);
+  const [capsLock, setCapsLock] = useState(false);
+  const [numLock, setNumLock] = useState(false);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 1000);
     const updateLocks = (event: KeyboardEvent) => {
-      setCapsLock(event.getModifierState("CapsLock"));
-      setNumLock(event.getModifierState("NumLock"));
+      if (event.type === "keydown" && !event.repeat && event.code === "CapsLock") {
+        setCapsLock(event.getModifierState("CapsLock"));
+      } else if (event.type === "keydown" && !event.repeat && event.code === "NumLock") {
+        setNumLock(event.getModifierState("NumLock"));
+      } else {
+        setCapsLock(event.getModifierState("CapsLock"));
+        setNumLock(event.getModifierState("NumLock"));
+      }
     };
-    window.addEventListener("keydown", updateLocks);
-    window.addEventListener("keyup", updateLocks);
+    window.addEventListener("keydown", updateLocks, true);
+    window.addEventListener("keyup", updateLocks, true);
     return () => {
       window.clearInterval(timer);
-      window.removeEventListener("keydown", updateLocks);
-      window.removeEventListener("keyup", updateLocks);
+      window.removeEventListener("keydown", updateLocks, true);
+      window.removeEventListener("keyup", updateLocks, true);
     };
   }, []);
 
@@ -32,9 +38,7 @@ export function AppFooter() {
       <div className="footer-right">
         <span className={`footer-lock${numLock ? " active" : ""}`} title="Numeric keypad status">NUM</span>
         <span className={`footer-lock${capsLock ? " active" : ""}`} title="Capital letters status">CAPS</span>
-        <time className="footer-clock" dateTime={now.toISOString()}>
-          <span>{time}</span><span>{date}</span>
-        </time>
+        <time className="footer-clock" dateTime={now.toISOString()}>{date} {time}</time>
         <span className="footer-version">Nodra Desk</span>
       </div>
     </footer>
