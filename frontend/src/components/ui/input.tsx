@@ -1,10 +1,10 @@
-import type { InputHTMLAttributes } from "react";
+import type { InputHTMLAttributes, Ref } from "react";
 
 import { cn } from "../../lib/utils";
 
-export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {}
+export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {\n  ref?: Ref<HTMLInputElement>;\n}
 
-export function Input({ className, type = "text", ...props }: InputProps) {
+export function Input({ className, type = "text", ref, ...props }: InputProps) {
   return (
     <input
       type={type}
