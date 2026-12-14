@@ -49,14 +49,43 @@ func TestGenerateDocTypeCreatesValidDefinition(t *testing.T) {
 	}
 }
 
-func TestGenerateDocTypeRequiresModule(t *testing.T) {
+func TestGenerateDocTypeDefaultsModuleAndIncludesStarterField(t *testing.T) {
+	dir := t.TempDir()
+	oldDir, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(dir); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chdir(oldDir) })
+
 	cmd := NewRootCommand()
-	cmd.SetArgs([]string{"generate", "doctype", "Customer"})
+	cmd.SetArgs([]string{"generate", "doctype", "Test"})
 	cmd.SetOut(&bytes.Buffer{})
 	cmd.SetErr(&bytes.Buffer{})
+	if err := cmd.Execute(); err != nil {
+		t.Fatalf("execute generate doctype with default module: %v", err)
+	}
 
-	if err := cmd.Execute(); err == nil || !strings.Contains(err.Error(), "required flag") {
-		t.Fatalf("expected required module flag error, got %v", err)
+	path := filepath.Join(dir, "doctypes", "custom", "Test", "doctype.json")
+	body, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read generated definition: %v", err)
+	}
+	var definition metadata.Definition
+	if err := json.Unmarshal(body, &definition); err != nil {
+		t.Fatalf("decode generated definition: %v", err)
+	}
+	if definition.Module != "Custom" {
+		t.Fatalf("expected default module Custom, got %q", definition.Module)
+	}
+	if err := definition.Validate(); err != nil {
+		t.Fatalf("generated definition is invalid: %v", err)
+	}
+	if definition.TitleField != "title" || len(definition.Fields) != 1 ||
+		definition.Fields[0].Fieldname != "title" || definition.Fields[0].Fieldtype != "Data" {
+		t.Fatalf("unexpected starter fields: %+v", definition.Fields)
 	}
 }
 

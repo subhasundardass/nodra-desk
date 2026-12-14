@@ -114,12 +114,12 @@ func validPreview() MigrationPreview {
 		DesiredSchema: schema.DocTypeSchema{
 			DocType: "Customer",
 			Table: schema.TableSchema{
-				Name: "dt_customer",
+				Name: "tbl_customer",
 			},
 		},
 		Plan: schema.MigrationPlan{
 			DocType: "Customer",
-			Table:   "dt_customer",
+			Table:   "tbl_customer",
 		},
 	}
 }
@@ -243,8 +243,8 @@ func TestServicePreviewCreatesNewTable(t *testing.T) {
 	if preview.DocType != "Customer" {
 		t.Fatalf("DocType = %q, want Customer", preview.DocType)
 	}
-	if preview.Plan.Table != "dt_customer" {
-		t.Fatalf("table = %q, want dt_customer", preview.Plan.Table)
+	if preview.Plan.Table != "tbl_customer" {
+		t.Fatalf("table = %q, want tbl_customer", preview.Plan.Table)
 	}
 	if executor.called {
 		t.Fatal("Preview() must not execute the migration")
@@ -265,12 +265,45 @@ func TestServicePreviewCreatesNewTable(t *testing.T) {
 	}
 }
 
+func TestServicePreviewDoesNotPersistNoOpMigration(t *testing.T) {
+	repository := newTestRepository(t)
+	desired, err := schema.NewMapper().Map(validDefinition())
+	if err != nil {
+		t.Fatalf("map test DocType: %v", err)
+	}
+
+	service := newTestService(
+		&mockIntrospector{
+			exists: true,
+			table:  desired.Table,
+		},
+		nil,
+		repository,
+	)
+
+	preview, err := service.Preview(context.Background(), validDefinition())
+	if err != nil {
+		t.Fatalf("Preview() error = %v", err)
+	}
+	if len(preview.Plan.Operations) != 0 {
+		t.Fatalf("operations = %d, want 0", len(preview.Plan.Operations))
+	}
+
+	records, err := repository.ListByDocType(context.Background(), "Customer")
+	if err != nil {
+		t.Fatalf("ListByDocType() error = %v", err)
+	}
+	if len(records) != 0 {
+		t.Fatalf("no-op preview saved %d migration records, want 0", len(records))
+	}
+}
+
 func TestServicePreviewInspectsExistingTable(t *testing.T) {
 	repository := newTestRepository(t)
 	introspector := &mockIntrospector{
 		exists: true,
 		table: schema.TableSchema{
-			Name: "dt_customer",
+			Name: "tbl_customer",
 		},
 	}
 
@@ -287,8 +320,8 @@ func TestServicePreviewInspectsExistingTable(t *testing.T) {
 	if preview.ExistingSchema == nil {
 		t.Fatal("expected existing schema in preview")
 	}
-	if preview.ExistingSchema.Name != "dt_customer" {
-		t.Fatalf("existing table = %q, want dt_customer", preview.ExistingSchema.Name)
+	if preview.ExistingSchema.Name != "tbl_customer" {
+		t.Fatalf("existing table = %q, want tbl_customer", preview.ExistingSchema.Name)
 	}
 }
 
@@ -467,7 +500,7 @@ func TestServiceExecuteRejectsModifiedPreview(t *testing.T) {
 	preview := validPreview()
 	savePreview(t, repository, preview)
 
-	preview.Plan.Table = "dt_supplier"
+	preview.Plan.Table = "tbl_supplier"
 
 	service := newTestService(nil, executor, repository)
 

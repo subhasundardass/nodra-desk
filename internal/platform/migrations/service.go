@@ -50,7 +50,8 @@ func NewService(
 }
 
 // Preview maps a DocType definition, inspects the current database schema,
-// generates a migration plan and saves the preview without changing the database.
+// and saves a pending migration only when schema changes are required. It never
+// changes the physical database.
 func (s *Service) Preview(
 	ctx context.Context,
 	definition metadata.Definition,
@@ -127,8 +128,10 @@ func (s *Service) Preview(
 		CreatedAt: time.Now(),
 	}
 
-	if err := s.repository.Save(ctx, record); err != nil {
-		return MigrationPreview{}, fmt.Errorf("save migration preview: %w", err)
+	if len(plan.Operations) > 0 {
+		if err := s.repository.Save(ctx, record); err != nil {
+			return MigrationPreview{}, fmt.Errorf("save migration preview: %w", err)
+		}
 	}
 
 	return preview, nil

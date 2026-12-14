@@ -6,11 +6,18 @@ import (
 )
 
 // Service handles document operations.
-type Service struct {
-	repo *Repository
+type Store interface {
+	Create(context.Context, Document) error
+	Get(context.Context, string, string) (Document, error)
+	Update(context.Context, Document) error
+	Delete(context.Context, string, string) error
 }
 
-func NewService(repo *Repository) *Service {
+type Service struct {
+	repo Store
+}
+
+func NewService(repo Store) *Service {
 	return &Service{
 		repo: repo,
 	}

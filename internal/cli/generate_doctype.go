@@ -30,9 +30,15 @@ func newGenerateDocTypeCommand() *cobra.Command {
 				Name:         args[0],
 				Module:       module,
 				Description:  description,
-				TitleField:   "name",
-				SearchFields: []string{"name"},
-				Fields:       []metadata.Field{},
+				TitleField:   "title",
+				SearchFields: []string{"title"},
+				Fields: []metadata.Field{{
+					Fieldname:  "title",
+					Label:      "Title",
+					Fieldtype:  "Data",
+					Required:   true,
+					InListView: true,
+				}},
 			}
 			definition = metadata.Normalize(definition)
 			if err := definition.Validate(); err != nil {
@@ -76,10 +82,9 @@ func newGenerateDocTypeCommand() *cobra.Command {
 		},
 	}
 
-	cmd.Flags().StringVarP(&module, "module", "m", "", "Module that owns this DocType")
+	cmd.Flags().StringVarP(&module, "module", "m", "Custom", "Module that owns this DocType (default: Custom)")
 	cmd.Flags().StringVarP(&description, "description", "d", "", "Description of this DocType")
 	cmd.Flags().StringVarP(&output, "output", "o", "", "Output file path (default: doctypes/<module>/<Name>/doctype.json)")
-	_ = cmd.MarkFlagRequired("module")
 
 	return cmd
 }

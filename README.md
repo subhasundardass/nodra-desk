@@ -5,11 +5,14 @@ Nodra Desk is a Go application framework for building metadata-driven desktop an
 It uses:
 
 - **Go** for application and platform services.
-- **Wails v3** with React and TypeScript for the desktop application.
+- **TanStack Start, React, and TypeScript** for the frontend.
+- **Wails v3** to package the frontend as a native desktop application.
 - **HTTP** for browser and server-based clients.
 - **Ent ORM** for type-safe database access.
 - **SQLite** for standalone installations.
 - **PostgreSQL** for shared deployments.
+
+The frontend uses TanStack Start in SPA mode. It is built as static assets, so the Wails desktop application does not need a separate Node.js SSR process. The frontend communicates with the Go application through Wails bindings on desktop and the Go HTTP API in browser deployments.
 
 Desktop and HTTP transports use the same application runtime. Business operations, resource registration, method dispatch, and permission validation are handled by the platform rather than duplicated across transports.
 
@@ -17,7 +20,7 @@ Desktop and HTTP transports use the same application runtime. Business operation
 
 ```mermaid
 flowchart TD
-    React[React + TypeScript]
+    React[TanStack Start + React]
 
     React --> Desktop[Wails Desktop Transport]
     React --> HTTP[HTTP Transport]
@@ -53,7 +56,7 @@ flowchart TD
 │   └── schema/              # Ent database schemas
 │
 ├── frontend/
-│   ├── src/                 # React application
+│   ├── src/                 # TanStack Start routes and React components
 │   └── bindings/             # Generated Wails bindings
 │
 ├── internal/

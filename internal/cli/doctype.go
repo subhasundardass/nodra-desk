@@ -7,6 +7,8 @@ import (
 	"os"
 
 	"github.com/incurl/nodra-desk/internal/platform/metadata"
+	"github.com/incurl/nodra-desk/internal/config"
+	"github.com/incurl/nodra-desk/internal/infrastructure/database"
 	"github.com/spf13/cobra"
 )
 
@@ -18,7 +20,11 @@ func newDocTypeCommand() *cobra.Command {
 		Long:  "Inspect and validate Nodra DocType metadata definitions.",
 	}
 
-	cmd.AddCommand(newDocTypeValidateCommand())
+	cmd.AddCommand(
+		newDocTypeListCommand(),
+		newDocTypeValidateCommand(),
+		newDocTypePublishCommand(),
+	)
 	return cmd
 }
 
@@ -61,4 +67,67 @@ func newDocTypeValidateCommand() *cobra.Command {
 			return nil
 		},
 	}
+}
+
+
+// newDocTypePublishCommand validates and publishes a DocType definition file.
+func newDocTypePublishCommand() *cobra.Command {
+	var configPath string
+	cmd := &cobra.Command{
+		Use:   "publish <path>",
+		Short: "Publish a DocType definition",
+		Long:  "Publish a DocType definition by validating a doctype.json file and saving a new immutable metadata revision. Run 'nodra db migrate' afterward to synchronize its physical table.",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			file, err := os.Open(args[0])
+			if err != nil {
+				return fmt.Errorf("open DocType definition %q: %w", args[0], err)
+			}
+			defer file.Close()
+
+			decoder := json.NewDecoder(file)
+			decoder.DisallowUnknownFields()
+			var definition metadata.Definition
+			if err := decoder.Decode(&definition); err != nil {
+				return fmt.Errorf("decode DocType definition %q: %w", args[0], err)
+			}
+			var trailing any
+			if err := decoder.Decode(&trailing); err != io.EOF {
+				if err == nil {
+					return fmt.Errorf("decode DocType definition %q: contains multiple JSON values", args[0])
+				}
+				return fmt.Errorf("decode DocType definition %q: %w", args[0], err)
+			}
+			definition = metadata.Normalize(definition)
+			if err := definition.Validate(); err != nil {
+				return fmt.Errorf("validate DocType definition %q: %w", args[0], err)
+			}
+
+			cfg, err := config.Load(configPath)
+			if err != nil {
+				return fmt.Errorf("load application configuration: %w", err)
+			}
+			cfg.Database.AutoMigrate = false
+			db, err := database.Open(cmd.Context(), cfg)
+			if err != nil {
+				return fmt.Errorf("open application database: %w", err)
+			}
+			defer db.Close()
+
+			// Ensure the framework metadata tables exist before publishing.
+			if err := db.Client().Schema.Create(cmd.Context()); err != nil {
+				return fmt.Errorf("synchronize framework database schema: %w", err)
+			}
+
+			published, err := metadata.NewRepository(db.Client()).Publish(cmd.Context(), definition)
+			if err != nil {
+				return fmt.Errorf("publish DocType %q: %w", definition.Name, err)
+			}
+			cmd.Printf("Published DocType %s (version %d, module %s)\n", definition.Name, published.Version, definition.Module)
+			cmd.Printf("Next: run 'nodra db migrate' to create or update its database table.\n")
+			return nil
+		},
+	}
+	cmd.Flags().StringVar(&configPath, "config", os.Getenv("NODRA_DESK_CONFIG"), "Application configuration file")
+	return cmd
 }

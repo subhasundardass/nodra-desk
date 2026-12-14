@@ -206,8 +206,9 @@ func (i *SQLIntrospector) inspectSQLiteTable(
 			return TableSchema{}, fmt.Errorf("scan SQLite index: %w", err)
 		}
 
-		// Partial indexes are not represented by IndexSchema.
-		if partial != 0 {
+		// Only standalone indexes are managed by DocType metadata.
+		// Constraint-backed indexes are owned by primary/unique constraints.
+		if partial != 0 || origin != "c" {
 			continue
 		}
 
@@ -405,6 +406,11 @@ func (i *SQLIntrospector) inspectPostgresTable(
 		  AND t.relname = $1
 		  AND ix.indpred IS NULL
 		  AND ix.indexprs IS NULL
+		  AND NOT EXISTS (
+			SELECT 1
+			FROM pg_constraint con
+			WHERE con.conindid = ix.indexrelid
+		  )
 		ORDER BY i.relname, k.ord`,
 		tableName,
 	)

@@ -21,6 +21,7 @@ var (
 type Definition struct {
 	Name          string       `json:"name"`
 	Module        string       `json:"module"`
+	Extended      bool         `json:"extended,omitempty"`
 	Description   string       `json:"description,omitempty"`
 	NamingRule    string       `json:"naming_rule,omitempty"`
 	NamingSeries  string       `json:"naming_series,omitempty"`
@@ -199,6 +200,10 @@ func (d Definition) Validate() error {
 		add("module", "is required")
 	}
 
+	if d.Extended && len(d.Fields) == 0 {
+		add("fields", "an extended DocType must add at least one field")
+	}
+
 	if d.IsChild && d.IsSingle {
 		add("is_single", "a child DocType cannot be single")
 	}
@@ -221,17 +226,12 @@ func (d Definition) Validate() error {
 	fieldIDs := make(map[string]bool)
 	fieldTypes := make(map[string]string)
 
-	allowed := map[string]bool{
-		"Data": true, "SmallText": true, "Text": true,
-		"Link": true, "Date": true, "Select": true,
-		"Table": true, "Int": true, "Float": true,
-		"Currency": true, "Check": true, "Datetime": true,
-		"JSON": true,
-	}
+
 
 	reserved := map[string]bool{
 		"id": true, "owner": true, "created_at": true,
 		"updated_at": true, "revision": true, "docstatus": true,
+		"parent_id": true, "parent_doctype": true, "parent_field": true, "idx": true,
 	}
 
 	for i, field := range d.Fields {
@@ -263,7 +263,7 @@ func (d Definition) Validate() error {
 			add(path+".label", "is required")
 		}
 
-		if !allowed[field.Fieldtype] {
+		if !IsSupportedFieldType(field.Fieldtype) {
 			add(path+".fieldtype", "is not supported in phase 1")
 		}
 
@@ -274,6 +274,12 @@ func (d Definition) Validate() error {
 			option, ok := field.Options.(string)
 			if !ok || !namePattern.MatchString(option) {
 				add(path+".options", "must name a valid target DocType")
+			}
+
+		case "DynamicLink":
+			controller, ok := field.Options.(string)
+			if !ok || !fieldNamePattern.MatchString(controller) {
+				add(path+".options", "must name the field that selects the linked DocType")
 			}
 
 		case "Select":
@@ -289,6 +295,37 @@ func (d Definition) Validate() error {
 			(field.Fieldtype != "Float" && field.Fieldtype != "Currency" ||
 				*field.Precision < 0 || *field.Precision > 12) {
 			add(path+".precision", "is supported only for Float or Currency and must be between 0 and 12")
+		}
+	}
+
+	// A DynamicLink stores a document name whose target DocType is
+	// selected by another field. The controller must itself be a Link to DocType.
+	for i, field := range d.Fields {
+		if field.Fieldtype != "DynamicLink" {
+			continue
+		}
+
+		controllerName, ok := field.Options.(string)
+		if !ok || !fieldNamePattern.MatchString(controllerName) {
+			continue
+		}
+
+		controllerType, exists := fieldTypes[controllerName]
+		if !exists {
+			add(fmt.Sprintf("fields[%d].options", i), "must refer to a declared Link field targeting DocType")
+			continue
+		}
+
+		var controllerOptions any
+		for _, candidate := range d.Fields {
+			if candidate.Fieldname == controllerName {
+				controllerOptions = candidate.Options
+				break
+			}
+		}
+
+		if controllerType != "Link" || controllerOptions != "DocType" {
+			add(fmt.Sprintf("fields[%d].options", i), "controller field must be a Link field with options DocType")
 		}
 	}
 
