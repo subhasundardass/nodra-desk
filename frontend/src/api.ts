@@ -16,6 +16,7 @@ export type DocTypeFieldDefinition = {
   read_only?: boolean;
   precision?: number | null;
   default?: unknown;
+  in_list_view?: boolean;
 };
 
 export type DocTypeDefinition = {
