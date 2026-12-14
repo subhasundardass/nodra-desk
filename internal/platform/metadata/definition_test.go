@@ -189,6 +189,15 @@ func TestServicePlansAgainstPublishedRevision(t *testing.T) {
 
 	repo := NewRepository(client)
 
+	// NewService only loads published metadata; publish the fixture explicitly.
+	example, err := loadExampleDefinition()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.EnsurePublished(ctx, example); err != nil {
+		t.Fatal(err)
+	}
+
 	service, err := NewService(ctx, repo)
 	if err != nil {
 		t.Fatal(err)
