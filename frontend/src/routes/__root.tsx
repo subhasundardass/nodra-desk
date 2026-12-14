@@ -5,6 +5,7 @@ import {
   Link,
   Outlet,
   Scripts,
+  useRouterState,
 } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
@@ -30,6 +31,8 @@ export const Route = createRootRoute({
 
 function RootComponent() {
   const [queryClient] = useState(() => new QueryClient());
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const currentPage = pathname === "/jobs" ? "Background jobs" : "Overview";
 
   return (
     <RootDocument>
@@ -56,6 +59,12 @@ function RootComponent() {
                   <span className="nav-symbol" aria-hidden="true">⌂</span>
                   <span>Overview</span>
                 </Link>
+              </nav>
+            </div>
+
+            <div className="sidebar-section">
+              <p className="sidebar-label">OPERATIONS</p>
+              <nav className="primary-nav" aria-label="Operations navigation">
                 <Link
                   to="/jobs"
                   activeProps={{ className: "nav-link active" }}
@@ -83,9 +92,9 @@ function RootComponent() {
           <div className="app-main">
             <header className="topbar">
               <div className="topbar-context">
-                <span className="topbar-product">Workspace</span>
+                <span className="topbar-product">Nodra Desk</span>
                 <span className="topbar-divider">/</span>
-                <span className="topbar-current">Nodra Desk</span>
+                <span className="topbar-current">{currentPage}</span>
               </div>
               <div className="topbar-status">
                 <span className="status-dot" />
@@ -97,9 +106,10 @@ function RootComponent() {
               <Outlet />
             </main>
 
-            <footer className="app-footer">
-              <span>Nodra Desk</span>
-              <span>Metadata-driven business applications</span>
+            <footer className="app-footer" aria-label="Workspace status">
+              <span className="footer-workspace"><span className="status-dot" /> Local workspace</span>
+              <span>Development</span>
+              <span className="footer-version">Nodra Desk</span>
             </footer>
           </div>
         </div>
