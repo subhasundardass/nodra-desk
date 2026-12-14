@@ -23,7 +23,7 @@ export function TreeMenu({ items, selectedId, defaultExpandedIds = [], ariaLabel
                 {expanded ? <ChevronDown /> : <ChevronRight />}
               </button>
             ) : <span className="tree-menu-toggle-placeholder" aria-hidden="true" />}
-            <button type="button" className={`tree-menu-item${selected ? " selected" : ""}`} role="treeitem" aria-selected={selected} disabled={item.disabled || hasChildren} onClick={item.onSelect}>
+            <button type="button" className={`tree-menu-item${selected ? " selected" : ""}`} title={item.label} role="treeitem" aria-selected={selected} disabled={item.disabled || hasChildren} onClick={item.onSelect}>
               {Icon ? <Icon className="tree-menu-icon" aria-hidden="true" /> : null}
               <span className="tree-menu-label">{item.label}</span>
             </button>
