@@ -24,7 +24,9 @@ function toDocField(field: DocTypeFieldDefinition): DocField {
     ? field.options.filter((item): item is string => typeof item === "string")
     : typeof field.options === "string" && field.fieldtype === "Select"
       ? field.options.split(/\r?\n/).map((item) => item.trim()).filter(Boolean)
-      : undefined;
+      : typeof field.options === "string" && (field.fieldtype === "Link" || field.fieldtype === "Table")
+        ? field.options
+        : undefined;
 
   return {
     fieldname: field.fieldname,
