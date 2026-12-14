@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import {
   createRootRoute,
   HeadContent,
+  Link,
   Outlet,
   Scripts,
 } from "@tanstack/react-router";
@@ -18,6 +19,10 @@ export const Route = createRootRoute({
         content: "width=device-width, initial-scale=1",
       },
       { title: "Nodra Desk" },
+      {
+        name: "description",
+        content: "A workspace for metadata-driven business applications.",
+      },
     ],
   }),
   component: RootComponent,
@@ -29,7 +34,75 @@ function RootComponent() {
   return (
     <RootDocument>
       <QueryClientProvider client={queryClient}>
-        <Outlet />
+        <div className="app-shell">
+          <aside className="sidebar">
+            <Link to="/" className="brand" aria-label="Nodra Desk home">
+              <span className="brand-mark">N</span>
+              <span className="brand-copy">
+                <strong>Nodra Desk</strong>
+                <small>Business workspace</small>
+              </span>
+            </Link>
+
+            <div className="sidebar-section">
+              <p className="sidebar-label">WORKSPACE</p>
+              <nav className="primary-nav" aria-label="Main navigation">
+                <Link
+                  to="/"
+                  activeOptions={{ exact: true }}
+                  activeProps={{ className: "nav-link active" }}
+                  inactiveProps={{ className: "nav-link" }}
+                >
+                  <span className="nav-symbol" aria-hidden="true">⌂</span>
+                  <span>Overview</span>
+                </Link>
+                <Link
+                  to="/jobs"
+                  activeProps={{ className: "nav-link active" }}
+                  inactiveProps={{ className: "nav-link" }}
+                >
+                  <span className="nav-symbol" aria-hidden="true">▤</span>
+                  <span>Background jobs</span>
+                </Link>
+              </nav>
+            </div>
+
+            <div className="sidebar-bottom">
+              <div className="workspace-card">
+                <span className="workspace-avatar">ND</span>
+                <span className="workspace-copy">
+                  <strong>Local workspace</strong>
+                  <small>Personal environment</small>
+                </span>
+                <span className="workspace-state" aria-label="Local" />
+              </div>
+              <p className="sidebar-version">NODRA DESK · DEVELOPMENT</p>
+            </div>
+          </aside>
+
+          <div className="app-main">
+            <header className="topbar">
+              <div className="topbar-context">
+                <span className="topbar-product">Workspace</span>
+                <span className="topbar-divider">/</span>
+                <span className="topbar-current">Nodra Desk</span>
+              </div>
+              <div className="topbar-status">
+                <span className="status-dot" />
+                Local environment
+              </div>
+            </header>
+
+            <main className="page-content">
+              <Outlet />
+            </main>
+
+            <footer className="app-footer">
+              <span>Nodra Desk</span>
+              <span>Metadata-driven business applications</span>
+            </footer>
+          </div>
+        </div>
       </QueryClientProvider>
     </RootDocument>
   );
