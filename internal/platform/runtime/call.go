@@ -8,7 +8,8 @@ import (
 	"github.com/incurl/nodra-desk/internal/platform/methods"
 )
 
-// Call executes a registered method.
+// Call executes a registered method. Method names are always resolved using
+// the canonical <Resource>.<operation> registry key.
 func (r *Runtime) Call(
 	ctx context.Context,
 	request Request,
@@ -21,7 +22,13 @@ func (r *Runtime) Call(
 		return nil, errors.New("runtime method registry is required")
 	}
 
-	method, ok := r.methods.Get(strings.TrimSpace(request.Method))
+	request.Resource = strings.TrimSpace(request.Resource)
+	request.Method = strings.TrimSpace(request.Method)
+	if request.Method != "" && !strings.Contains(request.Method, ".") {
+		request.Method = QualifiedMethod(request.Resource, request.Method)
+	}
+
+	method, ok := r.methods.Get(request.Method)
 	if !ok {
 		return nil, ErrMethodNotRegistered
 	}
