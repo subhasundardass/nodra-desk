@@ -75,7 +75,7 @@ export function LinkField({
         position: "fixed",
         left: Math.max(8, Math.min(rect.left, window.innerWidth - rect.width - 8)),
         width: rect.width,
-        ...(placeAbove ? { bottom: window.innerHeight - rect.top + 3, maxHeight: Math.max(120, above - 12) } : { top: rect.bottom + 3, maxHeight: Math.max(120, below - 12) }),
+        ...(placeAbove ? { bottom: window.innerHeight - rect.top + 3, maxHeight: Math.min(320, Math.max(120, above - 12)) } : { top: rect.bottom + 3, maxHeight: Math.min(320, Math.max(120, below - 12)) }),
         zIndex: 2000,
       });
     };

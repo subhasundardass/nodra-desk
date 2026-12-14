@@ -789,3 +789,16 @@ html, body, #root { min-width: 960px; }
 .erp-link-dialog-footer { display: flex; min-height: 38px; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 10px; border-top: 1px solid #dedede; background: #f6f6f6; color: #777; font-size: 10px; }
 .erp-link-dialog-cancel { min-height: 24px; padding: 0 10px; border: 1px solid #b8b8b8; background: #fff; color: #333; font-size: 11px; cursor: pointer; }
 .erp-link-dialog-cancel:hover { background: #eee; }
+
+
+/* Consistent semibold typography across ERP form controls and LinkField results. */
+:root { --erp-control-font-weight: 600; }
+.erp-native-control,
+.erp-textarea { font-weight: 600; }
+.erp-link-dropdown { max-height: 320px; }
+.erp-link-option-label { font-weight: 600; }
+.erp-link-option-description { font-weight: 500; }
+.erp-link-option-value { font-weight: 600; }
+.erp-link-dropdown-head,
+.erp-link-dropdown-foot,
+.erp-link-empty { font-weight: 500; }
