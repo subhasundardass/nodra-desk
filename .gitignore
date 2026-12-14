@@ -1,8 +1,10 @@
 /data/
 /build/
+/desktop
 /frontend/node_modules/
 /frontend/dist/
 /frontend/bindings/
+/frontend/tsconfig.tsbuildinfo
+/config.yaml
 *.db
 .env
-go.sum

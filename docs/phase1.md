@@ -2,7 +2,7 @@
 
 Base URL in local development: `http://127.0.0.1:8080`.
 
-Phase 1 publishes the bundled `SalesInvoice` definition as the initial catalog entry. It provides read, validation, and migration-preview endpoints. It does **not** create runtime DocTypes, publish edits, execute DDL, or create/read business documents; those arrive in later phases.
+The platform starts with an empty DocType catalog. It provides read, validation, and migration-preview endpoints for definitions published through the metadata repository. It does **not** create runtime DocTypes from application files, publish edits, execute DDL, or create/read business documents; those arrive in later phases.
 
 All endpoints use the server's existing authentication behavior. If `NODRA_DESK_HTTP_TOKEN` is set, send `Authorization: Bearer <token>`. `/healthz` remains public. Requests and responses use JSON. DocType request bodies are limited to 1 MiB.
 
@@ -32,7 +32,7 @@ Response `200 OK`:
 ]
 ```
 
-The abbreviated `fields` above represents the full published definition. Version numbers start at 1. The checksum is SHA-256 of the normalized definition, including stable field IDs.
+The abbreviated `fields` above represents a published definition. A fresh installation returns an empty list until an application or developer publishes its first DocType. Version numbers start at 1. The checksum is SHA-256 of the normalized definition, including stable field IDs.
 
 ### `GET /api/v1/meta/doctypes/{name}`
 
@@ -121,4 +121,4 @@ DocType properties: `name`, `module`, `description`, `naming_rule`, `naming_seri
 
 Field types: `Data`, `SmallText`, `Text`, `Link`, `Date`, `Select`, `Table`, `Int`, `Float`, `Currency`, `Check`, `Datetime`, and `JSON`. Fields support `field_id`, `fieldname`, `label`, `options`, `reqd`, `read_only`, `in_list_view`, `in_standard_filter`, `precision`, and `default`.
 
-The supplied SalesInvoice example also demonstrates series naming, Link and Table references, calculated/read-only fields, a select workflow with transitions, and role permissions. Phase 1 stores these as metadata; it does not yet execute invoice workflows, enforce document permissions, or render forms.
+The optional `internal/platform/metadata/examples/SalesInvoice.json` fixture demonstrates series naming, Link and Table references, calculated/read-only fields, a select workflow with transitions, and role permissions. It is an example only and is not loaded or published automatically. Phase 1 stores metadata; it does not yet execute invoice workflows, enforce document permissions, or render forms.

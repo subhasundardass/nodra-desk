@@ -20,6 +20,7 @@ import (
 type Database struct {
 	client *ent.Client
 	sqlDB  *sql.DB
+	driver string
 }
 
 func Open(ctx context.Context, cfg config.Config) (*Database, error) {
@@ -53,14 +54,25 @@ func Open(ctx context.Context, cfg config.Config) (*Database, error) {
 			return nil, fmt.Errorf("apply development schema: %w", err)
 		}
 	}
-	return &Database{client: client, sqlDB: db}, nil
+	return &Database{client: client, sqlDB: db, driver: cfg.Database.Driver}, nil
 }
 
 func (d *Database) Client() *ent.Client { return d.client }
+
+// SQLDB returns the underlying database/sql connection pool.
+func (d *Database) SQLDB() *sql.DB {
+	if d == nil { return nil }
+	return d.sqlDB
+}
+
+// Driver returns the configured SQL dialect name ("sqlite" or "postgres").
+func (d *Database) Driver() string {
+	if d == nil { return "" }
+	return d.driver
+}
+
 func (d *Database) Close() error {
-	if d == nil || d.client == nil {
-		return nil
-	}
+	if d == nil || d.client == nil { return nil }
 	return d.client.Close()
 }
 
@@ -70,23 +82,17 @@ func sqliteDSN(name string) string {
 	}
 	if !strings.HasPrefix(name, "file:") {
 		abs, err := filepath.Abs(name)
-		if err == nil {
-			name = abs
-		}
+		if err == nil { name = abs }
 		name = url.PathEscape(name)
 		name = strings.ReplaceAll(name, "%2F", "/")
 		return "file:" + name + "?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)"
 	}
-	if strings.Contains(name, "?") {
-		return name + "&_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)"
-	}
+	if strings.Contains(name, "?") { return name + "&_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)" }
 	return name + "?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)"
 }
 
 func EnsureSQLiteDirectory(path string) error {
-	if path == ":memory:" {
-		return nil
-	}
+	if path == ":memory:" { return nil }
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return fmt.Errorf("create sqlite directory: %w", err)
 	}
