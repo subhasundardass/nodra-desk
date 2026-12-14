@@ -262,3 +262,15 @@ input:disabled, select:disabled, textarea:disabled { cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* Reusable ERP page toolbar */
+.erp-toolbar {
+  display: flex; min-height: 34px; align-items: center; justify-content: space-between;
+  gap: 8px; padding: 2px 5px; border: 1px solid #d6d6d6; border-radius: 2px;
+  background: #f7f7f7;
+}
+.erp-toolbar-actions { display: flex; min-width: 0; align-items: center; gap: 2px; }
+.erp-toolbar-action-group { display: inline-flex; align-items: center; gap: 3px; }
+.erp-toolbar-button { height: 26px !important; gap: 5px; padding: 0 7px; font-size: 12px; font-weight: 500; }
+.erp-toolbar-separator { width: 1px; height: 19px; margin: 0 4px; background: #d0d0d0; }
+.erp-toolbar-trailing { padding: 0 5px; }

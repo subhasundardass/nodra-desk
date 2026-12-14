@@ -1,7 +1,8 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { createColumnHelper } from "@tanstack/react-table";
+import { Plus, RefreshCw } from "lucide-react";
 
 import { createJob, listJobs, type Job } from "../api";
 import { Badge } from "../components/ui/badge";
@@ -9,6 +10,7 @@ import { Button } from "../components/ui/button";
 import { DataTable } from "../components/ui/data-table";
 import { FormField } from "../components/ui/form-field";
 import { Input } from "../components/ui/input";
+import { Toolbar } from "../components/ui/toolbar";
 
 export const Route = createFileRoute("/jobs")({
   component: JobsPage,
@@ -35,6 +37,7 @@ function statusVariant(status: string) {
 
 function JobsPage() {
   const [name, setName] = useState("");
+  const nameInputRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
 
   const jobs = useQuery({ queryKey: ["jobs"], queryFn: listJobs });
@@ -90,6 +93,27 @@ function JobsPage() {
         </div>
       </section>
 
+      <Toolbar
+        ariaLabel="Background jobs actions"
+        actions={[
+          {
+            id: "new-job",
+            label: "New job",
+            icon: Plus,
+            onClick: () => nameInputRef.current?.focus(),
+          },
+          {
+            id: "refresh-jobs",
+            label: "Refresh",
+            icon: RefreshCw,
+            onClick: () => void jobs.refetch(),
+            disabled: jobs.isFetching,
+            separatorBefore: true,
+          },
+        ]}
+        trailing={<span className="count-label">{jobs.data?.length ?? "—"} jobs</span>}
+      />
+
       <section className="content-panel">
         <div className="panel-heading">
           <div>
@@ -101,6 +125,7 @@ function JobsPage() {
         <form className="page-form" onSubmit={submit}>
           <FormField label="Job name" htmlFor="job-name">
             <Input
+              ref={nameInputRef}
               id="job-name"
               value={name}
               onChange={(event) => setName(event.target.value)}
@@ -122,7 +147,6 @@ function JobsPage() {
             <h2>Recent jobs</h2>
             <p>Background jobs submitted to this workspace.</p>
           </div>
-          <span className="count-label">{jobs.data?.length ?? "—"} jobs</span>
         </div>
 
         {jobs.isLoading ? (
