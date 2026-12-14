@@ -13,16 +13,19 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as FormComponentsRouteImport } from './routes/form-components'
 import { Route as FormRouteImport } from './routes/form'
 import { Route as JobsRouteImport } from './routes/jobs'
+import { Route as DocTypeFormRouteImport } from './routes/doctype-form'
 
 const IndexRoute = IndexRouteImport.update({ id: '/', path: '/', getParentRoute: () => rootRouteImport } as any)
 const FormComponentsRoute = FormComponentsRouteImport.update({ id: '/form-components', path: '/form-components', getParentRoute: () => rootRouteImport } as any)
 const FormRoute = FormRouteImport.update({ id: '/form', path: '/form', getParentRoute: () => rootRouteImport } as any)
 const JobsRoute = JobsRouteImport.update({ id: '/jobs', path: '/jobs', getParentRoute: () => rootRouteImport } as any)
+const DocTypeFormRoute = DocTypeFormRouteImport.update({ id: '/doctype-form', path: '/doctype-form', getParentRoute: () => rootRouteImport } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/form-components': typeof FormComponentsRoute
   '/form': typeof FormRoute
+  '/doctype-form': typeof DocTypeFormRoute
   '/jobs': typeof JobsRoute
 }
 export interface FileRoutesByTo {
@@ -42,9 +45,9 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/form-components' | '/form' | '/jobs'
+  fullPaths: '/' | '/form-components' | '/form' | '/doctype-form' | '/jobs'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/form-components' | '/form' | '/jobs'
+  to: '/' | '/form-components' | '/form' | '/doctype-form' | '/jobs'
   id: '__root__' | '/' | '/form-components' | '/form' | '/jobs'
   fileRoutesById: FileRoutesById
 }
@@ -53,6 +56,7 @@ export interface RootRouteChildren {
   FormComponentsRoute: typeof FormComponentsRoute
   FormRoute: typeof FormRoute
   JobsRoute: typeof JobsRoute
+  DocTypeFormRoute: typeof DocTypeFormRoute
 }
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
@@ -60,6 +64,7 @@ declare module '@tanstack/react-router' {
     '/form-components': { id: '/form-components'; path: '/form-components'; fullPath: '/form-components'; preLoaderRoute: typeof FormComponentsRouteImport; parentRoute: typeof rootRouteImport }
     '/form': { id: '/form'; path: '/form'; fullPath: '/form'; preLoaderRoute: typeof FormRouteImport; parentRoute: typeof rootRouteImport }
     '/jobs': { id: '/jobs'; path: '/jobs'; fullPath: '/jobs'; preLoaderRoute: typeof JobsRouteImport; parentRoute: typeof rootRouteImport }
+    '/doctype-form': { id: '/doctype-form'; path: '/doctype-form'; fullPath: '/doctype-form'; preLoaderRoute: typeof DocTypeFormRouteImport; parentRoute: typeof rootRouteImport }
   }
 }
 const rootRouteChildren: RootRouteChildren = {
@@ -67,5 +72,6 @@ const rootRouteChildren: RootRouteChildren = {
   FormComponentsRoute,
   FormRoute,
   JobsRoute,
+  DocTypeFormRoute,
 }
 export const routeTree = rootRouteImport._addFileChildren(rootRouteChildren)._addFileTypes<FileRouteTypes>()
