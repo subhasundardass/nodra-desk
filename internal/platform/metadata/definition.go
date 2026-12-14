@@ -21,6 +21,7 @@ var (
 type Definition struct {
 	Name          string       `json:"name"`
 	Module        string       `json:"module"`
+	Extended      bool         `json:"extended,omitempty"`
 	Description   string       `json:"description,omitempty"`
 	NamingRule    string       `json:"naming_rule,omitempty"`
 	NamingSeries  string       `json:"naming_series,omitempty"`
@@ -197,6 +198,10 @@ func (d Definition) Validate() error {
 
 	if strings.TrimSpace(d.Module) == "" {
 		add("module", "is required")
+	}
+
+	if d.Extended && len(d.Fields) == 0 {
+		add("fields", "an extended DocType must add at least one field")
 	}
 
 	if d.IsChild && d.IsSingle {

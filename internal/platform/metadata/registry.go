@@ -12,7 +12,7 @@ type Snapshot struct {
 }
 
 func NewSnapshot(definitions []VersionedDefinition) (*Snapshot, error) {
-	items := make(map[string]VersionedDefinition, len(definitions))
+	grouped := make(map[string][]VersionedDefinition, len(definitions))
 	for _, item := range definitions {
 		item.Definition = Normalize(item.Definition)
 		if err := item.Definition.Validate(); err != nil {
@@ -28,10 +28,43 @@ func NewSnapshot(definitions []VersionedDefinition) (*Snapshot, error) {
 		if item.Checksum != checksum {
 			return nil, fmt.Errorf("published DocType %q checksum mismatch", item.Definition.Name)
 		}
-		if _, exists := items[item.Definition.Name]; exists {
-			return nil, fmt.Errorf("duplicate published DocType %q", item.Definition.Name)
+		grouped[item.Definition.Name] = append(grouped[item.Definition.Name], item)
+	}
+
+	items := make(map[string]VersionedDefinition, len(grouped))
+	for name, group := range grouped {
+		var base *VersionedDefinition
+		extensions := make([]VersionedDefinition, 0, len(group)-1)
+		for i := range group {
+			item := group[i]
+			if item.Definition.Extended {
+				extensions = append(extensions, item)
+				continue
+			}
+			if base != nil {
+				return nil, fmt.Errorf("duplicate base DocType %q", name)
+			}
+			copy := item
+			base = &copy
 		}
-		items[item.Definition.Name] = item
+		if base == nil {
+			return nil, fmt.Errorf("extended DocType %q has no base definition", name)
+		}
+		merged := base.Definition
+		for _, extension := range extensions {
+			var err error
+			merged, err = MergeDefinitions(merged, extension.Definition)
+			if err != nil {
+				return nil, err
+			}
+		}
+		checksum, err := Checksum(merged)
+		if err != nil {
+			return nil, fmt.Errorf("checksum merged DocType %q: %w", name, err)
+		}
+		base.Definition = merged
+		base.Checksum = checksum
+		items[name] = *base
 	}
 	return &Snapshot{definitions: items}, nil
 }
