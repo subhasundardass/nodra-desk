@@ -24,11 +24,11 @@ export function WorkspaceHeader({
   return (
     <section className="workspace-header">
       <div className="workspace-heading-copy">
-        <p className="eyebrow">{eyebrow}</p>
+        {/* <p className="eyebrow">{eyebrow}</p> */}
         <h1>{title}</h1>
         {description && <p className="page-description">{description}</p>}
       </div>
-      {actions && <div className="workspace-header-actions">{actions}</div>}
+      {actions && <div className="workspace-header-actions">{actions} </div>}
     </section>
   );
 }
@@ -43,7 +43,11 @@ export function WorkspaceViewSwitcher({
   onChange: (view: WorkspaceView) => void;
 }) {
   return (
-    <div className="workspace-view-switcher" role="tablist" aria-label="Workspace views">
+    <div
+      className="workspace-view-switcher"
+      role="tablist"
+      aria-label="Workspace views"
+    >
       {options.map((option) => {
         const Icon = option.icon;
         const selected = value === option.id;
@@ -54,7 +58,9 @@ export function WorkspaceViewSwitcher({
             role="tab"
             aria-selected={selected}
             variant={selected ? "secondary" : "ghost"}
-            className={selected ? "workspace-view-tab active" : "workspace-view-tab"}
+            className={
+              selected ? "workspace-view-tab active" : "workspace-view-tab"
+            }
             onClick={() => onChange(option.id)}
           >
             <Icon size={14} strokeWidth={1.8} />
@@ -73,7 +79,9 @@ export function WorkspaceSection({
   children: ReactNode;
   className?: string;
 }) {
-  return <section className={`workspace-section ${className}`}>{children}</section>;
+  return (
+    <section className={`workspace-section ${className}`}>{children}</section>
+  );
 }
 
 export function DocumentFormView({

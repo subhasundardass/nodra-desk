@@ -135,7 +135,7 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
 .page-heading { display: flex; align-items: flex-start; justify-content: space-between; }
 .page-heading .eyebrow { margin-bottom: 5px; }
 .page-heading h1 { margin: 0; color: #1a1a1a; font-size: 22px; font-weight: 600; }
-.page-description { margin: 5px 0 0; color: #616161; font-size: 12px; line-height: 1.5; }
+.page-description { margin: 1px 0 0; color: #616161; font-size: 12px; line-height: 1.5; }
 
 /* Shared surface and content layout */
 .welcome-panel, .content-panel, .next-step-panel, .workspace-tile {
@@ -288,7 +288,7 @@ input:disabled, select:disabled, textarea:disabled { cursor: not-allowed; }
 /* Workspace and view system */
 .workspace-page { display: grid; min-width: 0; gap: 10px; }
 .workspace-header { display: flex; min-width: 0; align-items: flex-start; justify-content: space-between; gap: 16px; }
-.workspace-header h1 { margin: 0; color: #1a1a1a; font-size: 22px; font-weight: 600; }
+.workspace-header h1 { margin: 0; color: #1a1a1a; font-size: 20px; font-weight: 600; line-height: normal; }
 .workspace-header .eyebrow { margin-bottom: 5px; }
 .workspace-header-actions { display: flex; align-items: center; gap: 6px; }
 .workspace-toolbar-row { display: flex; min-width: 0; align-items: center; gap: 8px; }
