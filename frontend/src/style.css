@@ -551,3 +551,13 @@ html, body, #root { min-width: 960px; }
     min-width: 0;
   }
 }
+
+/* Compact workspace: keep the view selector on its own row above commands. */
+@media (max-width: 1100px) {
+  .erp-toolbar-leading {
+    flex: 0 0 100%;
+  }
+  .erp-toolbar-actions {
+    flex: 1 1 auto;
+  }
+}
