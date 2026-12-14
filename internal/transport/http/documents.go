@@ -51,6 +51,54 @@ func (s *Server) documentRequest(
 	}, nil
 }
 
+
+func (s *Server) listDocuments(w http.ResponseWriter, r *http.Request) {
+	request, err := s.documentRequest(r, "get")
+	if err != nil {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return
+	}
+
+	limit, offset := 20, 0
+	if raw := r.URL.Query().Get("limit"); raw != "" {
+		value, parseErr := strconv.Atoi(raw)
+		if parseErr != nil || value < 1 || value > 100 {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "limit must be between 1 and 100"})
+			return
+		}
+		limit = value
+	}
+	if raw := r.URL.Query().Get("offset"); raw != "" {
+		value, parseErr := strconv.Atoi(raw)
+		if parseErr != nil || value < 0 {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "offset must be a non-negative integer"})
+			return
+		}
+		offset = value
+	}
+
+	filters := map[string]string{}
+	if raw := r.URL.Query().Get("filters"); raw != "" {
+		if err := json.Unmarshal([]byte(raw), &filters); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "filters must be a JSON object of string values"})
+			return
+		}
+	}
+	result, err := s.runtime.List(r.Context(), request, documents.ListOptions{
+		Search: r.URL.Query().Get("q"),
+		Filters: filters,
+		SortBy: r.URL.Query().Get("sort_by"),
+		SortOrder: r.URL.Query().Get("sort_order"),
+		Limit: limit,
+		Offset: offset,
+	})
+	if err != nil {
+		writeDocumentError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
+}
+
 func (s *Server) getDocument(w http.ResponseWriter, r *http.Request) {
 	request, err := s.documentRequest(r, "get")
 	if err != nil {
