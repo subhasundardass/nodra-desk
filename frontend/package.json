@@ -8,7 +8,7 @@
     "dev": "vite dev --host 127.0.0.1",
     "build": "pnpm generate:bindings && vite build && tsc --noEmit",
     "typecheck": "pnpm generate:bindings && tsc --noEmit",
-    "generate:bindings": "cd .. && wails3 generate bindings -ts -f \"-tags desktop\" ./cmd/desktop"
+    "generate:bindings": "cd .. && wails3 generate bindings -ts -f \"-tags desktop\" ./cmd/desktop ./internal/transport/desktop"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.66.0",
