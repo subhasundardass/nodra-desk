@@ -132,7 +132,7 @@ func newTestRuntime(
 		t.Fatalf("register custom method: %v", err)
 	}
 
-	documentRepository := documents.NewRepository(client)
+	documentRepository := documents.NewRepositoryWithDB(client, sqlDB, dialect.SQLite)
 	documentService := documents.NewService(documentRepository)
 	hookRegistry := hooks.NewRegistry()
 
@@ -652,3 +652,42 @@ func TestRuntimeCancelRunsHooks(t *testing.T) {
 		t.Fatal("cancel hooks were not both called")
 	}
 }
+
+func TestRuntimeListFiltersSortsAndPaginates(t *testing.T) {
+	runtime, repository := newTestRuntime(t)
+	for _, item := range []struct {
+		name, title, description string
+	}{
+		{"TEST-LIST-1", "Alpha", "north"},
+		{"TEST-LIST-2", "Zulu", "north"},
+		{"TEST-LIST-3", "Beta", "south"},
+	} {
+		document := documents.NewDocument("TestDocument", map[string]any{
+			"title": item.title, "description": item.description,
+		})
+		document.Name = item.name
+		saveTestDocument(t, repository, document)
+	}
+
+	result, err := runtime.List(context.Background(), Request{
+		Resource: "TestDocument",
+		Method: "get",
+		Role: "Administrator",
+	}, documents.ListOptions{
+		Filters: map[string]string{"description": "north"},
+		SortBy: "title",
+		SortOrder: "DESC",
+		Limit: 1,
+		Offset: 0,
+	})
+	if err != nil {
+		t.Fatalf("list documents: %v", err)
+	}
+	if result.Total != 2 || len(result.Items) != 1 {
+		t.Fatalf("unexpected page result: %#v", result)
+	}
+	if result.Items[0].Name != "TEST-LIST-2" {
+		t.Fatalf("expected Zulu first when sorting descending, got %q", result.Items[0].Name)
+	}
+}
+
