@@ -310,3 +310,237 @@ a { color: inherit; text-decoration: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+
+
+/* Classic Windows 98 / Windows 2000 desktop theme */
+:root {
+  --radius: 0;
+  --background: #d4d0c8;
+  --foreground: #000000;
+  --card: #ffffff;
+  --card-foreground: #000000;
+  --popover: #ffffff;
+  --popover-foreground: #000000;
+  --primary: #000080;
+  --primary-foreground: #ffffff;
+  --secondary: #d4d0c8;
+  --secondary-foreground: #000000;
+  --muted: #e4e4e4;
+  --muted-foreground: #404040;
+  --accent: #0a246a;
+  --accent-foreground: #ffffff;
+  --border: #808080;
+  --input: #808080;
+  --ring: #000080;
+  --erp-control-height: 24px;
+  --erp-row-height: 24px;
+  --erp-font-size: 13px;
+  font-family: Tahoma, "MS Sans Serif", Arial, sans-serif;
+  color: #000;
+  background: #d4d0c8;
+  -webkit-font-smoothing: auto;
+  text-rendering: auto;
+  --color-ink: #000;
+  --color-muted: #404040;
+  --color-line: #808080;
+  --color-panel: #fff;
+  --color-sidebar: #d4d0c8;
+  --color-sidebar-muted: #000;
+  --color-accent: #0a246a;
+  --color-accent-dark: #000080;
+}
+html, body, #root { font-family: Tahoma, "MS Sans Serif", Arial, sans-serif; }
+body { color: #000; background: #d4d0c8; font-size: 13px; }
+button, input, select, textarea { font-family: Tahoma, "MS Sans Serif", Arial, sans-serif; }
+button { border-radius: 0; }
+
+/* Standard recessed Windows text fields */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select,
+textarea,
+.win-input {
+  min-height: 23px;
+  border: 1px solid;
+  border-color: #404040 #fff #fff #404040;
+  border-radius: 0 !important;
+  padding: 2px 4px;
+  color: #000 !important;
+  background: #fff !important;
+  box-shadow: inset 1px 1px 0 #808080, inset -1px -1px 0 #dfdfdf !important;
+  outline: none;
+  font: 13px Tahoma, "MS Sans Serif", Arial, sans-serif !important;
+}
+input:focus, select:focus, textarea:focus, .win-input:focus {
+  outline: 1px dotted #000080;
+  outline-offset: -3px;
+  border-color: #000080;
+}
+input::placeholder, textarea::placeholder { color: #777 !important; opacity: 1; }
+input:disabled, select:disabled, textarea:disabled {
+  color: #808080 !important;
+  background: #d4d0c8 !important;
+}
+
+/* Raised classic push buttons */
+button, [role="button"], .win-button {
+  border: 1px solid;
+  border-color: #fff #404040 #404040 #fff;
+  border-radius: 0 !important;
+  color: #000;
+  background: #d4d0c8;
+  box-shadow: inset 1px 1px 0 #dfdfdf, inset -1px -1px 0 #808080;
+  font: 13px Tahoma, "MS Sans Serif", Arial, sans-serif;
+  transition: none !important;
+}
+button:hover, [role="button"]:hover, .win-button:hover {
+  color: #000;
+  background: #e5e2dc;
+}
+button:active, [role="button"]:active, .win-button:active {
+  border-color: #404040 #fff #fff #404040;
+  box-shadow: inset 1px 1px 0 #808080, inset -1px -1px 0 #dfdfdf;
+}
+button:disabled { color: #808080; text-shadow: 1px 1px #fff; }
+
+/* Classic application frame and navigation */
+.app-shell { background: #d4d0c8; }
+.sidebar {
+  width: 196px;
+  padding: 8px;
+  color: #000;
+  background: #d4d0c8;
+  border-right: 1px solid #808080;
+  box-shadow: inset -1px 0 #fff;
+}
+.brand { gap: 8px; padding: 4px 4px 12px; }
+.brand-mark {
+  width: 30px; height: 30px;
+  border: 1px solid #000080;
+  border-radius: 0;
+  color: #fff;
+  background: #000080;
+  font: bold 18px Tahoma, sans-serif;
+}
+.brand-copy strong { color: #000; font: bold 13px Tahoma, sans-serif; }
+.brand-copy small { color: #404040; font: 10px Tahoma, sans-serif; }
+.sidebar-section { border-top: 1px solid #808080; box-shadow: 0 -1px #fff; }
+.sidebar-label, .eyebrow {
+  color: #404040;
+  font: 10px Tahoma, sans-serif;
+  letter-spacing: 0;
+}
+.sidebar-label { padding: 8px 6px; }
+.primary-nav { gap: 1px; }
+.nav-link {
+  min-height: 27px;
+  gap: 7px;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: 0;
+  color: #000;
+  font: 12px Tahoma, sans-serif;
+}
+.nav-link:hover { color: #000; background: #e8e5de; }
+.nav-link.active {
+  border: 1px dotted #000;
+  color: #fff;
+  background: #0a246a;
+}
+.nav-symbol, .nav-link.active .nav-symbol { color: inherit; }
+.workspace-card {
+  gap: 8px;
+  padding: 7px;
+  border: 1px solid;
+  border-color: #808080 #fff #fff #808080;
+  border-radius: 0;
+  background: #d4d0c8;
+}
+.workspace-avatar {
+  width: 26px; height: 26px;
+  border-radius: 0;
+  color: #fff;
+  background: #000080;
+  font: 10px Tahoma, sans-serif;
+}
+.workspace-copy strong { color: #000; font: bold 11px Tahoma, sans-serif; }
+.workspace-copy small, .sidebar-version { color: #404040; font: 10px Tahoma, sans-serif; }
+.workspace-state, .status-dot { border-radius: 0; width: 7px; height: 7px; }
+
+.app-main { background: #d4d0c8; }
+.topbar {
+  height: 34px;
+  flex-basis: 34px;
+  padding: 0 12px;
+  border-bottom: 1px solid #808080;
+  background: #d4d0c8;
+  box-shadow: 0 1px #fff;
+  backdrop-filter: none;
+}
+.topbar-context, .topbar-status { font: 11px Tahoma, sans-serif; color: #000; }
+.topbar-product, .topbar-divider { color: #404040; }
+.topbar-current { color: #000; font-weight: bold; }
+.page-content { padding: 14px 16px 20px; }
+.page-heading h1 { color: #000; font: bold 18px Tahoma, sans-serif; letter-spacing: 0; }
+.page-heading .eyebrow { color: #404040; }
+.page-description { color: #404040; font: 11px Tahoma, sans-serif; }
+
+/* Flat grey form surfaces, raised panels and classic list views */
+.welcome-panel, .content-panel, .next-step-panel, .workspace-tile {
+  border: 1px solid;
+  border-color: #fff #808080 #808080 #fff;
+  border-radius: 0;
+  background: #d4d0c8;
+  box-shadow: inset 1px 1px #dfdfdf;
+}
+.welcome-panel { min-height: 120px; padding: 16px; background: #d4d0c8; }
+.welcome-copy h2 { color: #000; font: bold 18px Tahoma, sans-serif; letter-spacing: 0; }
+.welcome-copy p, .welcome-kicker { color: #404040; font: 11px Tahoma, sans-serif; letter-spacing: 0; }
+.welcome-kicker { font-weight: bold; }
+.art-window { border-radius: 0; border-color: #808080 #fff #fff #808080; background: #f5f5f5; box-shadow: none; }
+.art-line, .art-grid i { border-radius: 0; }
+.section-heading h2, .panel-heading h2, .next-step-panel h2, .workspace-tile h3 {
+  color: #000;
+  font: bold 13px Tahoma, sans-serif;
+  letter-spacing: 0;
+}
+.section-heading .eyebrow, .panel-heading p, .workspace-tile p,
+.next-step-panel p:last-child, .tile-note { color: #404040; font: 11px Tahoma, sans-serif; }
+.content-panel { padding: 10px; }
+.workspace-grid { gap: 7px; }
+.workspace-tile { min-height: 130px; padding: 10px; }
+.tile-icon { border-radius: 0; }
+.next-step-tag, .job-status, .status {
+  border: 1px solid #808080;
+  border-radius: 0;
+  color: #000;
+  background: #e4e4e4;
+  font: 10px Tahoma, sans-serif;
+}
+.job-form { gap: 6px; }
+.job-form input { min-height: 23px; height: 23px; border-radius: 0; }
+.job-form button { min-height: 25px; padding: 0 12px; border-radius: 0; }
+.job-row { min-height: 32px; border-top: 1px solid #c0c0c0; }
+.job-row-icon { border-radius: 0; background: #e4e4e4; }
+.job-row-copy strong { color: #000; font: bold 11px Tahoma, sans-serif; }
+.job-row-copy small, .count-label { color: #404040; font: 10px Tahoma, sans-serif; }
+.empty-state, .empty { border-radius: 0; color: #404040; }
+.app-footer { padding: 8px 16px; border-top: 1px solid #808080; color: #404040; font: 10px Tahoma, sans-serif; }
+
+/* Tables: Windows report/list view */
+table { border-collapse: collapse; background: #fff; font: 12px Tahoma, sans-serif; }
+thead, th { color: #000; background: #d4d0c8; }
+th {
+  height: 25px;
+  padding: 3px 6px;
+  border: 1px solid #808080;
+  border-right-color: #fff;
+  border-bottom-color: #404040;
+  font: bold 11px Tahoma, sans-serif;
+  text-align: left;
+}
+td { height: 24px; padding: 2px 6px; border-bottom: 1px solid #d0d0d0; color: #000; }
+tbody tr:hover { color: #fff; background: #0a246a !important; }
+tbody tr:hover td { color: #fff; }
+tbody tr[aria-selected="true"], tbody tr.selected { color: #fff; background: #0a246a; }
+[role="tab"], [role="tablist"] { border-radius: 0 !important; }
+:focus-visible { outline-color: #000080; }
