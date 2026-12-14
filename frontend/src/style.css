@@ -690,7 +690,13 @@ html, body, #root { min-width: 960px; }
 .workspace-tab-close:disabled {
   visibility: hidden;
 }
+/* Mouse clicks should not leave a persistent tab outline.
+   Keep a visible focus indicator for keyboard navigation. */
 .workspace-tab:focus-within {
+  outline: none;
+}
+.workspace-tab-select:focus-visible,
+.workspace-tab-close:focus-visible {
   outline: 1px solid #005fb8;
   outline-offset: -2px;
 }
