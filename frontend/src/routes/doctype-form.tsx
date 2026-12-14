@@ -13,7 +13,13 @@ export const Route = createFileRoute("/doctype-form")({
   component: DocTypeFormPage,
 });
 
+const supportedFieldTypes = new Set<DocField["fieldtype"]>([
+  "Data", "SmallText", "Text", "Link", "Date", "Select", "Table",
+  "Int", "Float", "Currency", "Check", "Datetime", "JSON",
+]);
+
 function toDocField(field: DocTypeFieldDefinition): DocField {
+  const isSupported = supportedFieldTypes.has(field.fieldtype as DocField["fieldtype"]);
   const options = Array.isArray(field.options)
     ? field.options.filter((item): item is string => typeof item === "string")
     : typeof field.options === "string" && field.fieldtype === "Select"
@@ -23,11 +29,12 @@ function toDocField(field: DocTypeFieldDefinition): DocField {
   return {
     fieldname: field.fieldname,
     label: field.label,
-    fieldtype: field.fieldtype as DocField["fieldtype"],
+    fieldtype: isSupported ? field.fieldtype as DocField["fieldtype"] : "Unsupported",
+    unsupportedType: isSupported ? undefined : field.fieldtype,
     options,
     required: field.reqd,
     readOnly: field.read_only,
-    precision: field.precision,
+    precision: field.precision ?? undefined,
   };
 }
 

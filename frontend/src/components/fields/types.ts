@@ -2,7 +2,7 @@ import type { LinkOption } from "../ui/link-field";
 
 export type DocFieldType =
   | "Data" | "SmallText" | "Text" | "Link" | "Date" | "Select" | "Table"
-  | "Int" | "Float" | "Currency" | "Check" | "Datetime" | "JSON";
+  | "Int" | "Float" | "Currency" | "Check" | "Datetime" | "JSON" | "Unsupported";
 
 export interface DocField {
   fieldname: string;
@@ -18,6 +18,7 @@ export interface DocField {
   precision?: number;
   currencySymbol?: string;
   rows?: number;
+  unsupportedType?: string;
 }
 
 export interface FieldInputProps {
