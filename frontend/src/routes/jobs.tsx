@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { createJob, listJobs } from "../api";
+import { Button } from "../components/ui/button";
+import { Input } from "../components/ui/input";
 
 export const Route = createFileRoute("/jobs")({
   component: JobsPage,
@@ -51,19 +53,27 @@ function JobsPage() {
         </div>
 
         <form className="job-form" onSubmit={submit}>
-          <label className="visually-hidden" htmlFor="job-name">Job name</label>
-          <input
+          <label className="visually-hidden" htmlFor="job-name">
+            Job name
+          </label>
+          <Input
             id="job-name"
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder="Enter a job name"
           />
-          <button type="submit" disabled={!name.trim() || create.isPending}>
+          <Button
+            variant={"destructive"}
+            type="submit"
+            disabled={!name.trim() || create.isPending}
+          >
             {create.isPending ? "Creating…" : "Create job"}
-          </button>
+          </Button>
         </form>
         {create.isError && (
-          <p className="inline-error" role="alert">{create.error.message}</p>
+          <p className="inline-error" role="alert">
+            {create.error.message}
+          </p>
         )}
       </section>
 
@@ -73,9 +83,7 @@ function JobsPage() {
             <h2>Recent jobs</h2>
             <p>Background jobs submitted to this workspace.</p>
           </div>
-          <span className="count-label">
-            {jobs.data?.length ?? "—"} jobs
-          </span>
+          <span className="count-label">{jobs.data?.length ?? "—"} jobs</span>
         </div>
 
         {jobs.isLoading ? (
@@ -88,23 +96,25 @@ function JobsPage() {
           <div className="job-list">
             {jobs.data.map((job) => (
               <article className="job-row" key={job.id}>
-                <span className="job-row-icon" aria-hidden="true">⌁</span>
+                <span className="job-row-icon" aria-hidden="true">
+                  ⌁
+                </span>
                 <span className="job-row-copy">
                   <strong>{job.name}</strong>
                   <small>
                     Created {new Date(job.created_at).toLocaleString()}
                   </small>
                 </span>
-                <span className={`job-status status-${job.status.toLowerCase()}`}>
+                <span
+                  className={`job-status status-${job.status.toLowerCase()}`}
+                >
                   {job.status}
                 </span>
               </article>
             ))}
           </div>
         ) : (
-          <p className="empty-state">
-            No jobs have been created yet.
-          </p>
+          <p className="empty-state">No jobs have been created yet.</p>
         )}
       </section>
     </div>
