@@ -728,7 +728,7 @@ html, body, #root { min-width: 960px; }
 .erp-json-textarea { font-family: Consolas, "Courier New", monospace; font-size: 12px; }
 .erp-native-control:focus, .erp-textarea:focus { border-color: #316ac5; box-shadow: inset 1px 1px 2px #0000000d, 0 0 0 1px #316ac5; }
 .erp-link-control, .erp-currency-control { display: flex; min-width: 0; align-items: center; gap: 4px; }
-.erp-link-control .erp-native-control, .erp-currency-control .erp-input { flex: 1 1 auto; }
+.erp-link-control .erp-native-control, .erp-currency-control > input { flex: 1 1 0; }
 .erp-currency-control > span { display: grid; width: 30px; height: var(--erp-control-height); flex: 0 0 30px; place-items: center; border: 1px solid #c5c5c5; background: #f2f2f2; color: #555; font-size: 12px; }
 .erp-check-control { display: inline-flex; min-height: var(--erp-control-height); align-items: center; gap: 8px; color: #333; font-size: 12px; }
 .erp-check-control input { width: 15px; height: 15px; margin: 0; accent-color: #316ac5; }

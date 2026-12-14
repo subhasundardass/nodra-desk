@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Plus, Trash2 } from "lucide-react";
 
@@ -13,7 +13,7 @@ export const Route = createFileRoute("/form-components")({
 
 type InvoiceRow = { id: number; item: string; quantity: string; rate: string };
 
-function FieldSample({ type, children }: { type: string; children: React.ReactNode }) {
+function FieldSample({ type, children }: { type: string; children: ReactNode }) {
   return (
     <div className="field-sample">
       <div className="field-sample-meta"><code>{type}</code></div>
