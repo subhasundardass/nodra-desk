@@ -18,7 +18,7 @@ func TestRootCommandShowsHelp(t *testing.T) {
 		t.Fatalf("execute root command: %v", err)
 	}
 
-	if !strings.Contains(output.String(), "Nodra application framework CLI") {
+	if !strings.Contains(output.String(), "Nodra is a metadata-driven application framework. Use this CLI to manage your Nodra application.") {
 		t.Fatalf("help output does not contain root description: %s", output.String())
 	}
 }
