@@ -1,7 +1,50 @@
 @import "tailwindcss";
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap");
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+}
 
 :root {
+  --radius: 0.375rem;
+  --background: #f5f6f3;
+  --foreground: #20251f;
+  --card: #ffffff;
+  --card-foreground: #20251f;
+  --popover: #ffffff;
+  --popover-foreground: #20251f;
+  --primary: #496b37;
+  --primary-foreground: #ffffff;
+  --secondary: #edf1e9;
+  --secondary-foreground: #34422e;
+  --muted: #f0f2ee;
+  --muted-foreground: #778078;
+  --accent: #eaf1e4;
+  --accent-foreground: #344b2a;
+  --border: #e2e7df;
+  --input: #dce2d8;
+  --ring: #91ad79;
+  --erp-control-height: 30px;
+  --erp-row-height: 30px;
+  --erp-font-size: 12px;
   font-family: "DM Sans", sans-serif;
   color: #20251f;
   background: #f5f6f3;
