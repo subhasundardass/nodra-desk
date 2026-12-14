@@ -48,8 +48,8 @@ func (r *Repository) SearchLinkOptions(ctx context.Context, docType, query strin
 		querySQL := fmt.Sprintf("SELECT name, \"values\" FROM documents WHERE doctype = $1 AND (%s) ORDER BY name LIMIT $%d", strings.Join(conditions, " OR "), len(args))
 		return r.scanLinkOptions(ctx, querySQL, args, titleField)
 	}
-	args = append(args, pattern); conditions = append(conditions, "name LIKE ? ESCAPE '\\' COLLATE NOCASE")
-	for _, field := range fields { args = append(args, "$."+field, pattern); conditions = append(conditions, "COALESCE(json_extract(\"values\", ?), '') LIKE ? ESCAPE '\\' COLLATE NOCASE") }
+	args = append(args, pattern); conditions = append(conditions, "name COLLATE NOCASE LIKE ? ESCAPE '\\'")
+	for _, field := range fields { args = append(args, "$."+field, pattern); conditions = append(conditions, "COALESCE(json_extract(\"values\", ?), '') COLLATE NOCASE LIKE ? ESCAPE '\\'") }
 	args = append(args, limit)
 	querySQL := fmt.Sprintf("SELECT name, \"values\" FROM documents WHERE doctype = ? AND (%s) ORDER BY name LIMIT ?", strings.Join(conditions, " OR "))
 	return r.scanLinkOptions(ctx, querySQL, args, titleField)
