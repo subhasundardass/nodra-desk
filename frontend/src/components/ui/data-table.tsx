@@ -12,7 +12,7 @@ import { useState } from "react";
 import { cn } from "../../lib/utils";
 
 export interface DataTableProps<TData> {
-  columns: ColumnDef<TData, unknown>[];
+  columns: ColumnDef<TData, any>[];
   data: TData[];
   getRowId?: (row: TData, index: number) => string;
   emptyMessage?: string;
@@ -40,16 +40,16 @@ export function DataTable<TData>({
   });
 
   return (
-    <div className={cn("w-full overflow-auto rounded-md border border-border", className)}>
-      <table className="w-full caption-bottom border-collapse text-xs">
-        <thead className="sticky top-0 z-[1] bg-muted">
+    <div className={cn("w-full overflow-auto rounded-[2px] border border-[#d1d1d1]", className)}>
+      <table className="w-full border-collapse bg-white text-[13px] text-[#202020]">
+        <thead className="sticky top-0 z-[1] bg-[#f3f3f3]">
           {table.getHeaderGroups().map((group) => (
-            <tr key={group.id} className="border-b border-border">
+            <tr key={group.id} className="border-b border-[#d6d6d6]">
               {group.headers.map((header) => (
                 <th
                   key={header.id}
                   colSpan={header.colSpan}
-                  className="h-8 whitespace-nowrap px-2 text-left align-middle text-[10px] font-semibold uppercase tracking-wide text-muted-foreground"
+                  className="h-8 whitespace-nowrap border-b border-[#d6d6d6] px-2 text-left align-middle text-[12px] font-semibold text-[#424242]"
                 >
                   {header.isPlaceholder ? null : flexRender(
                     header.column.columnDef.header,
@@ -66,7 +66,7 @@ export function DataTable<TData>({
               <tr
                 key={row.id}
                 onDoubleClick={() => onRowDoubleClick?.(row.original)}
-                className="h-[var(--erp-row-height)] border-b border-border/70 transition-colors last:border-0 hover:bg-accent/60"
+                className="h-[var(--erp-row-height)] border-b border-[#ededed] transition-colors last:border-0 hover:bg-[#f2f7fc]"
               >
                 {row.getVisibleCells().map((cell) => (
                   <td key={cell.id} className="whitespace-nowrap px-2 py-1 align-middle">
@@ -79,7 +79,7 @@ export function DataTable<TData>({
             <tr>
               <td
                 colSpan={columns.length}
-                className="h-16 px-3 text-center text-xs text-muted-foreground"
+                className="h-16 px-3 text-center text-xs text-[#626262]"
               >
                 {emptyMessage}
               </td>
