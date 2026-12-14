@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, FileText, LoaderCircle } from "lucide-react";
 
-import { getDocType, listDocTypes } from "../api";
+import { getDocType, listDocTypes, searchLinkOptions } from "../api";
 import type { DocTypeFieldDefinition } from "../api";
 import { FieldRenderer, type DocField } from "../components/fields";
 import { InlineFormField } from "../components/ui/inline-form-field";
@@ -153,6 +153,7 @@ function DocTypeFormPage() {
                     field={field}
                     value={values[field.fieldname]}
                     onChange={(value) => updateValue(field.fieldname, value)}
+                    linkSearch={searchLinkOptions}
                   />
                 </InlineFormField>
               ))}

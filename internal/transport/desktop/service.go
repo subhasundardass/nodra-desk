@@ -2,9 +2,9 @@ package desktop
 
 import (
 	"context"
+	"errors"
 
 	"github.com/incurl/nodra-desk/internal/platform/documents"
-	"errors"
 
 	"github.com/incurl/nodra-desk/internal/modules/jobs"
 	platformauth "github.com/incurl/nodra-desk/internal/platform/auth"

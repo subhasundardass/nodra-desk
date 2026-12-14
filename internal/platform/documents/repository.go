@@ -17,8 +17,8 @@ import (
 var ErrNotFound = errors.New("document not found")
 
 type Repository struct {
-	client *ent.Client
-	sqlDB *sql.DB
+	client  *ent.Client
+	sqlDB   *sql.DB
 	dialect string
 }
 
