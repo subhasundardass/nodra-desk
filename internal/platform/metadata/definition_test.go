@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	_ "embed"
 	"strings"
 	"testing"
 
@@ -12,6 +13,21 @@ import (
 	"github.com/incurl/nodra-desk/ent"
 	_ "modernc.org/sqlite"
 )
+
+//go:embed examples/SalesInvoice.json
+var salesInvoiceExample []byte
+
+func loadExampleDefinition() (Definition, error) {
+	var definition Definition
+	if err := json.Unmarshal(salesInvoiceExample, &definition); err != nil {
+		return Definition{}, err
+	}
+	definition = Normalize(definition)
+	if err := definition.Validate(); err != nil {
+		return Definition{}, err
+	}
+	return definition, nil
+}
 
 func TestBundledSalesInvoiceDefinitionValidates(t *testing.T) {
 	definition, err := loadExampleDefinition()
