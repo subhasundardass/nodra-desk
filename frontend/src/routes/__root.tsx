@@ -42,7 +42,7 @@ function RootComponent() {
   const navigate = useNavigate();
   const activeNavigation = findActiveNavigation(pathname);
   const currentPage = activeNavigation?.label ?? "Nodra Desk";
-  const activeRoute: AppRoute | null = pathname === "/" || pathname === "/jobs" || pathname === "/form-components" ? pathname : null;
+  const activeRoute: AppRoute | null = pathname === "/" || pathname === "/jobs" || pathname === "/form-components" || pathname === "/form" ? pathname : null;
   const [tabs, setTabs] = useState<WorkspaceTab[]>([]);
 
   useEffect(() => {
