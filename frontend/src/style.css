@@ -498,3 +498,9 @@ html, body, #root { min-width: 960px; }
 
 .app-shell.sidebar-collapsed .tree-menu-node > .tree-menu-row:has(.tree-menu-toggle) { display: none; }
 .app-shell.sidebar-collapsed .tree-menu-children { display: block; padding: 0; }
+
+
+/* Keep workspace commands available in compact desktop windows. */
+@media (max-width: 1100px) {
+  .workspace-heading-copy { display: none; }
+}
