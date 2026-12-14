@@ -16,12 +16,8 @@ import {
   WorkspaceViewSwitcher,
   type WorkspaceView,
 } from "../components/ui/workspace";
-import {
-  FormToolbar,
-  KanbanToolbar,
-  ListToolbar,
-  ReportToolbar,
-} from "../components/ui/view-toolbars";
+import { Toolbar, type ToolbarAction } from "../components/ui/toolbar";
+import { Button } from "../components/ui/button";
 
 export const Route = createFileRoute("/jobs")({ component: JobsPage });
 const column = createColumnHelper<Job>();
