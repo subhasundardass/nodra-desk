@@ -802,3 +802,11 @@ html, body, #root { min-width: 960px; }
 .erp-link-dropdown-head,
 .erp-link-dropdown-foot,
 .erp-link-empty { font-weight: 500; }
+
+
+/* Numeric and currency values are right-aligned throughout ERP forms and grids. */
+input[type="number"],
+.erp-native-control[type="number"],
+.erp-currency-control > input {
+  text-align: right;
+}
