@@ -2,14 +2,9 @@ package metadata
 
 import (
 	"context"
-	"embed"
-	"encoding/json"
 	"errors"
 	"fmt"
 )
-
-//go:embed examples/SalesInvoice.json
-var exampleFiles embed.FS
 
 // Service handles DocType metadata operations.
 type Service struct {
@@ -22,20 +17,10 @@ func NewService(ctx context.Context, repo *Repository) (*Service, error) {
 		return nil, errors.New("metadata repository is required")
 	}
 
-	seed, err := loadExampleDefinition()
-	if err != nil {
-		return nil, err
-	}
-
-	if _, err := repo.EnsurePublished(ctx, seed); err != nil {
-		return nil, fmt.Errorf("seed example DocType: %w", err)
-	}
-
 	items, err := repo.ListPublished(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("load published DocTypes: %w", err)
 	}
-
 	snapshot, err := NewSnapshot(items)
 	if err != nil {
 		return nil, err
@@ -45,25 +30,6 @@ func NewService(ctx context.Context, repo *Repository) (*Service, error) {
 		repo:     repo,
 		registry: NewRegistry(snapshot),
 	}, nil
-}
-
-func loadExampleDefinition() (Definition, error) {
-	data, err := exampleFiles.ReadFile("examples/SalesInvoice.json")
-	if err != nil {
-		return Definition{}, fmt.Errorf("read SalesInvoice example: %w", err)
-	}
-
-	var def Definition
-	if err := json.Unmarshal(data, &def); err != nil {
-		return Definition{}, fmt.Errorf("decode SalesInvoice example: %w", err)
-	}
-
-	def = Normalize(def)
-	if err := def.Validate(); err != nil {
-		return Definition{}, fmt.Errorf("validate SalesInvoice example: %w", err)
-	}
-
-	return def, nil
 }
 
 // ListPublished returns all published DocTypes from the current snapshot.

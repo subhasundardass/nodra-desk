@@ -72,3 +72,29 @@ func TestRepositoryPublishCreatesAndUpdatesImmutableRevisions(t *testing.T) {
 		t.Fatalf("unexpected published catalog: %+v", items)
 	}
 }
+
+
+func TestNewServiceDoesNotSeedApplicationDocTypes(t *testing.T) {
+	cfg := config.Config{}
+	cfg.Database.Driver = "sqlite"
+	cfg.Database.DSN = ":memory:"
+	cfg.Database.MaxOpenConnections = 1
+	cfg.Database.MaxIdleConnections = 1
+	cfg.Database.AutoMigrate = true
+	cfg.Storage.Driver = "local"
+	cfg.Storage.Path = t.TempDir()
+
+	db, err := database.Open(context.Background(), cfg)
+	if err != nil {
+		t.Fatalf("open test database: %v", err)
+	}
+	defer db.Close()
+
+	service, err := metadata.NewService(context.Background(), metadata.NewRepository(db.Client()))
+	if err != nil {
+		t.Fatalf("create metadata service: %v", err)
+	}
+	if got := service.ListPublished(); len(got) != 0 {
+		t.Fatalf("new platform unexpectedly seeded application DocTypes: %+v", got)
+	}
+}
