@@ -145,7 +145,7 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
 .topbar-context, .topbar-status { display: flex; align-items: center; gap: 9px; color: #555; font-size: 12px; }
 .topbar-product, .topbar-divider { color: #777; }
 .topbar-current { color: #202020; font-weight: 600; }
-.page-content { width: 100%; max-width: 1600px; flex: 1; margin: 0 auto; padding: 14px 16px 18px; }
+.page-content { width: 100%; min-width: 0; max-width: none; flex: 1; margin: 0; padding: 14px 16px 18px; }
 .page-stack { display: grid; gap: 12px; }
 .page-heading { display: flex; align-items: flex-start; justify-content: space-between; }
 .page-heading .eyebrow { margin-bottom: 5px; }
