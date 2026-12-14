@@ -108,3 +108,61 @@ func (s *Service) SearchLinkOptions(ctx context.Context, token, doctype, query s
 	for _, role := range user.Roles { roles = append(roles, role.Name) }
 	return s.runtime.SearchLinks(ctx, platformruntime.Request{Resource:doctype, Roles:roles}, query, limit)
 }
+
+
+// GetDocument retrieves a document through the authenticated runtime.
+func (s *Service) GetDocument(ctx context.Context, token, doctype, name string) (documents.Document, error) {
+	result, err := s.Call(ctx, token, platformruntime.Request{
+		Resource: doctype,
+		Method:   doctype + ".get",
+		Document: name,
+	})
+	if err != nil {
+		return documents.Document{}, err
+	}
+	document, ok := result.(documents.Document)
+	if !ok {
+		return documents.Document{}, errors.New("runtime returned an invalid document")
+	}
+	return document, nil
+}
+
+// CreateDocument creates a document through the authenticated runtime.
+func (s *Service) CreateDocument(ctx context.Context, token, doctype, name string, values map[string]any) error {
+	_, err := s.Call(ctx, token, platformruntime.Request{
+		Resource: doctype, Method: doctype + ".create", Document: name, Values: values,
+	})
+	return err
+}
+
+// UpdateDocument saves changes to an existing document.
+func (s *Service) UpdateDocument(ctx context.Context, token, doctype, name string, values map[string]any) error {
+	_, err := s.Call(ctx, token, platformruntime.Request{
+		Resource: doctype, Method: doctype + ".update", Document: name, Values: values,
+	})
+	return err
+}
+
+// DeleteDocument deletes a document through the authenticated runtime.
+func (s *Service) DeleteDocument(ctx context.Context, token, doctype, name string) error {
+	_, err := s.Call(ctx, token, platformruntime.Request{
+		Resource: doctype, Method: doctype + ".delete", Document: name,
+	})
+	return err
+}
+
+// SubmitDocument submits a document through the authenticated runtime.
+func (s *Service) SubmitDocument(ctx context.Context, token, doctype, name string) error {
+	_, err := s.Call(ctx, token, platformruntime.Request{
+		Resource: doctype, Method: doctype + ".submit", Document: name,
+	})
+	return err
+}
+
+// CancelDocument cancels a submitted document through the authenticated runtime.
+func (s *Service) CancelDocument(ctx context.Context, token, doctype, name string) error {
+	_, err := s.Call(ctx, token, platformruntime.Request{
+		Resource: doctype, Method: doctype + ".cancel", Document: name,
+	})
+	return err
+}
