@@ -174,7 +174,7 @@ export function LinkField({
     if (event.key === "ArrowDown") {
       event.preventDefault();
       if (!open) setOpen(true);
-      else setActiveIndex((index) => Math.min(index + 1, filtered.length - 1));
+      else if (filtered.length) setActiveIndex((index) => Math.min(index + 1, filtered.length - 1));
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
       setActiveIndex((index) => Math.max(index - 1, 0));
@@ -194,7 +194,7 @@ export function LinkField({
   function handleDialogKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      setDialogActiveIndex((index) => Math.min(index + 1, dialogResults.length - 1));
+      if (dialogResults.length) setDialogActiveIndex((index) => Math.min(index + 1, dialogResults.length - 1));
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
       setDialogActiveIndex((index) => Math.max(index - 1, 0));
@@ -239,7 +239,7 @@ export function LinkField({
         <div ref={popupRef} style={popupStyle} className="erp-link-dropdown" id={listId} role="listbox" aria-label="Link records">
           <div className="erp-link-dropdown-head">
             <span>{query.trim() ? "MATCHING RECORDS" : "AVAILABLE RECORDS"}</span>
-            <span>Showing {filtered.length} of {options.length}</span>
+            <span>Showing {filtered.length} of {availableOptions.length}</span>
           </div>
           {loading ? <div className="erp-link-empty">Loading records…</div> : loadError ? <div className="erp-link-empty" role="alert">{loadError}</div> : filtered.length ? filtered.map((option, index) => (
             <button
