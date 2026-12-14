@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Search, X } from "lucide-react";
 
 import { Input } from "./input";
 
@@ -23,7 +23,7 @@ export function LinkField({
   options,
   value,
   onChange,
-  placeholder = "Search...",
+  placeholder = "Search or select...",
   emptyMessage = "No records found",
   resultLimit = 20,
   disabled = false,
@@ -33,6 +33,9 @@ export function LinkField({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
+  const [searchDialogOpen, setSearchDialogOpen] = useState(false);
+  const [dialogQuery, setDialogQuery] = useState("");
+  const [dialogActiveIndex, setDialogActiveIndex] = useState(0);
 
   const selected = options.find((option) => option.value === value);
   const filtered = useMemo(() => {
@@ -46,8 +49,17 @@ export function LinkField({
     return matches.slice(0, resultLimit);
   }, [options, query, resultLimit]);
 
+  const dialogResults = useMemo(() => {
+    const normalized = dialogQuery.trim().toLocaleLowerCase();
+    if (!normalized) return options;
+    return options.filter((option) =>
+      [option.value, option.label, option.description ?? ""]
+        .some((part) => part.toLocaleLowerCase().includes(normalized)),
+    );
+  }, [options, dialogQuery]);
+
   useEffect(() => {
-    if (!open) return;
+    if (!open && !searchDialogOpen) return;
     function handlePointerDown(event: PointerEvent) {
       if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
         setOpen(false);
@@ -56,13 +68,36 @@ export function LinkField({
     }
     document.addEventListener("pointerdown", handlePointerDown);
     return () => document.removeEventListener("pointerdown", handlePointerDown);
-  }, [open]);
+  }, [open, searchDialogOpen]);
+
+  useEffect(() => {
+    if (!searchDialogOpen) return;
+    function handleEscape(event: globalThis.KeyboardEvent) {
+      if (event.key === "Escape") {
+        setSearchDialogOpen(false);
+        setDialogQuery("");
+      }
+    }
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+  }, [searchDialogOpen]);
 
   function choose(option: LinkOption) {
     onChange(option.value);
     setQuery("");
     setOpen(false);
+    setSearchDialogOpen(false);
+    setDialogQuery("");
     setActiveIndex(0);
+    setDialogActiveIndex(0);
+  }
+
+  function openSearch() {
+    setOpen(false);
+    setQuery("");
+    setDialogQuery("");
+    setDialogActiveIndex(0);
+    setSearchDialogOpen(true);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -80,10 +115,26 @@ export function LinkField({
       event.preventDefault();
       setOpen(false);
       setQuery("");
+    } else if (event.key === "F4" || (event.altKey && event.key === "ArrowDown")) {
+      event.preventDefault();
+      openSearch();
     }
   }
 
-  const inputValue = open ? query : selected ? selected.value + " · " + selected.label : "";
+  function handleDialogKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setDialogActiveIndex((index) => Math.min(index + 1, dialogResults.length - 1));
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setDialogActiveIndex((index) => Math.max(index - 1, 0));
+    } else if (event.key === "Enter" && dialogResults[dialogActiveIndex]) {
+      event.preventDefault();
+      choose(dialogResults[dialogActiveIndex]);
+    }
+  }
+
+  const inputValue = open ? query : selected?.label ?? "";
 
   return (
     <div className="erp-link-field" ref={rootRef}>
@@ -113,11 +164,12 @@ export function LinkField({
         />
         <span className="erp-link-chevron"><ChevronDown size={14} /></span>
       </div>
+
       {open && !disabled ? (
         <div className="erp-link-dropdown" id={listId} role="listbox" aria-label="Link records">
           <div className="erp-link-dropdown-head">
-            <span>{query.trim() ? "SEARCH RESULTS" : "RECENT / AVAILABLE RECORDS"}</span>
-            <span>{filtered.length} of {options.length}</span>
+            <span>{query.trim() ? "MATCHING RECORDS" : "AVAILABLE RECORDS"}</span>
+            <span>Showing {filtered.length} of {options.length}</span>
           </div>
           {filtered.length ? filtered.map((option, index) => (
             <button
@@ -138,7 +190,70 @@ export function LinkField({
               <span className="erp-link-option-value">{option.value}</span>
             </button>
           )) : <div className="erp-link-empty">{emptyMessage}</div>}
-          <div className="erp-link-dropdown-foot">↑ ↓ Navigate · Enter Select · Esc Close</div>
+          <div className="erp-link-dropdown-foot">
+            <span>↑ ↓ Navigate · Enter Select</span>
+            <button type="button" className="erp-link-search-action" onMouseDown={(event) => event.preventDefault()} onClick={openSearch}>
+              <Search size={12} /> Search
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {searchDialogOpen ? (
+        <div className="erp-link-dialog-backdrop" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) {
+            setSearchDialogOpen(false);
+            setDialogQuery("");
+          }
+        }}>
+          <section className="erp-link-dialog" role="dialog" aria-modal="true" aria-labelledby={listId + "-dialog-title"}>
+            <header className="erp-link-dialog-header">
+              <div>
+                <h3 id={listId + "-dialog-title"}>Select a linked record</h3>
+                <p>Search all available records</p>
+              </div>
+              <button type="button" className="erp-link-dialog-close" aria-label="Close search" onClick={() => setSearchDialogOpen(false)}>
+                <X size={16} />
+              </button>
+            </header>
+            <div className="erp-link-dialog-search">
+              <Search size={15} />
+              <Input
+                autoFocus
+                value={dialogQuery}
+                placeholder="Search by name, ID or description..."
+                onChange={(event) => {
+                  setDialogQuery(event.target.value);
+                  setDialogActiveIndex(0);
+                }}
+                onKeyDown={handleDialogKeyDown}
+              />
+            </div>
+            <div className="erp-link-dialog-summary">{dialogResults.length} records</div>
+            <div className="erp-link-dialog-results" role="listbox" aria-label="Search results">
+              {dialogResults.length ? dialogResults.map((option, index) => (
+                <button
+                  type="button"
+                  key={option.value}
+                  role="option"
+                  aria-selected={index === dialogActiveIndex}
+                  className="erp-link-dialog-option"
+                  onMouseEnter={() => setDialogActiveIndex(index)}
+                  onClick={() => choose(option)}
+                >
+                  <span className="erp-link-option-main">
+                    <span className="erp-link-option-label">{option.label}</span>
+                    {option.description ? <span className="erp-link-option-description">{option.description}</span> : null}
+                  </span>
+                  <span className="erp-link-option-value">{option.value}</span>
+                </button>
+              )) : <div className="erp-link-empty">{emptyMessage}</div>}
+            </div>
+            <footer className="erp-link-dialog-footer">
+              <span>↑ ↓ Navigate · Enter Select · Esc Close</span>
+              <button type="button" className="erp-link-dialog-cancel" onClick={() => setSearchDialogOpen(false)}>Cancel</button>
+            </footer>
+          </section>
         </div>
       ) : null}
     </div>
