@@ -68,10 +68,15 @@ function RootComponent() {
   const selectedId = activeNavigation?.id;
   const navigationItems: TreeMenuItem[] = navigationDefinition.map((section) => ({
     ...section,
-    children: section.children?.map((item) => ({
-      ...item,
-      onSelect: item.to ? () => void navigate({ to: item.to }) : undefined,
-    })),
+    children: section.children?.map((item) => {
+      const destination = item.to;
+      return {
+        ...item,
+        onSelect: destination
+          ? () => void navigate({ to: destination })
+          : undefined,
+      };
+    }),
   }));
 
   return (
