@@ -1,4 +1,5 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { ChevronDown, Search, X } from "lucide-react";
 
 import { Input } from "./input";
@@ -30,6 +31,9 @@ export function LinkField({
 }: LinkFieldProps) {
   const listId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
+  const [popupStyle, setPopupStyle] = useState<CSSProperties>({});
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -58,10 +62,43 @@ export function LinkField({
     );
   }, [options, dialogQuery]);
 
+  useLayoutEffect(() => {
+    if (!open) return;
+    const anchor = rootRef.current;
+    if (!anchor) return;
+    const updatePosition = () => {
+      const rect = anchor.getBoundingClientRect();
+      const below = window.innerHeight - rect.bottom;
+      const above = rect.top;
+      const placeAbove = below < 230 && above > below;
+      setPopupStyle({
+        position: "fixed",
+        left: Math.max(8, Math.min(rect.left, window.innerWidth - rect.width - 8)),
+        width: rect.width,
+        ...(placeAbove ? { bottom: window.innerHeight - rect.top + 3, maxHeight: Math.max(120, above - 12) } : { top: rect.bottom + 3, maxHeight: Math.max(120, below - 12) }),
+        zIndex: 2000,
+      });
+    };
+    updatePosition();
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+    const observer = new ResizeObserver(updatePosition);
+    observer.observe(anchor);
+    return () => {
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+      observer.disconnect();
+    };
+  }, [open]);
+
   useEffect(() => {
     if (!open && !searchDialogOpen) return;
     function handlePointerDown(event: PointerEvent) {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      const insideAnchor = !!rootRef.current?.contains(target);
+      const insidePopup = !!popupRef.current?.contains(target);
+      const insideDialog = !!dialogRef.current?.contains(target);
+      if (!insideAnchor && !insidePopup && !insideDialog) {
         setOpen(false);
         setQuery("");
       }
@@ -165,8 +202,8 @@ export function LinkField({
         <span className="erp-link-chevron"><ChevronDown size={14} /></span>
       </div>
 
-      {open && !disabled ? (
-        <div className="erp-link-dropdown" id={listId} role="listbox" aria-label="Link records">
+      {open && !disabled && typeof document !== "undefined" ? createPortal(
+        <div ref={popupRef} style={popupStyle} className="erp-link-dropdown" id={listId} role="listbox" aria-label="Link records">
           <div className="erp-link-dropdown-head">
             <span>{query.trim() ? "MATCHING RECORDS" : "AVAILABLE RECORDS"}</span>
             <span>Showing {filtered.length} of {options.length}</span>
@@ -196,17 +233,18 @@ export function LinkField({
               <Search size={12} /> Search
             </button>
           </div>
-        </div>
+        </div>,
+        document.body,
       ) : null}
 
-      {searchDialogOpen ? (
+      {searchDialogOpen && typeof document !== "undefined" ? createPortal(
         <div className="erp-link-dialog-backdrop" onMouseDown={(event) => {
           if (event.target === event.currentTarget) {
             setSearchDialogOpen(false);
             setDialogQuery("");
           }
         }}>
-          <section className="erp-link-dialog" role="dialog" aria-modal="true" aria-labelledby={listId + "-dialog-title"}>
+          <section ref={dialogRef} className="erp-link-dialog" role="dialog" aria-modal="true" aria-labelledby={listId + "-dialog-title"}>
             <header className="erp-link-dialog-header">
               <div>
                 <h3 id={listId + "-dialog-title"}>Select a linked record</h3>
@@ -254,7 +292,8 @@ export function LinkField({
               <button type="button" className="erp-link-dialog-cancel" onClick={() => setSearchDialogOpen(false)}>Cancel</button>
             </footer>
           </section>
-        </div>
+        </div>,
+        document.body,
       ) : null}
     </div>
   );
