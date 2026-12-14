@@ -6,7 +6,6 @@ import { ChartNoAxesCombined, Columns3, FilePenLine, List } from "lucide-react";
 
 import { createJob, listJobs, type Job } from "../api";
 import { Badge } from "../components/ui/badge";
-import { Button } from "../components/ui/button";
 import { DataTable } from "../components/ui/data-table";
 import { FormField } from "../components/ui/form-field";
 import { Input } from "../components/ui/input";
