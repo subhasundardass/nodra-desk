@@ -92,14 +92,14 @@ function JobsPage() {
   function exportVisible() { downloadJobsCsv(visibleJobs); }
 
   const counts = useMemo(() => {
-    const all = jobs.data ?? [];
+    const all = visibleJobs;
     return {
       total: all.length,
       running: all.filter((job) => ["running", "pending", "queued"].includes(job.status.toLowerCase())).length,
       completed: all.filter((job) => ["completed", "success"].includes(job.status.toLowerCase())).length,
       failed: all.filter((job) => ["failed", "cancelled"].includes(job.status.toLowerCase())).length,
     };
-  }, [jobs.data]);
+  }, [visibleJobs]);
 
   return (
     <div className="workspace-page">
