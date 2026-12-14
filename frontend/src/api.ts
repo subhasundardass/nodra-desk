@@ -304,3 +304,52 @@ export async function cancelDocument(doctype: string, name: string): Promise<voi
     { method: "POST" },
   ), "Could not cancel document");
 }
+
+
+export type DocumentListResult = {
+  items: DocumentRecord[];
+  total: number;
+  limit: number;
+  offset: number;
+};
+
+export type DocumentListOptions = {
+  search?: string;
+  filters?: Record<string, string>;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+  limit?: number;
+  offset?: number;
+};
+
+export async function listDocuments(
+  doctype: string,
+  options: DocumentListOptions = {},
+): Promise<DocumentListResult> {
+  const limit = options.limit ?? 20;
+  const offset = options.offset ?? 0;
+  const filters = options.filters ?? {};
+  const sortBy = options.sortBy ?? "name";
+  const sortOrder = options.sortOrder ?? "asc";
+
+  if (isDesktop()) {
+    const service = await desktopService();
+    return service.ListDocuments(
+      sessionToken(), doctype, options.search ?? "", filters,
+      sortBy, sortOrder, limit, offset,
+    ) as Promise<DocumentListResult>;
+  }
+
+  const params = new URLSearchParams({
+    q: options.search ?? "",
+    filters: JSON.stringify(filters),
+    sort_by: sortBy,
+    sort_order: sortOrder,
+    limit: String(limit),
+    offset: String(offset),
+  });
+  return readJSON(
+    await apiRequest(`/api/v1/documents/${encodeURIComponent(doctype)}?${params.toString()}`),
+    "Could not load documents",
+  );
+}
