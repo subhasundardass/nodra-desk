@@ -78,7 +78,7 @@ export function Toolbar({
                       className="erp-toolbar-icon"
                       aria-hidden="true"
                       size={16}
-                      strokeWidth={1.7}
+                      strokeWidth={2.2}
                     />
                     <span>{action.label}</span>
                   </Button>
