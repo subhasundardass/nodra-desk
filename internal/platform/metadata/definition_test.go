@@ -195,3 +195,16 @@ func TestServicePlansAgainstPublishedRevision(t *testing.T) {
 		t.Fatalf("unexpected plan: %#v", plan)
 	}
 }
+
+
+func TestValidateReservesChildOwnershipColumns(t *testing.T) {
+	for _, fieldname := range []string{"parent_id", "parent_doctype", "parent_field", "idx"} {
+		definition := Definition{
+			Name: "ChildRow", Module: "Test", IsChild: true,
+			Fields: []Field{{Fieldname: fieldname, Label: "Reserved", Fieldtype: "Data"}},
+		}
+		if err := definition.Validate(); err == nil || !strings.Contains(err.Error(), "reserved by the framework") {
+			t.Errorf("fieldname %q should be reserved, got error %v", fieldname, err)
+		}
+	}
+}

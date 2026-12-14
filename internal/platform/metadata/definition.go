@@ -226,6 +226,7 @@ func (d Definition) Validate() error {
 	reserved := map[string]bool{
 		"id": true, "owner": true, "created_at": true,
 		"updated_at": true, "revision": true, "docstatus": true,
+		"parent_id": true, "parent_doctype": true, "parent_field": true, "idx": true,
 	}
 
 	for i, field := range d.Fields {
