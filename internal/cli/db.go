@@ -12,9 +12,9 @@ import (
 // newDBCommand groups database inspection and migration commands.
 func newDBCommand() *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "db",
+		Use: "db",
 		Short: "Inspect and migrate the application database",
-		Long:  "Inspect database connectivity and synchronize the physical schema with published DocType definitions.",
+		Long: "Inspect database connectivity and synchronize the physical schema with published DocType definitions.",
 	}
 	cmd.AddCommand(newDBStatusCommand(), newDBMigrateCommand())
 	return cmd
@@ -23,17 +23,14 @@ func newDBCommand() *cobra.Command {
 func newDBStatusCommand() *cobra.Command {
 	var configPath string
 	cmd := &cobra.Command{
-		Use:   "status",
+		Use: "status",
 		Short: "Show database connection status",
-		Long:  "Verify that the configured database accepts connections without running schema migrations.",
-		Args:  cobra.NoArgs,
+		Long: "Verify that the configured database accepts connections without running schema migrations.",
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cfg, db, err := openConfiguredDatabase(cmd.Context(), configPath)
-			if err != nil {
-				return err
-			}
+			if err != nil { return err }
 			defer db.Close()
-
 			cmd.Printf("Database status: connected\n")
 			cmd.Printf("Driver:          %s\n", cfg.Database.Driver)
 			return nil
@@ -44,59 +41,50 @@ func newDBStatusCommand() *cobra.Command {
 }
 
 type databaseMigrationSummary struct {
-	DocTypes        int
-	Columns         int
-	Indexes         int
-	TablesCreated   int
-	ColumnsAdded    int
-	IndexesAdded    int
-	IndexesUpdated  int
-	IndexesRemoved  int
+	DocTypes int
+	Columns int
+	Indexes int
+	TablesCreated int
+	ColumnsAdded int
+	IndexesAdded int
+	IndexesUpdated int
+	IndexesRemoved int
 	DocTypesUpdated int
-	AlreadyCurrent  int
-	Skipped         int
-	Failed          int
+	AlreadyCurrent int
+	Skipped int
+	Failed int
 }
 
 func newDBMigrateCommand() *cobra.Command {
 	var configPath string
 	cmd := &cobra.Command{
-		Use:   "migrate",
+		Use: "migrate",
 		Short: "Create and synchronize DocType database schemas",
-		Long:  "Synchronize all published DocType tables, columns, and indexes with their metadata definitions. Safe supported changes are applied automatically. Breaking or unsupported changes are reported and left untouched.",
-		Args:  cobra.NoArgs,
+		Long: "Synchronize all published DocType tables, columns, and indexes with their metadata definitions. Child DocType tables are prepared before parent tables. Safe supported changes are applied automatically; breaking or unsupported changes are reported and left untouched.",
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cfg, db, err := openConfiguredDatabase(cmd.Context(), configPath)
-			if err != nil {
-				return err
-			}
+			if err != nil { return err }
 			defer db.Close()
 
-			// This explicit command also ensures Nodra's Ent-managed framework
-			// tables (including metadata and migration history) exist.
+			// Ent owns framework metadata/history tables; DocType data tables
+			// are managed separately from published metadata below.
 			if err := db.Client().Schema.Create(cmd.Context()); err != nil {
 				return fmt.Errorf("synchronize framework database schema: %w", err)
 			}
-
 			items, err := newMetadataRepository(db).ListPublished(cmd.Context())
-			if err != nil {
-				return fmt.Errorf("list published DocTypes: %w", err)
-			}
-			service, err := newMigrationService(cfg, db)
-			if err != nil {
-				return err
-			}
+			if err != nil { return fmt.Errorf("list published DocTypes: %w", err) }
+			items, err = orderDocTypesForMigration(items)
+			if err != nil { return fmt.Errorf("validate published DocType relations: %w", err) }
 
-			type plannedMigration struct {
-				preview migrations.MigrationPreview
-			}
+			service, err := newMigrationService(cfg, db)
+			if err != nil { return err }
+			type plannedMigration struct { preview migrations.MigrationPreview }
 			plans := make([]plannedMigration, 0, len(items))
 			summary := databaseMigrationSummary{DocTypes: len(items)}
 			for _, item := range items {
 				preview, err := service.Preview(cmd.Context(), item.Definition)
-				if err != nil {
-					return fmt.Errorf("plan DocType %q: %w", item.Definition.Name, err)
-				}
+				if err != nil { return fmt.Errorf("plan DocType %q: %w", item.Definition.Name, err) }
 				summary.Columns += len(preview.DesiredSchema.Table.Columns)
 				summary.Indexes += len(preview.DesiredSchema.Table.Indexes)
 				plans = append(plans, plannedMigration{preview: preview})
@@ -119,33 +107,26 @@ func newDBMigrateCommand() *cobra.Command {
 					}
 					continue
 				}
-
 				if err := service.Execute(cmd.Context(), preview, migrations.MigrationApproval{Approved: true}); err != nil {
 					summary.Failed++
 					writeDatabaseMigrationSummary(cmd, summary)
 					return fmt.Errorf("migrate DocType %q: %w", preview.DocType, err)
 				}
-
 				createdTable := preview.ExistingSchema == nil
 				if createdTable {
 					summary.TablesCreated++
-					if len(preview.DesiredSchema.Table.Columns) > 0 {
-						summary.ColumnsAdded += len(preview.DesiredSchema.Table.Columns) - 1
-					}
+					if len(preview.DesiredSchema.Table.Columns) > 0 { summary.ColumnsAdded += len(preview.DesiredSchema.Table.Columns) - 1 }
 					cmd.Printf("[CREATED] %s (table %s)\n", preview.DocType, preview.Plan.Table)
 				} else {
 					summary.DocTypesUpdated++
 					cmd.Printf("[UPDATED] %s\n", preview.DocType)
 				}
-
 				droppedIndexes := make(map[string]bool)
 				createdIndexes := make(map[string]bool)
 				for _, operation := range operations {
 					switch operation.Kind {
 					case "add_column":
-						if !createdTable {
-							summary.ColumnsAdded++
-						}
+						if !createdTable { summary.ColumnsAdded++ }
 					case "create_index":
 						createdIndexes[operation.Index] = true
 						summary.IndexesAdded++
@@ -157,16 +138,11 @@ func newDBMigrateCommand() *cobra.Command {
 					if createdIndexes[name] {
 						summary.IndexesUpdated++
 						summary.IndexesAdded--
-					} else {
-						summary.IndexesRemoved++
-					}
+					} else { summary.IndexesRemoved++ }
 				}
 			}
-
 			writeDatabaseMigrationSummary(cmd, summary)
-			if summary.Skipped > 0 {
-				return fmt.Errorf("%d DocType(s) require manual migration review", summary.Skipped)
-			}
+			if summary.Skipped > 0 { return fmt.Errorf("%d DocType(s) require manual migration review", summary.Skipped) }
 			return nil
 		},
 	}
