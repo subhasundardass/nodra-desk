@@ -304,7 +304,7 @@ function DocTypeFormPage() {
                   disabled={busy || isExisting}
                 />
               </div>
-              <Button type="button" variant="outline" disabled={busy || !documentName.trim()} onClick={loadDocument}>
+              <Button type="button" variant="outline" disabled={busy || !documentName.trim()} onClick={() => void loadDocument()}>
                 <Search size={14} /> Load
               </Button>
               <Button type="button" variant="outline" disabled={busy} onClick={startNewDocument}>
