@@ -2,7 +2,6 @@ package documents
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -180,4 +179,3 @@ func (r *Repository) List(ctx context.Context, docType string, options ListOptio
 	return ListResult{Items: items, Total: total, Limit: options.Limit, Offset: options.Offset}, nil
 }
 
-var _ = sql.ErrNoRows
