@@ -46,7 +46,7 @@ func TestMapperMapsDefinition(t *testing.T) {
 		t.Errorf("DocType = %q, want SalesInvoice", result.DocType)
 	}
 
-	if result.Table.Name != "dt_salesinvoice" {
+	if result.Table.Name != "tbl_salesinvoice" {
 		t.Errorf("table name = %q, want dt_salesinvoice", result.Table.Name)
 	}
 
@@ -55,11 +55,11 @@ func TestMapperMapsDefinition(t *testing.T) {
 		columns[column.Name] = column
 	}
 
-	// Verify stable FieldID-based physical column names.
+	// Verify Fieldname-based physical column names.
 	expectedColumns := map[string]DataType{
-		"f_fld_customer":     TypeText,
-		"f_fld_amount":       TypeDecimal,
-		"f_fld_posting_date": TypeDate,
+		"customer":     TypeText,
+		"grand_total":       TypeDecimal,
+		"posting_date": TypeDate,
 	}
 
 	for name, expectedType := range expectedColumns {
@@ -128,7 +128,7 @@ func TestMapperDoesNotCreateDuplicateIndexes(t *testing.T) {
 
 	count := 0
 	for _, index := range result.Table.Indexes {
-		if len(index.Columns) == 1 && index.Columns[0] == "f_fld_customer" {
+		if len(index.Columns) == 1 && index.Columns[0] == "customer" {
 			count++
 		}
 	}
@@ -234,9 +234,9 @@ func TestDialectRejectsControlCharactersInIdentifiers(t *testing.T) {
 	}
 }
 
-// TestMapperUsesFieldID verifies that changing a field's display name does
-// not change its physical database column name.
-func TestMapperUsesFieldID(t *testing.T) {
+// TestMapperUsesFieldname verifies that the physical database column follows
+// the fieldname rather than the internal FieldID.
+func TestMapperUsesFieldname(t *testing.T) {
 	mapper := NewMapper()
 
 	first := metadata.Definition{
@@ -285,19 +285,19 @@ func TestMapperUsesFieldID(t *testing.T) {
 	secondFound := false
 
 	for _, column := range firstSchema.Table.Columns {
-		if column.Name == "f_fld_001" {
+		if column.Name == "customer_name" {
 			firstFound = true
 		}
 	}
 
 	for _, column := range secondSchema.Table.Columns {
-		if column.Name == "f_fld_001" {
+		if column.Name == "display_name" {
 			secondFound = true
 		}
 	}
 
 	if !firstFound || !secondFound {
-		t.Error("physical column name should remain stable when Fieldname changes")
+		t.Error("physical column name should follow Fieldname when it changes")
 	}
 }
 
