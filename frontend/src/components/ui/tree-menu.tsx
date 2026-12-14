@@ -16,7 +16,7 @@ export function TreeMenu({ items, selectedId, defaultExpandedIds = [], ariaLabel
       const selected = item.id === selectedId;
       const Icon = item.icon;
       return (
-        <li className="tree-menu-node" key={item.id} role="none">
+        <li className="tree-menu-node" key={item.id}>
           <div className="tree-menu-row">
             {hasChildren ? (
               <button type="button" className="tree-menu-toggle" aria-label={`${expanded ? "Collapse" : "Expand"} ${item.label}`} aria-expanded={expanded} onClick={() => toggleExpanded(item.id)}>
@@ -28,10 +28,10 @@ export function TreeMenu({ items, selectedId, defaultExpandedIds = [], ariaLabel
               <span className="tree-menu-label">{item.label}</span>
             </button>
           </div>
-          {hasChildren && expanded ? <ul className="tree-menu-children" role="group">{renderItems(item.children!)}</ul> : null}
+          {hasChildren && expanded ? <ul className="tree-menu-children">{renderItems(item.children!)}</ul> : null}
         </li>
       );
     });
   }
-  return <nav className="tree-menu" aria-label={ariaLabel}><ul className="tree-menu-root" role="tree">{renderItems(items)}</ul></nav>;
+  return <nav className="tree-menu" aria-label={ariaLabel}><ul className="tree-menu-root">{renderItems(items)}</ul></nav>;
 }

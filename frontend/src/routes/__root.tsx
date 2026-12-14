@@ -12,8 +12,8 @@ import {
 } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-import { BriefcaseBusiness, ClipboardList, House, Layers3 } from "lucide-react";
 import { TreeMenu, type TreeMenuItem } from "../components/ui/tree-menu";
+import { findActiveNavigation, navigationDefinition } from "../navigation";
 
 import "../style.css";
 
@@ -43,9 +43,12 @@ function RootComponent() {
 
   useEffect(() => {
     const media = window.matchMedia("(max-width: 1100px)");
+    const storedPreference = window.localStorage.getItem("nodra-desk.sidebar-collapsed");
+    if (storedPreference === "true") setSidebarPreference(true);
+    if (storedPreference === "false") setSidebarPreference(false);
+
     const updateCompactMode = () => {
       setIsCompactWindow(media.matches);
-      setSidebarPreference(null);
     };
 
     updateCompactMode();
@@ -53,17 +56,17 @@ function RootComponent() {
     return () => media.removeEventListener("change", updateCompactMode);
   }, []);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const currentPage = pathname === "/jobs" ? "Background jobs" : "Overview";
   const navigate = useNavigate();
-  const selectedId = pathname === "/jobs" ? "background-jobs" : "overview";
-  const navigationItems: TreeMenuItem[] = [
-    { id: "workspace", label: "Workspace", icon: BriefcaseBusiness, children: [
-      { id: "overview", label: "Overview", icon: House, onSelect: () => void navigate({ to: "/" }) },
-    ] },
-    { id: "operations", label: "Operations", icon: ClipboardList, children: [
-      { id: "background-jobs", label: "Background jobs", icon: Layers3, onSelect: () => void navigate({ to: "/jobs" }) },
-    ] },
-  ];
+  const activeNavigation = findActiveNavigation(pathname);
+  const currentPage = activeNavigation?.label ?? "Nodra Desk";
+  const selectedId = activeNavigation?.id;
+  const navigationItems: TreeMenuItem[] = navigationDefinition.map((section) => ({
+    ...section,
+    children: section.children?.map((item) => ({
+      ...item,
+      onSelect: item.to ? () => void navigate({ to: item.to }) : undefined,
+    })),
+  }));
 
   return (
     <RootDocument>
@@ -98,7 +101,11 @@ function RootComponent() {
               <button
                 type="button"
                 className="sidebar-toggle"
-                onClick={() => setSidebarPreference(!sidebarCollapsed)}
+                onClick={() => {
+                  const nextCollapsed = !sidebarCollapsed;
+                  setSidebarPreference(nextCollapsed);
+                  window.localStorage.setItem("nodra-desk.sidebar-collapsed", String(nextCollapsed));
+                }}
                 aria-label={sidebarCollapsed ? "Open navigation panel" : "Collapse navigation panel"}
                 aria-expanded={!sidebarCollapsed}
                 title={sidebarCollapsed ? "Open navigation panel" : "Collapse navigation panel"}
