@@ -12,7 +12,7 @@ export function Input({ className, type = "text", ref, ...props }: InputProps) {
       ref={ref}
       type={type}
       className={cn(
-        "flex h-[var(--erp-control-height)] w-full min-w-0 rounded-[1px] border border-[#9ba9b7] bg-[#ffffff] px-2 text-[14px] font-bold text-[#202020] shadow-[inset_1px_1px_2px_rgba(0,0,0,0.10)] outline-none placeholder:font-normal placeholder:text-[#888888] focus:border-[#316ac5] focus:shadow-[inset_1px_1px_2px_rgba(0,0,0,0.08),0_0_0_1px_#316ac5] disabled:cursor-not-allowed disabled:bg-[#eeeeee] disabled:text-[#808080]",
+        "flex h-[var(--erp-control-height)] w-full min-w-0 rounded-[1px] border border-[#9ba9b7] bg-[#ffffff] px-2 text-[length:var(--erp-control-font-size)] font-medium text-[#202020] shadow-[inset_1px_1px_2px_rgba(0,0,0,0.10)] outline-none placeholder:font-normal placeholder:text-[#888888] focus:border-[#316ac5] focus:shadow-[inset_1px_1px_2px_rgba(0,0,0,0.08),0_0_0_1px_#316ac5] disabled:cursor-not-allowed disabled:bg-[#eeeeee] disabled:text-[#808080]",
         className,
       )}
       {...props}

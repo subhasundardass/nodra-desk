@@ -46,6 +46,9 @@
   --input: #9ba9b7;
   --ring: #005fb8;
   --erp-control-height: 28px;
+  --erp-control-font-size: 13px;
+  --erp-control-font-weight: 500;
+  --erp-control-radius: 2px;
   --erp-row-height: 30px;
   --color-ink: #202020;
   --color-muted: #626262;
@@ -201,6 +204,9 @@ select, textarea {
   min-width: 0;
   color: #202020;
   background: #fff;
+  border-radius: var(--erp-control-radius);
+  font-size: var(--erp-control-font-size);
+  font-weight: var(--erp-control-font-weight);
 }
 input::placeholder, textarea::placeholder { color: #888; opacity: 1; }
 input:disabled, select:disabled, textarea:disabled { cursor: not-allowed; }
