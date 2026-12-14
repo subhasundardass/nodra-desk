@@ -364,7 +364,7 @@ func TestDialectQuotesIdentifiers(t *testing.T) {
 // complete create-table operation and the required index operations.
 func TestPlannerCreatesNewTable(t *testing.T) {
 	desired := TableSchema{
-		Name:    "dt_customer",
+		Name:    "tbl_customer",
 		DocType: "Customer",
 		Columns: []ColumnSchema{
 			{Name: "id", DataType: TypeInteger, PrimaryKey: true, System: true},
@@ -385,8 +385,8 @@ func TestPlannerCreatesNewTable(t *testing.T) {
 		t.Errorf("plan DocType = %q, want Customer", plan.DocType)
 	}
 
-	if plan.Table != "dt_customer" {
-		t.Errorf("plan Table = %q, want dt_customer", plan.Table)
+	if plan.Table != "tbl_customer" {
+		t.Errorf("plan Table = %q, want tbl_customer", plan.Table)
 	}
 
 	if len(plan.Operations) == 0 {
@@ -424,7 +424,7 @@ func TestPlannerCreatesNewTable(t *testing.T) {
 // column that exists in the desired schema but not in the database schema.
 func TestPlannerDetectsAddedColumn(t *testing.T) {
 	existing := &TableSchema{
-		Name:    "dt_customer",
+		Name:    "tbl_customer",
 		DocType: "Customer",
 		Columns: []ColumnSchema{
 			{Name: "id", DataType: TypeInteger, PrimaryKey: true, System: true},
@@ -432,7 +432,7 @@ func TestPlannerDetectsAddedColumn(t *testing.T) {
 	}
 
 	desired := TableSchema{
-		Name:    "dt_customer",
+		Name:    "tbl_customer",
 		DocType: "Customer",
 		Columns: []ColumnSchema{
 			{Name: "id", DataType: TypeInteger, PrimaryKey: true, System: true},
@@ -462,7 +462,7 @@ func TestPlannerDetectsAddedColumn(t *testing.T) {
 // is identified as a breaking migration.
 func TestPlannerDetectsRemovedColumn(t *testing.T) {
 	existing := &TableSchema{
-		Name: "dt_customer",
+		Name: "tbl_customer",
 		Columns: []ColumnSchema{
 			{Name: "id", DataType: TypeInteger, PrimaryKey: true, System: true},
 			{Name: "f_old_field", DataType: TypeText, Nullable: true},
@@ -470,7 +470,7 @@ func TestPlannerDetectsRemovedColumn(t *testing.T) {
 	}
 
 	desired := TableSchema{
-		Name: "dt_customer",
+		Name: "tbl_customer",
 		Columns: []ColumnSchema{
 			{Name: "id", DataType: TypeInteger, PrimaryKey: true, System: true},
 		},
@@ -501,18 +501,18 @@ func TestPlannerDetectsRemovedColumn(t *testing.T) {
 
 func TestPlannerPreservesCustomIndexes(t *testing.T) {
 	existing := &TableSchema{
-		Name: "dt_customer",
+		Name: "tbl_customer",
 		Columns: []ColumnSchema{
 			{Name: "id", DataType: TypeInteger, PrimaryKey: true, System: true},
 			{Name: "name", DataType: TypeText, Nullable: false, System: true},
 		},
 		Indexes: []IndexSchema{
 			{Name: "custom_customer_lookup", Columns: []string{"name"}},
-			{Name: "idx_dt_customer_f_old_field", Columns: []string{"name"}},
+			{Name: "idx_tbl_customer_f_old_field", Columns: []string{"name"}},
 		},
 	}
 	desired := TableSchema{
-		Name: "dt_customer",
+		Name: "tbl_customer",
 		Columns: []ColumnSchema{
 			{Name: "id", DataType: TypeInteger, PrimaryKey: true, System: true},
 			{Name: "name", DataType: TypeText, Nullable: false, System: true},
@@ -528,7 +528,7 @@ func TestPlannerPreservesCustomIndexes(t *testing.T) {
 		t.Fatalf("operations = %d, want one stale managed-index removal", len(plan.Operations))
 	}
 	if plan.Operations[0].Kind != OperationDropIndex ||
-		plan.Operations[0].Index != "idx_dt_customer_f_old_field" {
+		plan.Operations[0].Index != "idx_tbl_customer_f_old_field" {
 		t.Fatalf("unexpected operation: %#v", plan.Operations[0])
 	}
 }

@@ -75,7 +75,7 @@ func newDocTypePublishCommand() *cobra.Command {
 	var configPath string
 	cmd := &cobra.Command{
 		Use:   "publish <path>",
-		Short: "Publish a DocType definition to the application database",
+		Short: "Publish a DocType definition",
 		Long:  "Validate a doctype.json file and publish it as a new immutable metadata revision. Run 'nodra db migrate' afterward to synchronize its physical table.",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {

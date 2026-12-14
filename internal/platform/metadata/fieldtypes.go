@@ -1,7 +1,5 @@
 package metadata
 
-import "strings"
-
 // FieldTypeKind describes how a field participates in document storage.
 type FieldTypeKind string
 
@@ -49,10 +47,4 @@ func IsSupportedFieldType(name string) bool {
 		}
 	}
 	return false
-}
-
-// NormalizeFieldType trims surrounding whitespace without changing the
-// canonical identifier's casing. Callers should still validate the result.
-func NormalizeFieldType(name string) string {
-	return strings.TrimSpace(name)
 }
