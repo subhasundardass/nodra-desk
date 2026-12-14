@@ -56,16 +56,17 @@ type IndexSchema struct {
 }
 
 // ChildRelationSchema describes a Table field relationship.
-//
-// Child rows are stored separately from the parent document.
-// This structure records the relationship metadata; physical child
-// table creation is outside the current Phase 1 schema planner.
+// A child DocType may be referenced by more than one parent field, so the
+// relation identity includes both the parent DocType and fieldname.
 type ChildRelationSchema struct {
-	FieldID      string
-	Fieldname    string
-	ChildDocType string
-	ParentColumn string
-	OrderColumn  string
+	ParentDocType string
+	FieldID       string
+	Fieldname     string
+	ChildDocType  string
+	ParentColumn  string
+	ParentTypeColumn string
+	ParentFieldColumn string
+	OrderColumn   string
 }
 
 // DocTypeSchema is the physical schema representation of a DocType.

@@ -567,3 +567,51 @@ func TestPlannerPreservesCustomIndexes(t *testing.T) {
 		t.Fatalf("unexpected operation: %#v", plan.Operations[0])
 	}
 }
+
+
+func TestMapperAddsChildOwnershipColumnsAndIndex(t *testing.T) {
+	definition := metadata.Definition{
+		Name: "InvoiceLine", Module: "Accounts", IsChild: true,
+		Fields: []metadata.Field{
+			{Fieldname: "item_code", Label: "Item Code", Fieldtype: "Data"},
+		},
+	}
+	result, err := NewMapper().Map(definition)
+	if err != nil {
+		t.Fatalf("Map() returned error: %v", err)
+	}
+
+	columns := make(map[string]ColumnSchema)
+	for _, column := range result.Table.Columns {
+		columns[column.Name] = column
+	}
+	for _, name := range []string{"parent_id", "parent_doctype", "parent_field", "idx"} {
+		column, ok := columns[name]
+		if !ok {
+			t.Errorf("child table is missing ownership column %q", name)
+			continue
+		}
+		if !column.System || column.Nullable {
+			t.Errorf("child ownership column %q must be required and system-managed", name)
+		}
+	}
+
+	found := false
+	for _, index := range result.Table.Indexes {
+		if index.Name == "idx_tbl_invoiceline_parent_lookup" {
+			found = true
+			want := []string{"parent_doctype", "parent_id", "parent_field", "idx"}
+			if len(index.Columns) != len(want) {
+				t.Fatalf("parent index columns = %#v, want %#v", index.Columns, want)
+			}
+			for i := range want {
+				if index.Columns[i] != want[i] {
+					t.Errorf("parent index column %d = %q, want %q", i, index.Columns[i], want[i])
+				}
+			}
+		}
+	}
+	if !found {
+		t.Error("child table is missing its composite parent lookup index")
+	}
+}
