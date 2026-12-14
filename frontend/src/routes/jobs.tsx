@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { createColumnHelper } from "@tanstack/react-table";
-import { ChartNoAxesCombined, Columns3, FilePenLine, List } from "lucide-react";
+import { Check, FileDown, Play, Plus, Printer, RefreshCw, RotateCcw, Search, X, ChartNoAxesCombined, Columns3, FilePenLine, List } from "lucide-react";
 
 import { createJob, listJobs, type Job } from "../api";
 import { Badge } from "../components/ui/badge";
@@ -185,56 +185,114 @@ function JobsPage() {
             : "Monitor, create and review tasks handled by the application runtime."
         }
         actions={
-          <>
-            {view !== "form" && (
-              <WorkspaceViewSwitcher
-                value={view}
-                options={[...viewOptions]}
-                onChange={setView}
-              />
-            )}
-            {view === "form" ? (
-              <FormToolbar
-                onSave={saveForm}
-                onCancel={closeForm}
-                onReset={() => setName("")}
-                saving={create.isPending}
-                canSave={!!name.trim()}
-              />
-            ) : view === "list" ? (
-              <ListToolbar
-                onNew={openCreate}
-                onRefresh={() => void jobs.refetch()}
-                onExport={exportVisible}
-                onPrint={() => window.print()}
-                canExport={visibleJobs.length > 0}
-                searchOpen={searchOpen}
-                searchTerm={searchTerm}
-                onToggleSearch={toggleSearch}
-                onSearchChange={setSearchTerm}
-                onCloseSearch={closeSearch}
-              />
-            ) : view === "kanban" ? (
-              <KanbanToolbar
-                onNew={openCreate}
-                onRefresh={() => void jobs.refetch()}
-                onSearch={toggleSearch}
-                searchOpen={searchOpen}
-                searchTerm={searchTerm}
-                onToggleSearch={toggleSearch}
-                onSearchChange={setSearchTerm}
-                onCloseSearch={closeSearch}
-              />
-            ) : (
-              <ReportToolbar
-                onRun={() => void jobs.refetch()}
-                onExport={exportVisible}
-                onPrint={() => window.print()}
-                canExport={visibleJobs.length > 0}
-                running={jobs.isFetching}
-              />
-            )}
-          </>
+          <Toolbar
+            leading={
+              view !== "form" ? (
+                <WorkspaceViewSwitcher
+                  value={view}
+                  options={[...viewOptions]}
+                  onChange={setView}
+                />
+              ) : null
+            }
+            actions={[
+              {
+                id: "refresh",
+                label: "Refresh",
+                icon: RefreshCw,
+                group: "common",
+                onClick: () => void jobs.refetch(),
+                enabled: view !== "form" && !jobs.isFetching,
+              },
+              {
+                id: "search",
+                label: "Search",
+                icon: Search,
+                group: "common",
+                onClick: toggleSearch,
+                enabled: view !== "form",
+              },
+              {
+                id: "export",
+                label: "Export",
+                icon: FileDown,
+                group: "common",
+                onClick: exportVisible,
+                enabled: view !== "form" && visibleJobs.length > 0,
+              },
+              {
+                id: "print",
+                label: "Print",
+                icon: Printer,
+                group: "common",
+                onClick: () => window.print(),
+                enabled: view !== "form" && visibleJobs.length > 0,
+              },
+              {
+                id: "new",
+                label: "New",
+                icon: Plus,
+                group: "view",
+                onClick: openCreate,
+                visible: view === "list" || view === "kanban",
+              },
+              {
+                id: "run-report",
+                label: jobs.isFetching ? "Running…" : "Run",
+                icon: Play,
+                group: "view",
+                onClick: () => void jobs.refetch(),
+                visible: view === "report",
+                enabled: !jobs.isFetching,
+              },
+              {
+                id: "save",
+                label: create.isPending ? "Saving…" : "Save",
+                icon: Check,
+                group: "document",
+                onClick: saveForm,
+                visible: view === "form",
+                enabled: !!name.trim() && !create.isPending,
+              },
+              {
+                id: "reset",
+                label: "Reset",
+                icon: RotateCcw,
+                group: "document",
+                onClick: () => setName(""),
+                visible: view === "form",
+              },
+              {
+                id: "cancel",
+                label: "Cancel",
+                icon: X,
+                group: "document",
+                onClick: closeForm,
+                visible: view === "form",
+              },
+            ] satisfies ToolbarAction[]}
+            trailing={
+              searchOpen && view !== "form" ? (
+                <div className="erp-toolbar-search">
+                  <Input
+                    aria-label="Search records"
+                    value={searchTerm}
+                    onChange={(event) => setSearchTerm(event.target.value)}
+                    placeholder="Search records…"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Close search"
+                    onClick={closeSearch}
+                  >
+                    <X size={14} />
+                  </Button>
+                </div>
+              ) : null
+            }
+          />
         }
       />
 
