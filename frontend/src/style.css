@@ -21,7 +21,7 @@
 }
 
 :root {
-  font-family: "Roboto", "Segoe UI", Arial, sans-serif;
+  font-family: "Cascadia Code", "Cascadia Mono", Consolas, monospace;
   font-weight: 500;
   color: #202020;
   background: #f3f3f3;
