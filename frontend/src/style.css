@@ -274,3 +274,13 @@ input:disabled, select:disabled, textarea:disabled { cursor: not-allowed; }
 .erp-toolbar-button { height: 26px !important; gap: 5px; padding: 0 7px; font-size: 12px; font-weight: 500; }
 .erp-toolbar-separator { width: 1px; height: 19px; margin: 0 4px; background: #d0d0d0; }
 .erp-toolbar-trailing { padding: 0 5px; }
+
+.erp-toolbar-meta { display: flex; align-items: center; gap: 10px; }
+.erp-toolbar-search { display: flex; width: min(260px, 32vw); align-items: center; gap: 2px; }
+.erp-toolbar-search input { height: 26px !important; font-size: 12px; }
+@media print {
+  .sidebar, .topbar, .app-footer, .erp-toolbar, .page-heading, .content-panel:first-of-type { display: none !important; }
+  .app-main { margin: 0 !important; }
+  .page-content { padding: 0 !important; }
+  .content-panel { border: 0 !important; }
+}

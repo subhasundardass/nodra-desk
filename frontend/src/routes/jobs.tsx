@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { createColumnHelper } from "@tanstack/react-table";
-import { Plus, RefreshCw } from "lucide-react";
+import { FileDown, Plus, Printer, RefreshCw, Search, X } from "lucide-react";
 
 import { createJob, listJobs, type Job } from "../api";
 import { Badge } from "../components/ui/badge";
@@ -35,12 +35,43 @@ function statusVariant(status: string) {
   }
 }
 
+function downloadJobsCsv(jobs: Job[]) {
+  const quote = (value: unknown) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+  const rows = [
+    ["ID", "Job name", "Status", "Created"],
+    ...jobs.map((job) => [
+      job.id,
+      job.name,
+      job.status,
+      new Date(job.created_at).toLocaleString(),
+    ]),
+  ];
+  const csv = rows.map((row) => row.map(quote).join(",")).join("\r\n");
+  const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "background-jobs.csv";
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
 function JobsPage() {
   const [name, setName] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
   const nameInputRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
 
   const jobs = useQuery({ queryKey: ["jobs"], queryFn: listJobs });
+  const visibleJobs = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase();
+    if (!term) return jobs.data ?? [];
+    return (jobs.data ?? []).filter((job) =>
+      [job.id, job.name, job.status].some((value) =>
+        String(value).toLowerCase().includes(term),
+      ),
+    );
+  }, [jobs.data, searchTerm]);
 
   const create = useMutation({
     mutationFn: createJob,
@@ -98,7 +129,7 @@ function JobsPage() {
         actions={[
           {
             id: "new-job",
-            label: "New job",
+            label: "New",
             icon: Plus,
             onClick: () => nameInputRef.current?.focus(),
           },
@@ -110,8 +141,59 @@ function JobsPage() {
             disabled: jobs.isFetching,
             separatorBefore: true,
           },
+          {
+            id: "search-jobs",
+            label: "Search",
+            icon: Search,
+            onClick: () => {
+              setSearchOpen((open) => !open);
+              if (searchOpen) setSearchTerm("");
+            },
+            separatorBefore: true,
+          },
+          {
+            id: "export-jobs",
+            label: "Export",
+            icon: FileDown,
+            onClick: () => downloadJobsCsv(visibleJobs),
+            disabled: visibleJobs.length === 0,
+            separatorBefore: true,
+          },
+          {
+            id: "print-jobs",
+            label: "Print",
+            icon: Printer,
+            onClick: () => window.print(),
+            disabled: visibleJobs.length === 0,
+          },
         ]}
-        trailing={<span className="count-label">{jobs.data?.length ?? "—"} jobs</span>}
+        trailing={
+          <div className="erp-toolbar-meta">
+            {searchOpen && (
+              <div className="erp-toolbar-search">
+                <Input
+                  aria-label="Search jobs"
+                  value={searchTerm}
+                  onChange={(event) => setSearchTerm(event.target.value)}
+                  placeholder="Find jobs…"
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Close search"
+                  onClick={() => {
+                    setSearchOpen(false);
+                    setSearchTerm("");
+                  }}
+                >
+                  <X size={14} />
+                </Button>
+              </div>
+            )}
+            <span className="count-label">{visibleJobs.length} / {jobs.data?.length ?? "—"} jobs</span>
+          </div>
+        }
       />
 
       <section className="content-panel">
@@ -156,9 +238,9 @@ function JobsPage() {
         ) : (
           <DataTable
             columns={columns}
-            data={jobs.data ?? []}
+            data={visibleJobs}
             getRowId={(job) => String(job.id)}
-            emptyMessage="No jobs have been created yet."
+            emptyMessage={searchTerm ? "No jobs match your search." : "No jobs have been created yet."}
           />
         )}
       </section>
