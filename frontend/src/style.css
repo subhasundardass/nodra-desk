@@ -46,6 +46,17 @@
   --input: #9ba9b7;
   --ring: #005fb8;
   --erp-control-height: 28px;
+  --erp-input-height: 30px;
+  --erp-input-border: #c5cbd2;
+  --erp-input-background: #f7f8fa;
+  --erp-input-text: #202020;
+  --erp-input-placeholder: #888888;
+  --erp-input-inset-shadow: inset 1px 1px 3px rgba(0, 0, 0, 0.12);
+  --erp-input-focus-border: #6b91bd;
+  --erp-input-focus-background: #ffffff;
+  --erp-input-focus-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.08), 0 0 0 1px #6b91bd;
+  --erp-input-disabled-background: #eeeeee;
+  --erp-input-disabled-text: #808080;
   --erp-control-font-size: 13px;
   --erp-control-font-weight: 500;
   --erp-control-radius: 2px;
@@ -193,23 +204,41 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
 .footer-workspace .status-dot { width: 6px; height: 6px; }
 .footer-version { margin-left: auto; }
 
-/* Global native-control baseline only. Component visuals live in shared UI components. */
+/* Global Windows-style form-control baseline. Component classes may add layout only. */
 input, select, textarea, button { font: inherit; }
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-select, button {
-  height: var(--erp-control-height) !important;
-}
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 select, textarea {
   min-width: 0;
-  color: #202020;
-  background: #fff;
+  border: 1px solid var(--erp-input-border);
   border-radius: var(--erp-control-radius);
+  color: var(--erp-input-text);
+  background: var(--erp-input-background);
+  box-shadow: var(--erp-input-inset-shadow);
   font-size: var(--erp-control-font-size);
   font-weight: var(--erp-control-font-weight);
+  outline: none;
 }
-input::placeholder, textarea::placeholder { color: #888; opacity: 1; }
-input:disabled, select:disabled, textarea:disabled { cursor: not-allowed; }
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select {
+  height: var(--erp-input-height) !important;
+}
+textarea {
+  padding: 6px 7px;
+  line-height: 1.4;
+  resize: vertical;
+}
+input::placeholder, textarea::placeholder { color: var(--erp-input-placeholder); opacity: 1; }
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+select:focus, textarea:focus {
+  border-color: var(--erp-input-focus-border);
+  background: var(--erp-input-focus-background);
+  box-shadow: var(--erp-input-focus-shadow);
+}
+input:disabled, select:disabled, textarea:disabled {
+  cursor: not-allowed;
+  background: var(--erp-input-disabled-background);
+  color: var(--erp-input-disabled-text);
+}
 
 /* Responsive application layout */
 @media (max-width: 1000px) {
@@ -721,12 +750,11 @@ html, body, #root { min-width: 960px; }
 .field-sample-meta code { padding: 2px 5px; border: 1px solid #e1e1e1; background: #f7f7f7; color: #687786; font-family: Consolas, monospace; font-size: 10px; }
 .field-sample .grid { gap: 5px; }
 .field-sample label { font-size: 11px; }
-.erp-native-control, .erp-textarea { display: block; width: 100%; min-width: 0; border: 1px solid #9ba9b7; border-radius: 1px; background: #fff; color: #202020; font: 500 13px Roboto, "Segoe UI", Arial, sans-serif; box-shadow: inset 1px 1px 2px #00000012; outline: none; }
-.erp-native-control { height: var(--erp-control-height); padding: 0 7px; }
-.erp-textarea { min-height: 62px; padding: 6px 7px; line-height: 1.4; resize: vertical; }
+.erp-native-control, .erp-textarea { display: block; width: 100%; min-width: 0; font-family: inherit; }
+.erp-native-control { height: var(--erp-input-height) !important; padding: 0 7px; }
+.erp-textarea { min-height: 62px; }
 .erp-textarea-small { min-height: 40px; }
 .erp-json-textarea { font-family: Consolas, "Courier New", monospace; font-size: 12px; }
-.erp-native-control:focus, .erp-textarea:focus { border-color: #316ac5; box-shadow: inset 1px 1px 2px #0000000d, 0 0 0 1px #316ac5; }
 .erp-link-control, .erp-currency-control { display: flex; min-width: 0; align-items: center; gap: 4px; }
 .erp-link-control .erp-native-control, .erp-currency-control > input { flex: 1 1 0; }
 .erp-currency-control > span { display: grid; width: 30px; height: var(--erp-control-height); flex: 0 0 30px; place-items: center; border: 1px solid #c5c5c5; background: #f2f2f2; color: #555; font-size: 12px; }
@@ -876,5 +904,5 @@ input[type="number"],
 }
 
 
-/* Slightly taller, softly inset Windows-style text inputs. */
-.erp-input { height: 30px !important; }
+/* Shared Input component uses the same global control tokens. */
+.erp-input { height: var(--erp-input-height) !important; }
