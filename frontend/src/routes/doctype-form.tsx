@@ -15,6 +15,7 @@ import { FieldRenderer, type DocField } from "../components/fields";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { InlineFormField } from "../components/ui/inline-form-field";
+import { DocumentList } from "../components/documents/document-list";
 import { WorkspaceHeader, WorkspaceSection } from "../components/ui/workspace";
 
 export const Route = createFileRoute("/doctype-form")({
@@ -124,15 +125,15 @@ function DocTypeFormPage() {
     setFeedback(null);
   }
 
-  async function loadDocument() {
-    if (!activeName || !documentName.trim()) {
+  async function loadDocument(targetName = documentName) {
+    if (!activeName || !targetName.trim()) {
       setFeedback({ kind: "error", message: "Enter a document name before loading." });
       return;
     }
     setBusy(true);
     setFeedback(null);
     try {
-      const document = await getDocument(activeName, documentName.trim());
+      const document = await getDocument(activeName, targetName.trim());
       setDocumentName(document.name);
       setValues(document.values ?? {});
       setDocStatus(document.docstatus ?? 0);
@@ -267,6 +268,15 @@ function DocTypeFormPage() {
               </div>
               <span className="document-status">{statusLabel(docStatus)}</span>
             </div>
+
+            <DocumentList
+              doctype={activeName}
+              fields={definition.fields}
+              onOpen={(name) => {
+                setDocumentName(name);
+                void loadDocument(name);
+              }}
+            />
 
             <div className="flex flex-wrap items-end gap-2 border-b border-[#d8d8d8] px-3 py-3">
               <div className="min-w-56 flex-1">
