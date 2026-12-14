@@ -17,6 +17,18 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Install Wails CLI
+        run: |
+          go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+        working-directory: .
+      - name: Generate desktop bindings
+        run: wails3 generate bindings -ts -f "-tags desktop" ./cmd/desktop
+        working-directory: .
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
