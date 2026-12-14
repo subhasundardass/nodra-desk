@@ -5,7 +5,7 @@ import type { ButtonHTMLAttributes } from "react";
 import { cn } from "../../lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex h-7 items-center justify-center gap-1.5 whitespace-nowrap rounded-[2px] border px-3 text-[13px] font-semibold shadow-[inset_1px_1px_0_#ffffff,inset_-1px_-1px_0_#c8c8c8] transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#005fb8] disabled:cursor-not-allowed disabled:opacity-60",
+  "inline-flex h-[var(--erp-control-height)] items-center justify-center gap-1.5 whitespace-nowrap rounded-[2px] border px-3 text-[13px] font-semibold shadow-[inset_1px_1px_0_#ffffff,inset_-1px_-1px_0_#c8c8c8] transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#005fb8] disabled:cursor-not-allowed disabled:opacity-60",
   {
     variants: {
       variant: {
@@ -16,9 +16,9 @@ const buttonVariants = cva(
         destructive: "border-[#a4262c] bg-[#c42b32] text-white shadow-[inset_1px_1px_0_#ffffff55,inset_-1px_-1px_0_#7d171c] hover:bg-[#a4262c] active:translate-y-px",
       },
       size: {
-        default: "h-7 px-3",
-        sm: "h-6 px-2 text-xs",
-        icon: "size-7 p-0",
+        default: "h-[var(--erp-control-height)] px-3",
+        sm: "h-[var(--erp-control-height)] px-2 text-xs",
+        icon: "size-[var(--erp-control-height)] p-0",
       },
     },
     defaultVariants: { variant: "default", size: "default" },

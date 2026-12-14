@@ -173,6 +173,10 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
 /* Global native-control baseline only. Component visuals live in shared UI components. */
 input, select, textarea, button { font: inherit; }
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select, button {
+  height: var(--erp-control-height) !important;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 select, textarea {
   min-width: 0;
   color: #202020;
