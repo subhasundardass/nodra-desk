@@ -156,7 +156,8 @@ function DocTypeFormPage() {
       if (!field.reqd || field.read_only) return false;
       const value = values[field.fieldname];
       return value === null || value === undefined || value === "" ||
-        (typeof value === "string" && value.trim() === "");
+        (typeof value === "string" && value.trim() === "") ||
+        (Array.isArray(value) && value.length === 0);
     });
     if (missing) {
       setFeedback({ kind: "error", message: `${missing.label} is required.` });
@@ -320,7 +321,7 @@ function DocTypeFormPage() {
                   <Send size={14} /> Submit
                 </Button>
               ) : null}
-              {isExisting && docStatus === 1 ? (
+              {isExisting && definition.is_submittable && docStatus === 1 ? (
                 <Button type="button" variant="outline" disabled={busy} onClick={() => runLifecycleAction("cancel")}>
                   <Ban size={14} /> Cancel
                 </Button>
