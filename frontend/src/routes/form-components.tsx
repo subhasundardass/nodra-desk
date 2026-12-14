@@ -5,6 +5,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { FormField } from "../components/ui/form-field";
 import { Input } from "../components/ui/input";
+import { LinkField, type LinkOption } from "../components/ui/link-field";
 import { WorkspaceHeader, WorkspaceSection } from "../components/ui/workspace";
 
 export const Route = createFileRoute("/form-components")({
@@ -12,6 +13,29 @@ export const Route = createFileRoute("/form-components")({
 });
 
 type InvoiceRow = { id: number; item: string; quantity: string; rate: string };
+
+const customerOptions: LinkOption[] = [
+  { value: "CUST-0001", label: "North Bengal Traders", description: "Siliguri · West Bengal" },
+  { value: "CUST-0002", label: "Himalayan Tea Co.", description: "Darjeeling · West Bengal" },
+  { value: "CUST-0003", label: "Eastern Exports", description: "Kolkata · West Bengal" },
+  { value: "CUST-0004", label: "Dooars Leaf Trading", description: "Jalpaiguri · West Bengal" },
+  { value: "CUST-0005", label: "Assam Valley Suppliers", description: "Guwahati · Assam" },
+  { value: "CUST-0006", label: "Mountain View Enterprises", description: "Gangtok · Sikkim" },
+  { value: "CUST-0007", label: "Bengal Tea Brokers", description: "Siliguri · West Bengal" },
+  { value: "CUST-0008", label: "Greenfield Commodities", description: "Kolkata · West Bengal" },
+  { value: "CUST-0009", label: "Terai Agro Products", description: "Naxalbari · West Bengal" },
+  { value: "CUST-0010", label: "North East Distributors", description: "Shillong · Meghalaya" },
+  { value: "CUST-0011", label: "Sunrise Tea Company", description: "Dibrugarh · Assam" },
+  { value: "CUST-0012", label: "Everest Trading House", description: "Kalimpong · West Bengal" },
+  { value: "CUST-0013", label: "Brahmaputra Exim", description: "Guwahati · Assam" },
+  { value: "CUST-0014", label: "Doars Tea Marketing", description: "Alipurduar · West Bengal" },
+  { value: "CUST-0015", label: "Eastern Hills Corporation", description: "Agartala · Tripura" },
+  { value: "CUST-0016", label: "Golden Tips Wholesale", description: "Siliguri · West Bengal" },
+  { value: "CUST-0017", label: "Valley Fresh Traders", description: "Jorhat · Assam" },
+  { value: "CUST-0018", label: "Blue Mountain Exports", description: "Kolkata · West Bengal" },
+  { value: "CUST-0019", label: "Terai Commercial Co.", description: "Bagdogra · West Bengal" },
+  { value: "CUST-0020", label: "Eastern Frontier Trading", description: "Itanagar · Arunachal Pradesh" },
+];
 
 function FieldSample({ type, children }: { type: string; children: ReactNode }) {
   return (
@@ -83,14 +107,7 @@ function FormComponentsPage() {
           </FieldSample>
           <FieldSample type="Link">
             <FormField label="Customer" required hint="Links to another DocType: Customer.">
-              <div className="erp-link-control">
-                <select className="erp-native-control" value={link} onChange={(event) => setLink(event.target.value)}>
-                  <option value="CUST-0001">CUST-0001 · North Bengal Traders</option>
-                  <option value="CUST-0002">CUST-0002 · Himalayan Tea Co.</option>
-                  <option value="CUST-0003">CUST-0003 · Eastern Exports</option>
-                </select>
-                <Button type="button" variant="outline" size="icon" aria-label="Lookup customer" title="Lookup customer">…</Button>
-              </div>
+              <LinkField options={customerOptions} value={link} onChange={setLink} placeholder="Search customers..." emptyMessage="No matching customers" />
             </FormField>
           </FieldSample>
           <FieldSample type="Select">

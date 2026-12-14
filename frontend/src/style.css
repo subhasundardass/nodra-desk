@@ -749,3 +749,21 @@ html, body, #root { min-width: 960px; }
   .form-catalogue-grid, .form-catalogue-grid-four, .form-catalogue-grid-two { grid-template-columns: minmax(0, 1fr); }
   .form-catalogue-note { align-items: flex-start; flex-direction: column; justify-content: center; padding: 7px 10px; }
 }
+
+
+/* Searchable DocType Link field */
+.erp-link-field { position: relative; min-width: 0; }
+.erp-link-input-wrap { position: relative; display: flex; min-width: 0; align-items: center; }
+.erp-link-input { padding-right: 29px !important; }
+.erp-link-chevron { position: absolute; right: 7px; display: grid; width: 16px; height: 18px; place-items: center; color: #666; pointer-events: none; }
+.erp-link-dropdown { position: absolute; z-index: 50; top: calc(100% + 2px); left: 0; right: 0; max-height: 310px; overflow-y: auto; border: 1px solid #8798a8; background: #fff; box-shadow: 0 3px 8px #0000002b; }
+.erp-link-dropdown-head { display: flex; min-height: 24px; align-items: center; justify-content: space-between; padding: 0 7px; border-bottom: 1px solid #dedede; background: #f3f3f3; color: #656565; font-size: 10px; }
+.erp-link-option { display: flex; width: 100%; min-height: 34px; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px; border: 0; border-bottom: 1px solid #eeeeee; background: #fff; color: #252525; text-align: left; cursor: pointer; }
+.erp-link-option:last-child { border-bottom: 0; }
+.erp-link-option:hover, .erp-link-option[aria-selected="true"] { background: #eaf2fb; }
+.erp-link-option-main { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.erp-link-option-label { overflow: hidden; color: #252525; font-size: 12px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.erp-link-option-description { overflow: hidden; color: #777; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.erp-link-option-value { flex: 0 0 auto; color: #777; font-family: Consolas, monospace; font-size: 10px; }
+.erp-link-empty { padding: 13px 8px; color: #777; font-size: 11px; text-align: center; }
+.erp-link-dropdown-foot { padding: 5px 8px; border-top: 1px solid #e4e4e4; background: #fafafa; color: #777; font-size: 10px; }
