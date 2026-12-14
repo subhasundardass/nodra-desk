@@ -1,4 +1,4 @@
-import { fieldValueToString, isFieldDisabled } from "../utils";
+import { isFieldDisabled } from "../utils";
 import type { FieldInputProps } from "../types";
 
 export function JsonField(props: FieldInputProps) {
@@ -6,7 +6,7 @@ export function JsonField(props: FieldInputProps) {
     ? props.value
     : props.value == null
       ? ""
-      : JSON.stringify(props.value, null, 2);
+      : JSON.stringify(props.value, null, 2) ?? "";
   let invalid = false;
   if (value.trim()) {
     try { JSON.parse(value); } catch { invalid = true; }
