@@ -284,3 +284,62 @@ input:disabled, select:disabled, textarea:disabled { cursor: not-allowed; }
   .page-content { padding: 0 !important; }
   .content-panel { border: 0 !important; }
 }
+
+/* Workspace and view system */
+.workspace-page { display: grid; min-width: 0; gap: 10px; }
+.workspace-header { display: flex; min-width: 0; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.workspace-header h1 { margin: 0; color: #1a1a1a; font-size: 22px; font-weight: 600; }
+.workspace-header .eyebrow { margin-bottom: 5px; }
+.workspace-header-actions { display: flex; align-items: center; gap: 6px; }
+.workspace-toolbar-row { display: flex; min-width: 0; align-items: center; gap: 8px; }
+.workspace-view-switcher { display: flex; flex: 0 0 auto; align-items: center; gap: 2px; padding: 2px; border: 1px solid #d6d6d6; background: #ededed; }
+.workspace-view-tab { height: 27px !important; gap: 5px; padding: 0 9px; font-size: 12px; font-weight: 500; }
+.workspace-view-tab.active { border-color: #c7d9eb; background: #fff; box-shadow: 0 1px 2px #00000012; }
+.workspace-toolbar-row > .erp-toolbar { flex: 1 1 auto; }
+.workspace-section { min-width: 0; border: 1px solid #d6d6d6; background: #fff; }
+.workspace-form-panel { padding: 11px; }
+.workspace-panel-heading, .workspace-data-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.workspace-panel-heading { margin-bottom: 10px; }
+.workspace-panel-heading h2, .workspace-data-heading h2 { margin: 0; font-size: 14px; font-weight: 600; }
+.workspace-panel-heading p, .workspace-data-heading p { margin: 3px 0 0; color: #666; font-size: 11px; }
+.workspace-data-section { padding: 0; overflow: hidden; }
+.workspace-data-heading { min-height: 48px; padding: 8px 11px; border-bottom: 1px solid #dedede; background: #fafafa; }
+.workspace-refresh-state { color: #777; font-size: 11px; }
+.workspace-data-section > .overflow-auto { border: 0 !important; border-radius: 0 !important; }
+.workspace-status-line { display: flex; justify-content: space-between; color: #777; font-size: 10px; }
+.job-kanban { display: grid; grid-template-columns: repeat(4, minmax(180px, 1fr)); gap: 8px; overflow-x: auto; padding: 10px; background: #f5f5f5; }
+.job-kanban-column { min-height: 210px; padding: 7px; border: 1px solid #dedede; background: #eeeeee; }
+.job-kanban-column > header { display: flex; align-items: center; justify-content: space-between; padding: 2px 2px 8px; font-size: 12px; }
+.job-kanban-column > header span { min-width: 19px; padding: 2px 5px; border: 1px solid #d2d2d2; background: #fff; color: #555; font-size: 10px; text-align: center; }
+.job-kanban-card { display: grid; gap: 6px; margin-bottom: 6px; padding: 9px; border: 1px solid #d6d6d6; background: #fff; box-shadow: 0 1px 1px #00000008; }
+.job-kanban-card strong { overflow-wrap: anywhere; font-size: 12px; font-weight: 600; }
+.job-kanban-card small { color: #777; font-size: 10px; }
+.job-kanban-card .badge { justify-self: start; }
+.kanban-empty { margin: 0; padding: 18px 4px; color: #888; font-size: 11px; text-align: center; }
+.job-report { padding: 12px; }
+.job-report-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.job-report-metrics article { display: grid; gap: 7px; padding: 12px; border: 1px solid #dedede; background: #fafafa; }
+.job-report-metrics span { color: #666; font-size: 11px; }
+.job-report-metrics strong { color: #202020; font-size: 22px; font-weight: 600; }
+.job-report h3 { margin: 18px 0 8px; font-size: 13px; font-weight: 600; }
+.job-report-table { display: grid; gap: 1px; border: 1px solid #e1e1e1; }
+.job-report-table > div { display: grid; grid-template-columns: 130px 42px minmax(80px, 1fr); align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; background: #fff; font-size: 12px; }
+.job-report-table > div:nth-child(even) { background: #fafafa; }
+.job-report-table strong { font-variant-numeric: tabular-nums; }
+.report-bar { height: 7px; overflow: hidden; background: #ededed; }
+.report-bar i { display: block; height: 100%; background: #5b9bd5; }
+@media (max-width: 900px) {
+  .workspace-toolbar-row { align-items: stretch; flex-direction: column; }
+  .workspace-view-switcher { align-self: flex-start; }
+  .job-kanban { grid-template-columns: repeat(4, 190px); }
+}
+@media (max-width: 600px) {
+  .workspace-header { flex-direction: column; }
+  .workspace-toolbar-row > .erp-toolbar { min-height: 0; flex-wrap: wrap; }
+  .workspace-toolbar-row .erp-toolbar-actions { flex-wrap: wrap; }
+  .job-report-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media print {
+  .workspace-view-switcher, .erp-toolbar, .workspace-status-line { display: none !important; }
+  .workspace-data-section { border: 0 !important; }
+}

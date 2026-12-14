@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { createColumnHelper } from "@tanstack/react-table";
-import { FileDown, Plus, Printer, RefreshCw, Search, X } from "lucide-react";
+import { ChartNoAxesCombined, Columns3, List } from "lucide-react";
 
 import { createJob, listJobs, type Job } from "../api";
 import { Badge } from "../components/ui/badge";
@@ -10,42 +10,29 @@ import { Button } from "../components/ui/button";
 import { DataTable } from "../components/ui/data-table";
 import { FormField } from "../components/ui/form-field";
 import { Input } from "../components/ui/input";
-import { Toolbar } from "../components/ui/toolbar";
+import { WorkspaceHeader, WorkspaceSection, WorkspaceViewSwitcher, type WorkspaceView } from "../components/ui/workspace";
+import { KanbanToolbar, ListToolbar, ReportToolbar } from "../components/ui/view-toolbars";
 
-export const Route = createFileRoute("/jobs")({
-  component: JobsPage,
-});
-
+export const Route = createFileRoute("/jobs")({ component: JobsPage });
 const column = createColumnHelper<Job>();
+const viewOptions = [
+  { id: "list", label: "List", icon: List },
+  { id: "kanban", label: "Kanban", icon: Columns3 },
+  { id: "report", label: "Report", icon: ChartNoAxesCombined },
+] as const;
 
 function statusVariant(status: string) {
   switch (status.toLowerCase()) {
-    case "completed":
-    case "success":
-      return "success" as const;
-    case "pending":
-    case "queued":
-    case "running":
-      return "warning" as const;
-    case "failed":
-    case "cancelled":
-      return "danger" as const;
-    default:
-      return "secondary" as const;
+    case "completed": case "success": return "success" as const;
+    case "pending": case "queued": case "running": return "warning" as const;
+    case "failed": case "cancelled": return "danger" as const;
+    default: return "secondary" as const;
   }
 }
 
 function downloadJobsCsv(jobs: Job[]) {
   const quote = (value: unknown) => `"${String(value ?? "").replace(/"/g, '""')}"`;
-  const rows = [
-    ["ID", "Job name", "Status", "Created"],
-    ...jobs.map((job) => [
-      job.id,
-      job.name,
-      job.status,
-      new Date(job.created_at).toLocaleString(),
-    ]),
-  ];
+  const rows = [["ID", "Job name", "Status", "Created"], ...jobs.map((job) => [job.id, job.name, job.status, new Date(job.created_at).toLocaleString()])];
   const csv = rows.map((row) => row.map(quote).join(",")).join("\r\n");
   const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
   const anchor = document.createElement("a");
@@ -57,193 +44,138 @@ function downloadJobsCsv(jobs: Job[]) {
 
 function JobsPage() {
   const [name, setName] = useState("");
+  const [view, setView] = useState<WorkspaceView>("list");
+  const [createOpen, setCreateOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const nameInputRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
-
   const jobs = useQuery({ queryKey: ["jobs"], queryFn: listJobs });
+
   const visibleJobs = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
-    if (!term) return jobs.data ?? [];
-    return (jobs.data ?? []).filter((job) =>
-      [job.id, job.name, job.status].some((value) =>
-        String(value).toLowerCase().includes(term),
-      ),
-    );
+    return (jobs.data ?? []).filter((job) => !term || [job.id, job.name, job.status].some((value) => String(value).toLowerCase().includes(term)));
   }, [jobs.data, searchTerm]);
 
   const create = useMutation({
     mutationFn: createJob,
     onSuccess: () => {
       setName("");
+      setCreateOpen(false);
       void queryClient.invalidateQueries({ queryKey: ["jobs"] });
     },
   });
 
-  const columns = useMemo(
-    () => [
-      column.accessor("id", {
-        header: "ID",
-        size: 72,
-      }),
-      column.accessor("name", {
-        header: "Job name",
-        cell: (info) => <span className="font-semibold">{info.getValue()}</span>,
-      }),
-      column.accessor("status", {
-        header: "Status",
-        cell: (info) => (
-          <Badge variant={statusVariant(info.getValue())}>
-            {info.getValue()}
-          </Badge>
-        ),
-      }),
-      column.accessor("created_at", {
-        header: "Created",
-        cell: (info) => new Date(info.getValue()).toLocaleString(),
-      }),
-    ],
-    [],
-  );
+  const columns = useMemo(() => [
+    column.accessor("id", { header: "ID", size: 78 }),
+    column.accessor("name", { header: "Job name", cell: (info) => <span className="font-semibold">{info.getValue()}</span> }),
+    column.accessor("status", { header: "Status", cell: (info) => <Badge variant={statusVariant(info.getValue())}>{info.getValue()}</Badge> }),
+    column.accessor("created_at", { header: "Created", cell: (info) => new Date(info.getValue()).toLocaleString() }),
+  ], []);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (name.trim()) create.mutate(name.trim());
   }
+  function openCreate() {
+    setCreateOpen(true);
+    window.setTimeout(() => nameInputRef.current?.focus(), 0);
+  }
+  function toggleSearch() {
+    setSearchOpen((open) => !open);
+    if (searchOpen) setSearchTerm("");
+  }
+  function closeSearch() {
+    setSearchOpen(false);
+    setSearchTerm("");
+  }
+  function exportVisible() { downloadJobsCsv(visibleJobs); }
+
+  const counts = useMemo(() => {
+    const all = jobs.data ?? [];
+    return {
+      total: all.length,
+      running: all.filter((job) => ["running", "pending", "queued"].includes(job.status.toLowerCase())).length,
+      completed: all.filter((job) => ["completed", "success"].includes(job.status.toLowerCase())).length,
+      failed: all.filter((job) => ["failed", "cancelled"].includes(job.status.toLowerCase())).length,
+    };
+  }, [jobs.data]);
 
   return (
-    <div className="page-stack">
-      <section className="page-heading">
-        <div>
-          <p className="eyebrow">OPERATIONS</p>
-          <h1>Background jobs</h1>
-          <p className="page-description">
-            Create and track work handled by the application runtime.
-          </p>
-        </div>
-      </section>
-
-      <Toolbar
-        ariaLabel="Background jobs actions"
-        actions={[
-          {
-            id: "new-job",
-            label: "New",
-            icon: Plus,
-            onClick: () => nameInputRef.current?.focus(),
-          },
-          {
-            id: "refresh-jobs",
-            label: "Refresh",
-            icon: RefreshCw,
-            onClick: () => void jobs.refetch(),
-            disabled: jobs.isFetching,
-            separatorBefore: true,
-          },
-          {
-            id: "search-jobs",
-            label: "Search",
-            icon: Search,
-            onClick: () => {
-              setSearchOpen((open) => !open);
-              if (searchOpen) setSearchTerm("");
-            },
-            separatorBefore: true,
-          },
-          {
-            id: "export-jobs",
-            label: "Export",
-            icon: FileDown,
-            onClick: () => downloadJobsCsv(visibleJobs),
-            disabled: visibleJobs.length === 0,
-            separatorBefore: true,
-          },
-          {
-            id: "print-jobs",
-            label: "Print",
-            icon: Printer,
-            onClick: () => window.print(),
-            disabled: visibleJobs.length === 0,
-          },
-        ]}
-        trailing={
-          <div className="erp-toolbar-meta">
-            {searchOpen && (
-              <div className="erp-toolbar-search">
-                <Input
-                  aria-label="Search jobs"
-                  value={searchTerm}
-                  onChange={(event) => setSearchTerm(event.target.value)}
-                  placeholder="Find jobs…"
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Close search"
-                  onClick={() => {
-                    setSearchOpen(false);
-                    setSearchTerm("");
-                  }}
-                >
-                  <X size={14} />
-                </Button>
-              </div>
-            )}
-            <span className="count-label">{visibleJobs.length} / {jobs.data?.length ?? "—"} jobs</span>
-          </div>
-        }
-      />
-
-      <section className="content-panel">
-        <div className="panel-heading">
-          <div>
-            <h2>Create a job</h2>
-            <p>Give the background task a name to add it to the queue.</p>
-          </div>
-        </div>
-
-        <form className="page-form" onSubmit={submit}>
-          <FormField label="Job name" htmlFor="job-name">
-            <Input
-              ref={nameInputRef}
-              id="job-name"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="Enter a job name"
-            />
-          </FormField>
-          <Button type="submit" variant="default" disabled={!name.trim() || create.isPending}>
-            {create.isPending ? "Creating…" : "Create job"}
-          </Button>
-        </form>
-        {create.isError && (
-          <p className="inline-error" role="alert">{create.error.message}</p>
-        )}
-      </section>
-
-      <section className="content-panel">
-        <div className="panel-heading panel-heading-row">
-          <div>
-            <h2>Recent jobs</h2>
-            <p>Background jobs submitted to this workspace.</p>
-          </div>
-        </div>
-
-        {jobs.isLoading ? (
-          <p className="empty-state">Loading jobs…</p>
-        ) : jobs.isError ? (
-          <p className="empty-state inline-error" role="alert">{jobs.error.message}</p>
+    <div className="workspace-page">
+      <WorkspaceHeader eyebrow="OPERATIONS / AUTOMATION" title="Background jobs" description="Monitor, create and review tasks handled by the application runtime." />
+      <div className="workspace-toolbar-row">
+        <WorkspaceViewSwitcher value={view} options={[...viewOptions]} onChange={setView} />
+        {view === "list" ? (
+          <ListToolbar onNew={openCreate} onRefresh={() => void jobs.refetch()} onExport={exportVisible} onPrint={() => window.print()} canExport={visibleJobs.length > 0} searchOpen={searchOpen} searchTerm={searchTerm} onToggleSearch={toggleSearch} onSearchChange={setSearchTerm} onCloseSearch={closeSearch} />
+        ) : view === "kanban" ? (
+          <KanbanToolbar onNew={openCreate} onRefresh={() => void jobs.refetch()} onSearch={toggleSearch} searchOpen={searchOpen} searchTerm={searchTerm} onToggleSearch={toggleSearch} onSearchChange={setSearchTerm} onCloseSearch={closeSearch} />
         ) : (
-          <DataTable
-            columns={columns}
-            data={visibleJobs}
-            getRowId={(job) => String(job.id)}
-            emptyMessage={searchTerm ? "No jobs match your search." : "No jobs have been created yet."}
-          />
+          <ReportToolbar onRun={() => void jobs.refetch()} onExport={exportVisible} onPrint={() => window.print()} canExport={visibleJobs.length > 0} running={jobs.isFetching} />
         )}
-      </section>
+      </div>
+
+      {createOpen && (
+        <WorkspaceSection className="workspace-form-panel">
+          <div className="workspace-panel-heading">
+            <div><h2>Create background job</h2><p>Add a task to the runtime queue.</p></div>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setCreateOpen(false)}>Close</Button>
+          </div>
+          <form className="page-form" onSubmit={submit}>
+            <FormField label="Job name" htmlFor="job-name">
+              <Input ref={nameInputRef} id="job-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Enter a job name" />
+            </FormField>
+            <Button type="submit" disabled={!name.trim() || create.isPending}>{create.isPending ? "Creating…" : "Create job"}</Button>
+          </form>
+          {create.isError && <p className="inline-error" role="alert">{create.error.message}</p>}
+        </WorkspaceSection>
+      )}
+
+      <WorkspaceSection className="workspace-data-section">
+        <div className="workspace-data-heading">
+          <div><h2>{view === "list" ? "All jobs" : view === "kanban" ? "Job board" : "Job summary"}</h2><p>{visibleJobs.length} records {searchTerm ? "matching your search" : "in this view"}</p></div>
+          <span className="workspace-refresh-state">{jobs.isFetching ? "Updating…" : "Up to date"}</span>
+        </div>
+        {jobs.isLoading ? <p className="empty-state">Loading jobs…</p> : jobs.isError ? <p className="empty-state inline-error" role="alert">{jobs.error.message}</p> : view === "list" ? (
+          <DataTable columns={columns} data={visibleJobs} getRowId={(job) => String(job.id)} emptyMessage={searchTerm ? "No jobs match your search." : "No jobs have been created yet."} />
+        ) : view === "kanban" ? (
+          <div className="job-kanban">
+            {(["Pending", "Running", "Completed", "Failed"] as const).map((status) => {
+              const group = visibleJobs.filter((job) => {
+                const value = job.status.toLowerCase();
+                if (status === "Pending") return ["pending", "queued"].includes(value);
+                if (status === "Completed") return ["completed", "success"].includes(value);
+                if (status === "Failed") return ["failed", "cancelled"].includes(value);
+                return value === "running";
+              });
+              return <section className="job-kanban-column" key={status}><header><strong>{status}</strong><span>{group.length}</span></header>{group.length ? group.map((job) => <article className="job-kanban-card" key={job.id}><strong>{job.name}</strong><small>#{job.id}</small><Badge variant={statusVariant(job.status)}>{job.status}</Badge></article>) : <p className="kanban-empty">No jobs</p>}</section>;
+            })}
+          </div>
+        ) : (
+          <div className="job-report">
+            <div className="job-report-metrics">
+              <article><span>Total jobs</span><strong>{counts.total}</strong></article>
+              <article><span>Active / queued</span><strong>{counts.running}</strong></article>
+              <article><span>Completed</span><strong>{counts.completed}</strong></article>
+              <article><span>Failed / cancelled</span><strong>{counts.failed}</strong></article>
+            </div>
+            <h3>Status breakdown</h3>
+            <div className="job-report-table">
+              {(["Pending", "Running", "Completed", "Failed"] as const).map((status) => {
+                const count = visibleJobs.filter((job) => {
+                  const value = job.status.toLowerCase();
+                  if (status === "Pending") return ["pending", "queued"].includes(value);
+                  if (status === "Completed") return ["completed", "success"].includes(value);
+                  if (status === "Failed") return ["failed", "cancelled"].includes(value);
+                  return value === "running";
+                }).length;
+                return <div key={status}><span>{status}</span><strong>{count}</strong><span className="report-bar"><i style={{ width: `${visibleJobs.length ? count / visibleJobs.length * 100 : 0}%` }} /></span></div>;
+              })}
+            </div>
+          </div>
+        )}
+      </WorkspaceSection>
+      <div className="workspace-status-line"><span>{visibleJobs.length} of {jobs.data?.length ?? 0} jobs</span><span>Background jobs · {view.toUpperCase()} VIEW</span></div>
     </div>
   );
 }
