@@ -874,3 +874,7 @@ input[type="number"],
   .inline-document-grid { grid-template-columns: minmax(0, 1fr); }
   .inline-document-grid .inline-document-wide { grid-column: auto; }
 }
+
+
+/* Slightly taller, softly inset Windows-style text inputs. */
+.erp-input { height: 30px !important; }
