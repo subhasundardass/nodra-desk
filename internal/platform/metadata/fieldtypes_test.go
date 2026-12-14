@@ -26,6 +26,10 @@ func TestSupportedFieldTypesUseCanonicalIdentifiers(t *testing.T) {
 		}
 	}
 
+	if !IsSupportedFieldType("DynamicLink") {
+		t.Error("DynamicLink must be a supported canonical field type")
+	}
+
 	for _, alias := range []string{"small text", "small_text", "smallText", "data", "date time", "Date Time"} {
 		if IsSupportedFieldType(alias) {
 			t.Errorf("non-canonical field type %q must not be accepted", alias)

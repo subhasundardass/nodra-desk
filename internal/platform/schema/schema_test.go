@@ -198,6 +198,41 @@ func TestMapperMapsChildTableRelationship(t *testing.T) {
 	}
 }
 
+func TestMapperMapsDynamicLinkAsIndexedText(t *testing.T) {
+	definition := metadata.Definition{
+		Name: "Payment", Module: "Accounts",
+		Fields: []metadata.Field{
+			{Fieldname: "party_type", Label: "Party Type", Fieldtype: "Link", Options: "DocType"},
+			{Fieldname: "party", Label: "Party", Fieldtype: "DynamicLink", Options: "party_type"},
+		},
+	}
+	result, err := NewMapper().Map(definition)
+	if err != nil {
+		t.Fatalf("Map() returned error: %v", err)
+	}
+
+	found, indexed := false, false
+	for _, column := range result.Table.Columns {
+		if column.Name == "party" {
+			found = true
+			if column.DataType != TypeText {
+				t.Errorf("DynamicLink column type = %q, want %q", column.DataType, TypeText)
+			}
+		}
+	}
+	for _, index := range result.Table.Indexes {
+		if len(index.Columns) == 1 && index.Columns[0] == "party" {
+			indexed = true
+		}
+	}
+	if !found {
+		t.Fatal("DynamicLink field was not mapped to a physical column")
+	}
+	if !indexed {
+		t.Error("DynamicLink field should receive an index")
+	}
+}
+
 func TestMapperRejectsUnsupportedFieldType(t *testing.T) {
 	definition := metadata.Definition{
 		Name:       "Customer",

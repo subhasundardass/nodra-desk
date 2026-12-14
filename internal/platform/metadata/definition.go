@@ -270,6 +270,12 @@ func (d Definition) Validate() error {
 				add(path+".options", "must name a valid target DocType")
 			}
 
+		case "DynamicLink":
+			controller, ok := field.Options.(string)
+			if !ok || !fieldNamePattern.MatchString(controller) {
+				add(path+".options", "must name the field that selects the linked DocType")
+			}
+
 		case "Select":
 			options, ok := field.Options.([]string)
 			if !ok || len(options) == 0 {
@@ -283,6 +289,37 @@ func (d Definition) Validate() error {
 			(field.Fieldtype != "Float" && field.Fieldtype != "Currency" ||
 				*field.Precision < 0 || *field.Precision > 12) {
 			add(path+".precision", "is supported only for Float or Currency and must be between 0 and 12")
+		}
+	}
+
+	// A DynamicLink stores a document name whose target DocType is
+	// selected by another field. The controller must itself be a Link to DocType.
+	for i, field := range d.Fields {
+		if field.Fieldtype != "DynamicLink" {
+			continue
+		}
+
+		controllerName, ok := field.Options.(string)
+		if !ok || !fieldNamePattern.MatchString(controllerName) {
+			continue
+		}
+
+		controllerType, exists := fieldTypes[controllerName]
+		if !exists {
+			add(fmt.Sprintf("fields[%d].options", i), "must refer to a declared Link field targeting DocType")
+			continue
+		}
+
+		var controllerOptions any
+		for _, candidate := range d.Fields {
+			if candidate.Fieldname == controllerName {
+				controllerOptions = candidate.Options
+				break
+			}
+		}
+
+		if controllerType != "Link" || controllerOptions != "DocType" {
+			add(fmt.Sprintf("fields[%d].options", i), "controller field must be a Link field with options DocType")
 		}
 	}
 

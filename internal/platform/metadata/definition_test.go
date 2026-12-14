@@ -112,6 +112,30 @@ func TestMigrationPlanIsPreviewOnly(t *testing.T) {
 	}
 }
 
+func TestDynamicLinkRequiresDocTypeController(t *testing.T) {
+	valid := Definition{
+		Name: "Payment", Module: "Accounts",
+		Fields: []Field{
+			{Fieldname: "party_type", Label: "Party Type", Fieldtype: "Link", Options: "DocType", Required: true},
+			{Fieldname: "party", Label: "Party", Fieldtype: "DynamicLink", Options: "party_type", Required: true},
+		},
+	}
+	if err := valid.Validate(); err != nil {
+		t.Fatalf("valid DynamicLink definition rejected: %v", err)
+	}
+
+	invalid := Definition{
+		Name: "Payment", Module: "Accounts",
+		Fields: []Field{
+			{Fieldname: "party_type", Label: "Party Type", Fieldtype: "Select", Options: []string{"Customer", "Supplier"}},
+			{Fieldname: "party", Label: "Party", Fieldtype: "DynamicLink", Options: "party_type"},
+		},
+	}
+	if err := invalid.Validate(); err == nil || !strings.Contains(err.Error(), "controller field must be a Link field with options DocType") {
+		t.Fatalf("invalid DynamicLink controller error = %v", err)
+	}
+}
+
 func TestOptionsNormalizeFromJSON(t *testing.T) {
 	var definition Definition
 	if err := json.Unmarshal([]byte(`{"name":"Choice","module":"Test","fields":[{"fieldname":"kind","label":"Kind","fieldtype":"Select","options":["A","B"]}]}`), &definition); err != nil {

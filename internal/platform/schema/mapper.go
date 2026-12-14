@@ -142,7 +142,7 @@ func (m *Mapper) Map(definition metadata.Definition) (DocTypeSchema, error) {
 		result.Table.Columns = append(result.Table.Columns, column)
 
 		// Link fields and standard-filter fields receive indexes.
-		if field.Fieldtype == "Link" || field.InStandardFilter {
+		if field.Fieldtype == "Link" || field.Fieldtype == "DynamicLink" || field.InStandardFilter {
 			if err := appendIndex(IndexSchema{
 				Name:    indexName(tableName, column.Name),
 				Columns: []string{column.Name},
@@ -231,7 +231,7 @@ func mapFieldType(fieldType string) (DataType, error) {
 	case "JSON":
 		return TypeJSON, nil
 
-	case "Data", "SmallText", "Text", "Link", "Select":
+	case "Data", "SmallText", "Text", "Link", "DynamicLink", "Select":
 		return TypeText, nil
 
 	case "Table":

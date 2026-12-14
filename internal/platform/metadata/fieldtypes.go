@@ -22,6 +22,7 @@ var fieldTypes = []FieldTypeInfo{
 	{Name: "SmallText", Kind: FieldTypeScalar},
 	{Name: "Text", Kind: FieldTypeScalar},
 	{Name: "Link", Kind: FieldTypeRelation},
+	{Name: "DynamicLink", Kind: FieldTypeRelation},
 	{Name: "Date", Kind: FieldTypeScalar},
 	{Name: "Select", Kind: FieldTypeScalar},
 	{Name: "Table", Kind: FieldTypeChildTable},
