@@ -169,7 +169,7 @@ export function TableField(props: FieldRendererProps) {
           type="button"
           size="sm"
           variant="outline"
-          disabled={disabled || (childDocType && (!childDefinitionQuery.data || childDefinitionQuery.isError))}
+          disabled={disabled || Boolean(childDocType && (!childDefinitionQuery.data || childDefinitionQuery.isError))}
           onClick={addRow}
         >
           <Plus size={13} /> Add row
