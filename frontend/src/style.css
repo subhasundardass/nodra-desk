@@ -401,7 +401,6 @@ html, body, #root { min-width: 960px; }
 .app-shell.sidebar-collapsed .brand-copy,
 .app-shell.sidebar-collapsed .sidebar-collapse-button span,
 .app-shell.sidebar-collapsed .tree-menu-label,
-.app-shell.sidebar-collapsed .tree-menu-children,
 .app-shell.sidebar-collapsed .tree-menu-toggle,
 .app-shell.sidebar-collapsed .sidebar-bottom { display: none; }
 .app-shell.sidebar-collapsed .sidebar-collapse-button { justify-content: center; padding: 0; }
@@ -442,3 +441,6 @@ html, body, #root { min-width: 960px; }
   .footer-workspace, .footer-environment, .footer-version { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } }
+
+.app-shell.sidebar-collapsed .tree-menu-node > .tree-menu-row:has(.tree-menu-toggle) { display: none; }
+.app-shell.sidebar-collapsed .tree-menu-children { display: block; padding: 0; }

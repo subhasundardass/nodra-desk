@@ -1,9 +1,5 @@
 import { useEffect, useState } from "react";
 
-function readLockState(key: "CapsLock" | "NumLock") {
-  return typeof window !== "undefined" ? Boolean((window as Window & { __lockStates?: Record<string, boolean> }).__lockStates?.[key]) : false;
-}
-
 export function AppFooter() {
   const [now, setNow] = useState(() => new Date());
   const [capsLock, setCapsLock] = useState<boolean | null>(null);
