@@ -78,7 +78,7 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
   border-radius: 2px; color: #fff; background: #005fb8;
   font: 600 19px "Segoe UI", sans-serif;
 }
-.brand-copy, .workspace-copy { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
+.brand-copy, .workspace-copy { display: flex; min-width: 0; flex-direction: column; gap: 1px; line-height: 1.2; }
 .brand-copy strong { color: #1a1a1a; font-size: 14px; font-weight: 600; }
 .brand-copy small { color: #666; font-size: 11px; }
 .sidebar-section { padding-top: 10px; border-top: 1px solid #dedede; }
