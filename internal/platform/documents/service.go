@@ -107,3 +107,10 @@ func (s *Service) Delete(ctx context.Context, docType, name string) error {
 
 	return s.repo.Delete(ctx, docType, name)
 }
+
+
+// SearchLinkOptions searches documents for a Link field.
+func (s *Service) SearchLinkOptions(ctx context.Context, docType, query string, searchFields []string, titleField string, limit int) ([]LinkOption, error) {
+	if s == nil || s.repo == nil { return nil, errors.New("document repository is required") }
+	return s.repo.SearchLinkOptions(ctx, docType, query, searchFields, titleField, limit)
+}
