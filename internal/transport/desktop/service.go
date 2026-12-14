@@ -166,3 +166,33 @@ func (s *Service) CancelDocument(ctx context.Context, token, doctype, name strin
 	})
 	return err
 }
+
+
+// ListDocuments returns a permission-checked page of documents in desktop mode.
+func (s *Service) ListDocuments(ctx context.Context, token, doctype, search string, filters map[string]string, sortBy, sortOrder string, limit, offset int) (documents.ListResult, error) {
+	if s.auth == nil {
+		return documents.ListResult{}, errors.New("authentication service is required")
+	}
+	if s.runtime == nil {
+		return documents.ListResult{}, errors.New("runtime is required")
+	}
+	user, err := s.auth.Authenticate(ctx, token)
+	if err != nil {
+		return documents.ListResult{}, err
+	}
+	roles := make([]string, 0, len(user.Roles))
+	for _, role := range user.Roles {
+		roles = append(roles, role.Name)
+	}
+	return s.runtime.List(ctx, platformruntime.Request{
+		Resource: doctype,
+		Roles: roles,
+	}, documents.ListOptions{
+		Search: search,
+		Filters: filters,
+		SortBy: sortBy,
+		SortOrder: sortOrder,
+		Limit: limit,
+		Offset: offset,
+	})
+}
