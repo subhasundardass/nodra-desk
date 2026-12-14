@@ -47,7 +47,7 @@ func TestMapperMapsDefinition(t *testing.T) {
 	}
 
 	if result.Table.Name != "tbl_salesinvoice" {
-		t.Errorf("table name = %q, want dt_salesinvoice", result.Table.Name)
+		t.Errorf("table name = %q, want tbl_salesinvoice", result.Table.Name)
 	}
 
 	columns := make(map[string]ColumnSchema)
@@ -79,7 +79,7 @@ func TestMapperMapsDefinition(t *testing.T) {
 		}
 	}
 
-	if columns["f_fld_amount"].Nullable {
+	if columns["grand_total"].Nullable {
 		t.Error("required grand_total column should not be nullable")
 	}
 
