@@ -54,7 +54,9 @@ export function TableField(props: FieldRendererProps) {
   });
 
   const childFields = useMemo(
-    () => (childDefinitionQuery.data?.definition.fields ?? [])
+    () => (childDefinitionQuery.data?.definition.is_child
+      ? childDefinitionQuery.data.definition.fields
+      : [])
       .filter((field) => field.fieldtype !== "Table")
       .map(toChildField),
     [childDefinitionQuery.data],
@@ -70,7 +72,7 @@ export function TableField(props: FieldRendererProps) {
   }
 
   function addRow() {
-    const initial = childDocType && childDefinitionQuery.data
+    const initial = childDocType && childDefinitionQuery.data?.definition.is_child
       ? Object.fromEntries(
           childDefinitionQuery.data.definition.fields
             .filter((field) => field.fieldtype !== "Table")
@@ -87,6 +89,10 @@ export function TableField(props: FieldRendererProps) {
       ) : childDocType && childDefinitionQuery.isError ? (
         <p className="px-3 py-2 text-xs text-destructive" role="alert">
           Could not load child DocType {childDocType}: {childDefinitionQuery.error.message}
+        </p>
+      ) : childDocType && childDefinitionQuery.data && !childDefinitionQuery.data.definition.is_child ? (
+        <p className="px-3 py-2 text-xs text-destructive" role="alert">
+          {childDocType} is not marked as a child DocType.
         </p>
       ) : !columns.length ? (
         <p className="px-3 py-2 text-xs text-muted-foreground">
@@ -169,7 +175,7 @@ export function TableField(props: FieldRendererProps) {
           type="button"
           size="sm"
           variant="outline"
-          disabled={disabled || Boolean(childDocType && (!childDefinitionQuery.data || childDefinitionQuery.isError))}
+          disabled={disabled || Boolean(childDocType && (!childDefinitionQuery.data?.definition.is_child || childDefinitionQuery.isError))}
           onClick={addRow}
         >
           <Plus size={13} /> Add row
