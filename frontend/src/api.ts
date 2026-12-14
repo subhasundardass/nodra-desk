@@ -25,6 +25,7 @@ export type DocTypeDefinition = {
   description?: string;
   is_child?: boolean;
   is_virtual?: boolean;
+  is_submittable?: boolean;
   fields: DocTypeFieldDefinition[];
 };
 
