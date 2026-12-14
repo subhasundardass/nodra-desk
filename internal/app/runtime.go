@@ -93,7 +93,7 @@ func NewRuntime(
 	permissionService := permissions.NewService(permissionRecords)
 
 	documentService := platformdocuments.NewService(
-		platformdocuments.NewRepository(client),
+		platformdocuments.NewRepositoryWithDB(client, db.SQLDB(), db.Dialect()),
 	)
 
 	hookRegistry := hooks.NewRegistry()

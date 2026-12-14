@@ -2,6 +2,8 @@ package desktop
 
 import (
 	"context"
+
+	"github.com/incurl/nodra-desk/internal/platform/documents"
 	"errors"
 
 	"github.com/incurl/nodra-desk/internal/modules/jobs"
@@ -93,4 +95,16 @@ func (s *Service) Call(ctx context.Context, token string, request platformruntim
 	request.Role = ""
 	request.Roles = roles
 	return s.runtime.Call(ctx, request)
+}
+
+
+// SearchLinkOptions performs an authenticated Link lookup in desktop mode.
+func (s *Service) SearchLinkOptions(ctx context.Context, token, doctype, query string, limit int) ([]documents.LinkOption, error) {
+	if s.auth == nil { return nil, errors.New("authentication service is required") }
+	if s.runtime == nil { return nil, errors.New("runtime is required") }
+	user, err := s.auth.Authenticate(ctx, token)
+	if err != nil { return nil, err }
+	roles := make([]string, 0, len(user.Roles))
+	for _, role := range user.Roles { roles = append(roles, role.Name) }
+	return s.runtime.SearchLinks(ctx, platformruntime.Request{Resource:doctype, Roles:roles}, query, limit)
 }
