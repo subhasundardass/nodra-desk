@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { AppFooter } from "../components/layout/app-footer";
 import {
@@ -37,7 +37,21 @@ export const Route = createRootRoute({
 
 function RootComponent() {
   const [queryClient] = useState(() => new QueryClient());
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [isCompactWindow, setIsCompactWindow] = useState(false);
+  const [sidebarPreference, setSidebarPreference] = useState<boolean | null>(null);
+  const sidebarCollapsed = sidebarPreference ?? isCompactWindow;
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 1100px)");
+    const updateCompactMode = () => {
+      setIsCompactWindow(media.matches);
+      setSidebarPreference(null);
+    };
+
+    updateCompactMode();
+    media.addEventListener("change", updateCompactMode);
+    return () => media.removeEventListener("change", updateCompactMode);
+  }, []);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const currentPage = pathname === "/jobs" ? "Background jobs" : "Overview";
   const navigate = useNavigate();
@@ -64,7 +78,7 @@ function RootComponent() {
               </span>
             </Link>
 
-            <button type="button" className="sidebar-collapse-button" onClick={() => setSidebarCollapsed((value) => !value)} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}>
+            <button type="button" className="sidebar-collapse-button" onClick={() => setSidebarPreference(!sidebarCollapsed)} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}>
               {sidebarCollapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
               <span>EXPLORER</span>
             </button>

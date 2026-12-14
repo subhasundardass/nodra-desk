@@ -561,3 +561,13 @@ html, body, #root { min-width: 960px; }
     flex: 1 1 auto;
   }
 }
+
+/* Automatically use the compact icon rail in narrow desktop windows. */
+@media (max-width: 1100px) {
+  .app-shell.sidebar-collapsed .sidebar {
+    width: 52px;
+  }
+  .app-shell.sidebar-collapsed .app-main {
+    margin-left: 52px;
+  }
+}
