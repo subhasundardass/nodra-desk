@@ -6,3 +6,4 @@
 *.db
 .env
 go.sum
+frontend/src/routeTree.gen.ts
