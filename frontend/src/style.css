@@ -810,3 +810,40 @@ input[type="number"],
 .erp-currency-control > input {
   text-align: right;
 }
+
+
+/* Label-left ERP document fields. */
+.erp-inline-form-field {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: var(--inline-form-label-width, 128px) minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 3px;
+}
+.erp-inline-form-label {
+  min-width: 0;
+  color: #303030;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: right;
+}
+.erp-inline-form-required { margin-left: 3px; color: #a4262c; }
+.erp-inline-form-control { min-width: 0; }
+.erp-inline-form-control > * { min-width: 0; }
+.erp-inline-form-message {
+  grid-column: 2;
+  margin: 0;
+  color: #626262;
+  font-size: 10px;
+  line-height: 1.35;
+}
+.erp-inline-form-error { color: #a4262c; }
+@media (max-width: 680px) {
+  .erp-inline-form-field {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 4px;
+  }
+  .erp-inline-form-label { text-align: left; }
+  .erp-inline-form-message { grid-column: 1; }
+}
