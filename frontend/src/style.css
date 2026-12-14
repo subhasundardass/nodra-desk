@@ -525,3 +525,29 @@ html, body, #root { min-width: 960px; }
   flex: 0 1 auto;
   flex-wrap: wrap;
 }
+
+/* Keep the command bar full-width when the workspace title is hidden. */
+@media (max-width: 1100px) {
+  .workspace-header {
+    flex-wrap: wrap;
+  }
+  .workspace-header-actions {
+    width: 100%;
+    flex: 1 1 100%;
+    justify-content: flex-start;
+  }
+  .workspace-header-actions > .erp-toolbar {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+  .erp-toolbar-actions {
+    flex: 1 1 0;
+  }
+  .erp-toolbar-group {
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+  .erp-toolbar-group-actions {
+    min-width: 0;
+  }
+}
