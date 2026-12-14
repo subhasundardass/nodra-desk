@@ -184,57 +184,59 @@ function JobsPage() {
             ? "Create a new task for the application runtime."
             : "Monitor, create and review tasks handled by the application runtime."
         }
+        actions={
+          <>
+            {view !== "form" && (
+              <WorkspaceViewSwitcher
+                value={view}
+                options={[...viewOptions]}
+                onChange={setView}
+              />
+            )}
+            {view === "form" ? (
+              <FormToolbar
+                onSave={saveForm}
+                onCancel={closeForm}
+                onReset={() => setName("")}
+                saving={create.isPending}
+                canSave={!!name.trim()}
+              />
+            ) : view === "list" ? (
+              <ListToolbar
+                onNew={openCreate}
+                onRefresh={() => void jobs.refetch()}
+                onExport={exportVisible}
+                onPrint={() => window.print()}
+                canExport={visibleJobs.length > 0}
+                searchOpen={searchOpen}
+                searchTerm={searchTerm}
+                onToggleSearch={toggleSearch}
+                onSearchChange={setSearchTerm}
+                onCloseSearch={closeSearch}
+              />
+            ) : view === "kanban" ? (
+              <KanbanToolbar
+                onNew={openCreate}
+                onRefresh={() => void jobs.refetch()}
+                onSearch={toggleSearch}
+                searchOpen={searchOpen}
+                searchTerm={searchTerm}
+                onToggleSearch={toggleSearch}
+                onSearchChange={setSearchTerm}
+                onCloseSearch={closeSearch}
+              />
+            ) : (
+              <ReportToolbar
+                onRun={() => void jobs.refetch()}
+                onExport={exportVisible}
+                onPrint={() => window.print()}
+                canExport={visibleJobs.length > 0}
+                running={jobs.isFetching}
+              />
+            )}
+          </>
+        }
       />
-      <div className="workspace-toolbar-row">
-        {view !== "form" && (
-          <WorkspaceViewSwitcher
-            value={view}
-            options={[...viewOptions]}
-            onChange={setView}
-          />
-        )}
-        {view === "form" ? (
-          <FormToolbar
-            onSave={saveForm}
-            onCancel={closeForm}
-            onReset={() => setName("")}
-            saving={create.isPending}
-            canSave={!!name.trim()}
-          />
-        ) : view === "list" ? (
-          <ListToolbar
-            onNew={openCreate}
-            onRefresh={() => void jobs.refetch()}
-            onExport={exportVisible}
-            onPrint={() => window.print()}
-            canExport={visibleJobs.length > 0}
-            searchOpen={searchOpen}
-            searchTerm={searchTerm}
-            onToggleSearch={toggleSearch}
-            onSearchChange={setSearchTerm}
-            onCloseSearch={closeSearch}
-          />
-        ) : view === "kanban" ? (
-          <KanbanToolbar
-            onNew={openCreate}
-            onRefresh={() => void jobs.refetch()}
-            onSearch={toggleSearch}
-            searchOpen={searchOpen}
-            searchTerm={searchTerm}
-            onToggleSearch={toggleSearch}
-            onSearchChange={setSearchTerm}
-            onCloseSearch={closeSearch}
-          />
-        ) : (
-          <ReportToolbar
-            onRun={() => void jobs.refetch()}
-            onExport={exportVisible}
-            onPrint={() => window.print()}
-            canExport={visibleJobs.length > 0}
-            running={jobs.isFetching}
-          />
-        )}
-      </div>
 
       {createOpen && (
         <DocumentFormView

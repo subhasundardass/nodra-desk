@@ -287,15 +287,14 @@ input:disabled, select:disabled, textarea:disabled { cursor: not-allowed; }
 
 /* Workspace and view system */
 .workspace-page { display: grid; min-width: 0; gap: 10px; }
-.workspace-header { display: flex; min-width: 0; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.workspace-header { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 16px; }
 .workspace-header h1 { margin: 0; color: #1a1a1a; font-size: 20px; font-weight: 600; line-height: normal; }
 .workspace-header .eyebrow { margin-bottom: 5px; }
-.workspace-header-actions { display: flex; align-items: center; gap: 6px; }
-.workspace-toolbar-row { display: flex; min-width: 0; align-items: center; gap: 8px; }
+.workspace-header-actions { display: flex; min-width: 0; flex: 1 1 auto; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+.workspace-header-actions > .erp-toolbar { flex: 0 1 auto; }
 .workspace-view-switcher { display: flex; flex: 0 0 auto; align-items: center; gap: 2px; padding: 2px; border: 1px solid #d6d6d6; background: #ededed; }
 .workspace-view-tab { height: 27px !important; gap: 5px; padding: 0 9px; font-size: 12px; font-weight: 500; }
 .workspace-view-tab.active { border-color: #c7d9eb; background: #fff; box-shadow: 0 1px 2px #00000012; }
-.workspace-toolbar-row > .erp-toolbar { flex: 1 1 auto; }
 .workspace-section { min-width: 0; border: 1px solid #d6d6d6; background: #fff; }
 .workspace-form-panel { padding: 11px; }
 .workspace-panel-heading, .workspace-data-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -329,14 +328,10 @@ input:disabled, select:disabled, textarea:disabled { cursor: not-allowed; }
 .report-bar { height: 7px; overflow: hidden; background: #ededed; }
 .report-bar i { display: block; height: 100%; background: #5b9bd5; }
 @media (max-width: 900px) {
-  .workspace-toolbar-row { align-items: stretch; flex-direction: column; }
-  .workspace-view-switcher { align-self: flex-start; }
   .job-kanban { grid-template-columns: repeat(4, 190px); }
 }
 @media (max-width: 600px) {
   .workspace-header { flex-direction: column; }
-  .workspace-toolbar-row > .erp-toolbar { min-height: 0; flex-wrap: wrap; }
-  .workspace-toolbar-row .erp-toolbar-actions { flex-wrap: wrap; }
   .job-report-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media print {
@@ -362,8 +357,8 @@ html, body, #root { min-width: 960px; }
   .topbar { position: sticky; height: 36px; flex-basis: 36px; padding: 0 12px; }
   .page-content { padding: 14px 12px 18px; }
   .app-footer { flex-direction: row; gap: 16px; padding: 0 10px; }
-  .workspace-toolbar-row { align-items: center; flex-direction: row; }
-  .workspace-view-switcher { align-self: auto; }
+  .workspace-header { align-items: flex-start; }
+  .workspace-header-actions { justify-content: flex-end; }
 }
 @media (max-width: 520px) {
   .topbar { padding: 0 10px; }
