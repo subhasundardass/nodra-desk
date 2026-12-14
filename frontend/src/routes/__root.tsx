@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { WorkspaceTabs, type WorkspaceTab } from "../components/layout/workspace-tabs";
 import { AppFooter } from "../components/layout/app-footer";
 import {
   createRootRoute,
@@ -13,7 +14,7 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { TreeMenu, type TreeMenuItem } from "../components/ui/tree-menu";
-import { findActiveNavigation, navigationDefinition } from "../navigation";
+import { findActiveNavigation, navigationDefinition, type AppRoute } from "../navigation";
 
 import "../style.css";
 
@@ -59,6 +60,29 @@ function RootComponent() {
   const navigate = useNavigate();
   const activeNavigation = findActiveNavigation(pathname);
   const currentPage = activeNavigation?.label ?? "Nodra Desk";
+  const activeRoute: AppRoute | null = pathname === "/" || pathname === "/jobs" ? pathname : null;
+  const [tabs, setTabs] = useState<WorkspaceTab[]>([]);
+
+  useEffect(() => {
+    if (!activeRoute) return;
+    setTabs((current) => {
+      const existing = current.find((tab) => tab.to === activeRoute);
+      if (existing) return current;
+      return [...current, { id: activeRoute, to: activeRoute, title: currentPage }];
+    });
+  }, [activeRoute, currentPage]);
+
+  function closeTab(tabId: string) {
+    const index = tabs.findIndex((tab) => tab.id === tabId);
+    if (index < 0 || tabs.length <= 1) return;
+    const closingActive = tabs[index]?.to === activeRoute;
+    const nextTabs = tabs.filter((tab) => tab.id !== tabId);
+    setTabs(nextTabs);
+    if (closingActive) {
+      const nextTab = nextTabs[Math.max(0, index - 1)] ?? nextTabs[0];
+      if (nextTab) void navigate({ to: nextTab.to });
+    }
+  }
   const selectedId = activeNavigation?.id;
   const navigationItems: TreeMenuItem[] = navigationDefinition.map((section) => ({
     ...section,
@@ -123,6 +147,12 @@ function RootComponent() {
               </div>
             </header>
 
+            <WorkspaceTabs
+              tabs={tabs}
+              activePath={activeRoute}
+              onSelect={(tab) => void navigate({ to: tab.to })}
+              onClose={closeTab}
+            />
             <main className="page-content">
               <Outlet />
             </main>
