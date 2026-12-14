@@ -17,6 +17,7 @@ export type DocTypeFieldDefinition = {
   precision?: number | null;
   default?: unknown;
   in_list_view?: boolean;
+  in_standard_filter?: boolean;
 };
 
 export type DocTypeDefinition = {
