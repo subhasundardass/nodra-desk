@@ -605,7 +605,6 @@ html, body, #root { min-width: 960px; }
 /* Desktop document/page tab strip */
 .workspace-tabs {
   display: flex;
-  width: 100%;
   min-width: 0;
   height: 34px;
   min-height: 34px;
@@ -618,7 +617,6 @@ html, body, #root { min-width: 960px; }
 }
 .workspace-tabs-list {
   display: flex;
-  width: 100%;
   min-width: 0;
   height: 33px;
   min-height: 33px;
@@ -628,12 +626,12 @@ html, body, #root { min-width: 960px; }
 }
 .workspace-tab {
   display: flex;
-  min-width: 0;
-  max-width: none;
+  min-width: 132px;
+  max-width: 220px;
   height: 33px;
   min-height: 33px;
   max-height: 33px;
-  flex: 1 1 0;
+  flex: 0 0 auto;
   align-items: center;
   overflow: hidden;
   border-right: 1px solid #d2d2d2;
@@ -648,7 +646,7 @@ html, body, #root { min-width: 960px; }
   display: flex;
   min-width: 0;
   height: 30px;
-  flex: 1 1 0;
+  flex: 1 1 auto;
   align-items: center;
   overflow: hidden;
   padding: 0 9px;
