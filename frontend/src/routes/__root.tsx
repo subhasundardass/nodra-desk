@@ -78,10 +78,6 @@ function RootComponent() {
               </span>
             </Link>
 
-            <button type="button" className="sidebar-collapse-button" onClick={() => setSidebarPreference(!sidebarCollapsed)} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}>
-              {sidebarCollapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
-              <span>EXPLORER</span>
-            </button>
             <TreeMenu items={navigationItems} selectedId={selectedId} defaultExpandedIds={["workspace", "operations"]} ariaLabel="Application navigation" />
 
             <div className="sidebar-bottom">
@@ -99,6 +95,16 @@ function RootComponent() {
 
           <div className="app-main">
             <header className="topbar">
+              <button
+                type="button"
+                className="sidebar-toggle"
+                onClick={() => setSidebarPreference(!sidebarCollapsed)}
+                aria-label={sidebarCollapsed ? "Open navigation panel" : "Collapse navigation panel"}
+                aria-expanded={!sidebarCollapsed}
+                title={sidebarCollapsed ? "Open navigation panel" : "Collapse navigation panel"}
+              >
+                {sidebarCollapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
+              </button>
               <div className="topbar-context">
                 <span className="topbar-product">Nodra Desk</span>
                 <span className="topbar-divider">/</span>

@@ -571,3 +571,26 @@ html, body, #root { min-width: 960px; }
     margin-left: 52px;
   }
 }
+
+
+/* Keep the navigation toggle accessible in the top bar in both sidebar states. */
+.sidebar-toggle {
+  display: grid;
+  width: 28px;
+  height: 28px !important;
+  flex: 0 0 28px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  color: #555;
+  background: transparent;
+  cursor: pointer;
+}
+.sidebar-toggle svg { width: 16px; height: 16px; }
+.sidebar-toggle:hover {
+  border-color: #c8d8e8;
+  color: #004578;
+  background: #eaf2fb;
+}
+.topbar { justify-content: flex-start; gap: 10px; }
+.topbar-status { margin-left: auto; }
