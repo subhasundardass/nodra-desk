@@ -13,7 +13,7 @@ import (
 
 func TestSearchLinkOptionsMatchesConfiguredFieldsAndUsesTitle(t *testing.T) {
 	ctx := context.Background()
-	sqlDB, err := sql.Open("sqlite", "file:"+t.Name()+"?mode=memory&cache=shared")
+	sqlDB, err := sql.Open("sqlite", "file:"+t.Name()+"?mode=memory&cache=shared&_fk=1")
 	if err != nil { t.Fatal(err) }
 	defer sqlDB.Close()
 	client := ent.NewClient(ent.Driver(entsql.OpenDB(dialect.SQLite, sqlDB)))
