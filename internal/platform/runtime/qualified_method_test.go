@@ -35,3 +35,41 @@ func TestRuntimeCallQualifiesUnqualifiedMethod(t *testing.T) {
 		t.Fatalf("unexpected method result: %v", result)
 	}
 }
+
+func TestRuntimeCallResolvesQualifiedLegacyDocumentMethod(t *testing.T) {
+	runtime, repository := newTestRuntime(t)
+
+	_, err := runtime.Call(context.Background(), Request{
+		Resource: "TestDocument",
+		Method:   "TestDocument.create",
+		Role:     "Administrator",
+		Document: "TEST-CALL-CREATE",
+		Values: map[string]any{
+			"title": "Created through qualified operation",
+		},
+	})
+	if err != nil {
+		t.Fatalf("call qualified legacy create method: %v", err)
+	}
+
+	document, err := repository.Get(context.Background(), "TestDocument", "TEST-CALL-CREATE")
+	if err != nil {
+		t.Fatalf("get created document: %v", err)
+	}
+	if document.Values["title"] != "Created through qualified operation" {
+		t.Fatalf("unexpected document values: %#v", document.Values)
+	}
+}
+
+func TestRuntimeCallRejectsMethodForAnotherResource(t *testing.T) {
+	runtime, _ := newTestRuntime(t)
+
+	_, err := runtime.Call(context.Background(), Request{
+		Resource: "OtherDocument",
+		Method:   "TestDocument.custom",
+		Role:     "Administrator",
+	})
+	if err == nil {
+		t.Fatal("expected cross-resource method call to be rejected")
+	}
+}
