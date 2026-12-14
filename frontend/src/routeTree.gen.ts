@@ -48,7 +48,7 @@ export interface FileRouteTypes {
   fullPaths: '/' | '/form-components' | '/form' | '/doctype-form' | '/jobs'
   fileRoutesByTo: FileRoutesByTo
   to: '/' | '/form-components' | '/form' | '/doctype-form' | '/jobs'
-  id: '__root__' | '/' | '/form-components' | '/form' | '/jobs'
+  id: '__root__' | '/' | '/form-components' | '/form' | '/doctype-form' | '/jobs'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
