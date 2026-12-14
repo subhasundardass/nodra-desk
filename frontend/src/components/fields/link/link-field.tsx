@@ -13,6 +13,9 @@ export function LinkField(props: FieldInputProps) {
       onChange={props.onChange}
       placeholder={props.field.placeholder ?? "Search or select..."}
       disabled={isFieldDisabled(props)}
+      loadOptions={props.linkSearch && typeof props.field.options === "string"
+        ? (query, limit) => props.linkSearch!(props.field.options as string, query, limit)
+        : undefined}
     />
   );
 }

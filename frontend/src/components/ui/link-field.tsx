@@ -18,6 +18,7 @@ export interface LinkFieldProps {
   emptyMessage?: string;
   resultLimit?: number;
   disabled?: boolean;
+  loadOptions?: (query: string, limit: number) => Promise<LinkOption[]>;
 }
 
 export function LinkField({
@@ -28,6 +29,7 @@ export function LinkField({
   emptyMessage = "No records found",
   resultLimit = 20,
   disabled = false,
+  loadOptions,
 }: LinkFieldProps) {
   const listId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -40,27 +42,58 @@ export function LinkField({
   const [searchDialogOpen, setSearchDialogOpen] = useState(false);
   const [dialogQuery, setDialogQuery] = useState("");
   const [dialogActiveIndex, setDialogActiveIndex] = useState(0);
+  const [remoteOptions, setRemoteOptions] = useState<LinkOption[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState("");
 
-  const selected = options.find((option) => option.value === value);
+  const availableOptions = loadOptions ? remoteOptions : options;
+  const selected = availableOptions.find((option) => option.value === value) ??
+    options.find((option) => option.value === value);
   const filtered = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase();
     const matches = normalized
-      ? options.filter((option) =>
+      ? availableOptions.filter((option) =>
           [option.value, option.label, option.description ?? ""]
             .some((part) => part.toLocaleLowerCase().includes(normalized)),
         )
-      : options;
+      : availableOptions;
     return matches.slice(0, resultLimit);
-  }, [options, query, resultLimit]);
+  }, [availableOptions, query, resultLimit]);
 
   const dialogResults = useMemo(() => {
     const normalized = dialogQuery.trim().toLocaleLowerCase();
-    if (!normalized) return options;
-    return options.filter((option) =>
+    if (!normalized) return availableOptions;
+    return availableOptions.filter((option) =>
       [option.value, option.label, option.description ?? ""]
         .some((part) => part.toLocaleLowerCase().includes(normalized)),
     );
-  }, [options, dialogQuery]);
+  }, [availableOptions, dialogQuery]);
+
+  useEffect(() => {
+    if (!loadOptions || (!open && !searchDialogOpen)) return;
+    const search = searchDialogOpen ? dialogQuery : query;
+    const limit = searchDialogOpen ? 100 : resultLimit;
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      setLoading(true);
+      setLoadError("");
+      try {
+        const result = await loadOptions(search.trim(), limit);
+        if (active) setRemoteOptions(result.slice(0, limit));
+      } catch (error) {
+        if (active) {
+          setRemoteOptions([]);
+          setLoadError(error instanceof Error ? error.message : "Could not load records");
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }, search ? 180 : 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [loadOptions, open, searchDialogOpen, query, dialogQuery, resultLimit]);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -171,7 +204,7 @@ export function LinkField({
     }
   }
 
-  const inputValue = open ? query : selected?.label ?? "";
+  const inputValue = open ? query : selected?.label ?? value;
 
   return (
     <div className="erp-link-field" ref={rootRef}>
@@ -208,7 +241,7 @@ export function LinkField({
             <span>{query.trim() ? "MATCHING RECORDS" : "AVAILABLE RECORDS"}</span>
             <span>Showing {filtered.length} of {options.length}</span>
           </div>
-          {filtered.length ? filtered.map((option, index) => (
+          {loading ? <div className="erp-link-empty">Loading records…</div> : loadError ? <div className="erp-link-empty" role="alert">{loadError}</div> : filtered.length ? filtered.map((option, index) => (
             <button
               type="button"
               id={listId + "-option-" + index}
@@ -267,9 +300,9 @@ export function LinkField({
                 onKeyDown={handleDialogKeyDown}
               />
             </div>
-            <div className="erp-link-dialog-summary">{dialogResults.length} records</div>
+            <div className="erp-link-dialog-summary">{loading ? "Searching…" : loadError || `${dialogResults.length} records`}</div>
             <div className="erp-link-dialog-results" role="listbox" aria-label="Search results">
-              {dialogResults.length ? dialogResults.map((option, index) => (
+              {loading ? <div className="erp-link-empty">Searching records…</div> : loadError ? <div className="erp-link-empty" role="alert">{loadError}</div> : dialogResults.length ? dialogResults.map((option, index) => (
                 <button
                   type="button"
                   key={option.value}

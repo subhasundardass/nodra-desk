@@ -29,6 +29,7 @@ export interface FieldInputProps {
   readOnly?: boolean;
   error?: string;
   linkOptions?: LinkOption[];
+  linkSearch?: (doctype: string, query: string, limit: number) => Promise<LinkOption[]>;
 }
 
 export interface TableColumn {
