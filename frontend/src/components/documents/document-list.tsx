@@ -1,0 +1,214 @@
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { ChevronDown, ChevronUp, Filter, LoaderCircle, Search } from "lucide-react";
+
+import { listDocuments } from "../../api";
+import type { DocTypeFieldDefinition } from "../../api";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+
+type Props = {
+  doctype: string;
+  fields: DocTypeFieldDefinition[];
+  onOpen: (name: string) => void;
+};
+
+function displayValue(value: unknown): string {
+  if (value === null || value === undefined || value === "") return "—";
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value);
+}
+
+function statusLabel(status: number): string {
+  if (status === 1) return "Submitted";
+  if (status === 2) return "Cancelled";
+  return "Draft";
+}
+
+export function DocumentList({ doctype, fields, onOpen }: Props) {
+  const [search, setSearch] = useState("");
+  const [filterField, setFilterField] = useState("");
+  const [filterValue, setFilterValue] = useState("");
+  const [appliedFilters, setAppliedFilters] = useState<Record<string, string>>({});
+  const [sortBy, setSortBy] = useState("name");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+  const [page, setPage] = useState(0);
+  const pageSize = 20;
+
+  const columns = useMemo(() => {
+    const configured = fields.filter((field) => field.in_list_view && field.fieldtype !== "Table");
+    return configured.length
+      ? configured
+      : fields.filter((field) => field.fieldtype !== "Table").slice(0, 3);
+  }, [fields]);
+  const filterFields = useMemo(
+    () => fields.filter((field) => field.in_standard_filter && field.fieldtype !== "Table"),
+    [fields],
+  );
+
+  const query = useQuery({
+    queryKey: ["documents", doctype, search, appliedFilters, sortBy, sortOrder, page],
+    queryFn: () => listDocuments(doctype, {
+      search,
+      filters: appliedFilters,
+      sortBy,
+      sortOrder,
+      limit: pageSize,
+      offset: page * pageSize,
+    }),
+    enabled: Boolean(doctype),
+  });
+
+  function toggleSort(field: string) {
+    if (sortBy === field) {
+      setSortOrder((current) => current === "asc" ? "desc" : "asc");
+    } else {
+      setSortBy(field);
+      setSortOrder("asc");
+    }
+    setPage(0);
+  }
+
+  function applyFilter() {
+    if (!filterField || !filterValue.trim()) {
+      setAppliedFilters({});
+    } else {
+      setAppliedFilters({ [filterField]: filterValue.trim() });
+    }
+    setPage(0);
+  }
+
+  const total = query.data?.total ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+
+  return (
+    <section className="border-b border-[#d8d8d8]">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-3">
+        <div>
+          <h3 className="text-sm font-semibold text-[#292929]">Documents</h3>
+          <p className="text-[11px] text-[#777]">{total} records</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative min-w-48">
+            <Search size={13} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[#777]" />
+            <Input
+              aria-label="Search documents"
+              className="pl-7"
+              value={search}
+              onChange={(event) => { setSearch(event.target.value); setPage(0); }}
+              placeholder="Search documents…"
+            />
+          </div>
+          <select
+            className="erp-input h-[var(--erp-control-height)] min-w-32 px-2 text-xs"
+            aria-label="Sort documents by"
+            value={sortBy}
+            onChange={(event) => { setSortBy(event.target.value); setPage(0); }}
+          >
+            <option value="name">Name</option>
+            <option value="created_at">Created</option>
+            <option value="updated_at">Modified</option>
+            {columns.map((field) => <option key={field.fieldname} value={field.fieldname}>{field.label}</option>)}
+          </select>
+          <Button type="button" size="sm" variant="outline" onClick={() => toggleSort(sortBy)}>
+            {sortOrder === "asc" ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+            {sortOrder.toUpperCase()}
+          </Button>
+        </div>
+      </div>
+
+      {filterFields.length ? (
+        <div className="flex flex-wrap items-center gap-2 px-3 pb-3">
+          <Filter size={13} className="text-[#777]" />
+          <select
+            className="erp-input h-[var(--erp-control-height)] min-w-36 px-2 text-xs"
+            aria-label="Filter field"
+            value={filterField}
+            onChange={(event) => setFilterField(event.target.value)}
+          >
+            <option value="">Select filter</option>
+            {filterFields.map((field) => <option key={field.fieldname} value={field.fieldname}>{field.label}</option>)}
+          </select>
+          <Input
+            className="max-w-52"
+            aria-label="Filter value"
+            value={filterValue}
+            onChange={(event) => setFilterValue(event.target.value)}
+            placeholder="Filter value"
+          />
+          <Button type="button" size="sm" variant="outline" onClick={applyFilter}>Apply</Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => { setFilterValue(""); setAppliedFilters({}); setPage(0); }}
+          >
+            Clear
+          </Button>
+        </div>
+      ) : null}
+
+      {query.isLoading ? (
+        <p className="flex items-center gap-2 px-3 py-6 text-xs text-[#777]">
+          <LoaderCircle size={14} className="animate-spin" /> Loading documents…
+        </p>
+      ) : query.isError ? (
+        <p className="px-3 py-6 text-xs text-red-700" role="alert">{query.error.message}</p>
+      ) : (
+        <div className="max-w-full overflow-x-auto">
+          <table className="form-catalogue-table">
+            <thead>
+              <tr>
+                <th>
+                  <button type="button" className="font-semibold" onClick={() => toggleSort("name")}>Name</button>
+                </th>
+                {columns.map((field) => (
+                  <th key={field.fieldname}>
+                    <button type="button" className="font-semibold" onClick={() => toggleSort(field.fieldname)}>{field.label}</button>
+                  </th>
+                ))}
+                <th>Status</th>
+                <th>Modified</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(query.data?.items ?? []).map((document) => (
+                <tr key={document.name}>
+                  <td>
+                    <button
+                      type="button"
+                      className="font-medium text-[#005fb8] underline-offset-2 hover:underline"
+                      onClick={() => onOpen(document.name)}
+                    >
+                      {document.name}
+                    </button>
+                  </td>
+                  {columns.map((field) => (
+                    <td key={field.fieldname}>{displayValue(document.values?.[field.fieldname])}</td>
+                  ))}
+                  <td>{statusLabel(document.docstatus)}</td>
+                  <td>{document.updated_at ? new Date(document.updated_at).toLocaleString() : "—"}</td>
+                </tr>
+              ))}
+              {!query.data?.items.length ? (
+                <tr>
+                  <td colSpan={columns.length + 3} className="p-5 text-center text-xs text-[#777]">No documents found.</td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <div className="flex items-center justify-between px-3 py-2 text-[11px] text-[#666]">
+        <span>{total ? `Showing ${page * pageSize + 1}–${Math.min((page + 1) * pageSize, total)} of ${total}` : "No records"}</span>
+        <div className="flex items-center gap-2">
+          <Button type="button" size="sm" variant="outline" disabled={page === 0 || query.isFetching} onClick={() => setPage((value) => Math.max(0, value - 1))}>Previous</Button>
+          <span>Page {page + 1} of {pageCount}</span>
+          <Button type="button" size="sm" variant="outline" disabled={page + 1 >= pageCount || query.isFetching} onClick={() => setPage((value) => value + 1)}>Next</Button>
+        </div>
+      </div>
+    </section>
+  );
+}
