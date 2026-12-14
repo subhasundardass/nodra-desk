@@ -43,7 +43,9 @@ func (r *Runtime) List(ctx context.Context, request Request, options documents.L
 		}
 	}
 
-	request.Method = doctype + ".get"
+	if request.Method == "" {
+		request.Method = doctype + ".get"
+	}
 	if err := r.Validate(request, "read"); err != nil {
 		return documents.ListResult{}, err
 	}
