@@ -41,38 +41,54 @@ export function Toolbar({
     .filter((item) => item.actions.length > 0);
 
   return (
-    <div className="erp-toolbar" role="toolbar" aria-label={ariaLabel}>
+    <div
+      className="erp-toolbar"
+      role="toolbar"
+      aria-label={ariaLabel}
+      aria-orientation="horizontal"
+    >
       {leading && <div className="erp-toolbar-leading">{leading}</div>}
+
       <div className="erp-toolbar-actions">
         {visibleGroups.map(({ group, actions: groupActions }, groupIndex) => (
-          <span className="erp-toolbar-group" key={group}>
+          <div className="erp-toolbar-group" data-group={group} key={group}>
             {groupIndex > 0 && (
               <span className="erp-toolbar-separator" aria-hidden="true" />
             )}
-            {groupActions.map((action) => {
-              const disabled =
-                action.disabled ??
-                (action.enabled === false || !action.onClick);
-              return (
-                <Button
-                  key={action.id}
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="erp-toolbar-button"
-                  onClick={action.onClick}
-                  disabled={disabled}
-                  title={action.label}
-                  aria-label={action.label}
-                >
-                  <action.icon aria-hidden="true" size={15} strokeWidth={1.8} />
-                  <span>{action.label}</span>
-                </Button>
-              );
-            })}
-          </span>
+
+            <div className="erp-toolbar-group-actions">
+              {groupActions.map((action) => {
+                const disabled =
+                  action.disabled ??
+                  (action.enabled === false || !action.onClick);
+
+                return (
+                  <Button
+                    key={action.id}
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="erp-toolbar-button"
+                    onClick={action.onClick}
+                    disabled={disabled}
+                    title={action.label}
+                    aria-label={action.label}
+                  >
+                    <action.icon
+                      className="erp-toolbar-icon"
+                      aria-hidden="true"
+                      size={16}
+                      strokeWidth={1.7}
+                    />
+                    <span>{action.label}</span>
+                  </Button>
+                );
+              })}
+            </div>
+          </div>
         ))}
       </div>
+
       {trailing && <div className="erp-toolbar-trailing">{trailing}</div>}
     </div>
   );
