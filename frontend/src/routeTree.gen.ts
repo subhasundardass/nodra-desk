@@ -29,6 +29,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/form-components': typeof FormComponentsRoute
   '/form': typeof FormRoute
+  '/doctype-form': typeof DocTypeFormRoute
   '/jobs': typeof JobsRoute
 }
 export interface FileRoutesById {
@@ -36,6 +37,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/form-components': typeof FormComponentsRoute
   '/form': typeof FormRoute
+  '/doctype-form': typeof DocTypeFormRoute
   '/jobs': typeof JobsRoute
 }
 export interface FileRouteTypes {

@@ -14,18 +14,17 @@ import (
 	"github.com/incurl/nodra-desk/internal/infrastructure/database/entjobs"
 	"github.com/incurl/nodra-desk/internal/modules/jobs"
 	platformauth "github.com/incurl/nodra-desk/internal/platform/auth"
+	platformmetadata "github.com/incurl/nodra-desk/internal/platform/metadata"
 	"github.com/incurl/nodra-desk/internal/transport/desktop"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 func main() {
 	ctx := context.Background()
-
 	cfg, err := config.Load(os.Getenv("NODRA_DESK_CONFIG"))
 	if err != nil {
 		log.Fatal(err)
 	}
-
 	db, err := database.Open(ctx, cfg)
 	if err != nil {
 		log.Fatal(err)
@@ -40,32 +39,23 @@ func main() {
 	if err != nil {
 		log.Fatalf("runtime initialization failed: %v", err)
 	}
-
-	authService := platformauth.NewService(
-		platformauth.NewRepository(db.Client()),
-	)
-
+	metadataService, err := platformmetadata.NewService(ctx, platformmetadata.NewRepository(db.Client()))
+	if err != nil {
+		log.Fatalf("metadata initialization failed: %v", err)
+	}
+	authService := platformauth.NewService(platformauth.NewRepository(db.Client()))
 	// Jobs is retained temporarily as a demo module.
 	jobService := jobs.NewService(entjobs.New(db.Client()))
 
-	desktopService := desktop.NewService(
-		jobService,
-		authService,
-		runtimeService,
-	)
-
+	desktopService := desktop.NewService(jobService, authService, runtimeService, metadataService)
 	wailsApp := application.New(application.Options{
 		Name: cfg.App.Name,
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(frontendassets.Assets()),
 		},
-		Services: []application.Service{
-			application.NewService(desktopService),
-		},
+		Services: []application.Service{application.NewService(desktopService)},
 	})
-
 	wailsApp.Window.New()
-
 	if err := wailsApp.Run(); err != nil {
 		log.Printf("desktop application failed: %v", err)
 	}

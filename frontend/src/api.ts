@@ -6,6 +6,33 @@ export type Job = {
   created_at: string;
 };
 
+export type DocTypeFieldDefinition = {
+  field_id?: string;
+  fieldname: string;
+  label: string;
+  fieldtype: string;
+  options?: unknown;
+  reqd?: boolean;
+  read_only?: boolean;
+  precision?: number;
+  default?: unknown;
+};
+
+export type DocTypeDefinition = {
+  name: string;
+  module: string;
+  description?: string;
+  is_child?: boolean;
+  is_virtual?: boolean;
+  fields: DocTypeFieldDefinition[];
+};
+
+export type VersionedDocType = {
+  definition: DocTypeDefinition;
+  version: number;
+  checksum: string;
+};
+
 declare global {
   interface Window {
     NodraDesk?: {
@@ -69,6 +96,38 @@ async function apiRequest(
 
 async function desktopService() {
   return import("../bindings/github.com/incurl/nodra-desk/internal/transport/desktop/service.js");
+}
+
+async function readJSON<T>(response: Response, message: string): Promise<T> {
+  if (!response.ok) {
+    const body = await response.json().catch(() => null) as { error?: string } | null;
+    throw new Error(body?.error || message);
+  }
+  return response.json() as Promise<T>;
+}
+
+export async function listDocTypes(): Promise<VersionedDocType[]> {
+  if (isDesktop()) {
+    const service = await desktopService();
+    return service.GetDocTypes();
+  }
+
+  return readJSON(
+    await apiRequest("/api/v1/meta/doctypes"),
+    "Could not load DocTypes",
+  );
+}
+
+export async function getDocType(name: string): Promise<VersionedDocType> {
+  if (isDesktop()) {
+    const service = await desktopService();
+    return service.GetDocType(name);
+  }
+
+  return readJSON(
+    await apiRequest(`/api/v1/meta/doctypes/${encodeURIComponent(name)}`),
+    `Could not load ${name} metadata`,
+  );
 }
 
 export async function listJobs(): Promise<Job[]> {
