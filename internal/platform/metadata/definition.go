@@ -221,13 +221,7 @@ func (d Definition) Validate() error {
 	fieldIDs := make(map[string]bool)
 	fieldTypes := make(map[string]string)
 
-	allowed := map[string]bool{
-		"Data": true, "SmallText": true, "Text": true,
-		"Link": true, "Date": true, "Select": true,
-		"Table": true, "Int": true, "Float": true,
-		"Currency": true, "Check": true, "Datetime": true,
-		"JSON": true,
-	}
+
 
 	reserved := map[string]bool{
 		"id": true, "owner": true, "created_at": true,
@@ -263,7 +257,7 @@ func (d Definition) Validate() error {
 			add(path+".label", "is required")
 		}
 
-		if !allowed[field.Fieldtype] {
+		if !IsSupportedFieldType(field.Fieldtype) {
 			add(path+".fieldtype", "is not supported in phase 1")
 		}
 
