@@ -4,16 +4,16 @@ import type { HTMLAttributes } from "react";
 import { cn } from "../../lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex h-5 items-center rounded px-1.5 text-[10px] font-medium leading-none",
+  "inline-flex h-5 items-center rounded-[2px] border px-1.5 text-[11px] font-semibold leading-none",
   {
     variants: {
       variant: {
-        default: "bg-primary/10 text-primary",
-        secondary: "bg-secondary text-secondary-foreground",
-        outline: "border border-border text-foreground",
-        success: "bg-emerald-50 text-emerald-700",
-        warning: "bg-amber-50 text-amber-700",
-        danger: "bg-red-50 text-red-700",
+        default: "border-[#c5dff5] bg-[#eff6fc] text-[#005a9e]",
+        secondary: "border-[#d6d6d6] bg-[#f3f3f3] text-[#424242]",
+        outline: "border-[#b5b5b5] bg-white text-[#202020]",
+        success: "border-[#c8dfce] bg-[#eff7f0] text-[#256b35]",
+        warning: "border-[#ead9ae] bg-[#fff8e6] text-[#805b00]",
+        danger: "border-[#f1c6c7] bg-[#fdf3f4] text-[#a4262c]",
       },
     },
     defaultVariants: { variant: "default" },

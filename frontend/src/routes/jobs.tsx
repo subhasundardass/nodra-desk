@@ -1,23 +1,43 @@
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { createColumnHelper } from "@tanstack/react-table";
 
-import { createJob, listJobs } from "../api";
+import { createJob, listJobs, type Job } from "../api";
+import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
+import { DataTable } from "../components/ui/data-table";
+import { FormField } from "../components/ui/form-field";
 import { Input } from "../components/ui/input";
 
 export const Route = createFileRoute("/jobs")({
   component: JobsPage,
 });
 
+const column = createColumnHelper<Job>();
+
+function statusVariant(status: string) {
+  switch (status.toLowerCase()) {
+    case "completed":
+    case "success":
+      return "success" as const;
+    case "pending":
+    case "queued":
+    case "running":
+      return "warning" as const;
+    case "failed":
+    case "cancelled":
+      return "danger" as const;
+    default:
+      return "secondary" as const;
+  }
+}
+
 function JobsPage() {
   const [name, setName] = useState("");
   const queryClient = useQueryClient();
 
-  const jobs = useQuery({
-    queryKey: ["jobs"],
-    queryFn: listJobs,
-  });
+  const jobs = useQuery({ queryKey: ["jobs"], queryFn: listJobs });
 
   const create = useMutation({
     mutationFn: createJob,
@@ -26,6 +46,32 @@ function JobsPage() {
       void queryClient.invalidateQueries({ queryKey: ["jobs"] });
     },
   });
+
+  const columns = useMemo(
+    () => [
+      column.accessor("id", {
+        header: "ID",
+        size: 72,
+      }),
+      column.accessor("name", {
+        header: "Job name",
+        cell: (info) => <span className="font-semibold">{info.getValue()}</span>,
+      }),
+      column.accessor("status", {
+        header: "Status",
+        cell: (info) => (
+          <Badge variant={statusVariant(info.getValue())}>
+            {info.getValue()}
+          </Badge>
+        ),
+      }),
+      column.accessor("created_at", {
+        header: "Created",
+        cell: (info) => new Date(info.getValue()).toLocaleString(),
+      }),
+    ],
+    [],
+  );
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -52,28 +98,21 @@ function JobsPage() {
           </div>
         </div>
 
-        <form className="job-form" onSubmit={submit}>
-          <label className="visually-hidden" htmlFor="job-name">
-            Job name
-          </label>
-          <Input
-            id="job-name"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            placeholder="Enter a job name"
-          />
-          <Button
-            variant={"destructive"}
-            type="submit"
-            disabled={!name.trim() || create.isPending}
-          >
+        <form className="page-form" onSubmit={submit}>
+          <FormField label="Job name" htmlFor="job-name">
+            <Input
+              id="job-name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="Enter a job name"
+            />
+          </FormField>
+          <Button type="submit" variant="default" disabled={!name.trim() || create.isPending}>
             {create.isPending ? "Creating…" : "Create job"}
           </Button>
         </form>
         {create.isError && (
-          <p className="inline-error" role="alert">
-            {create.error.message}
-          </p>
+          <p className="inline-error" role="alert">{create.error.message}</p>
         )}
       </section>
 
@@ -89,32 +128,14 @@ function JobsPage() {
         {jobs.isLoading ? (
           <p className="empty-state">Loading jobs…</p>
         ) : jobs.isError ? (
-          <p className="empty-state inline-error" role="alert">
-            {jobs.error.message}
-          </p>
-        ) : jobs.data?.length ? (
-          <div className="job-list">
-            {jobs.data.map((job) => (
-              <article className="job-row" key={job.id}>
-                <span className="job-row-icon" aria-hidden="true">
-                  ⌁
-                </span>
-                <span className="job-row-copy">
-                  <strong>{job.name}</strong>
-                  <small>
-                    Created {new Date(job.created_at).toLocaleString()}
-                  </small>
-                </span>
-                <span
-                  className={`job-status status-${job.status.toLowerCase()}`}
-                >
-                  {job.status}
-                </span>
-              </article>
-            ))}
-          </div>
+          <p className="empty-state inline-error" role="alert">{jobs.error.message}</p>
         ) : (
-          <p className="empty-state">No jobs have been created yet.</p>
+          <DataTable
+            columns={columns}
+            data={jobs.data ?? []}
+            getRowId={(job) => String(job.id)}
+            emptyMessage="No jobs have been created yet."
+          />
         )}
       </section>
     </div>
