@@ -15,6 +15,15 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Generate Wails frontend bindings
+        run: go run github.com/wailsapp/wails/v3/cmd/wails3 generate bindings -ts -f "-tags desktop" ./cmd/desktop
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -30,12 +39,6 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           pnpm build
-
-      - name: Set up Go
-        uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache: true
 
       - name: Run tests
         run: go test ./...
