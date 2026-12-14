@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/incurl/nodra-desk/internal/platform/documents"
@@ -317,4 +318,26 @@ func (s *Server) callMethod(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"result": result,
 	})
+}
+
+
+// searchLinks returns reference options visible to the authenticated user.
+func (s *Server) searchLinks(w http.ResponseWriter, r *http.Request) {
+	user, ok := authenticatedUser(r.Context())
+	if !ok { writeJSON(w, http.StatusUnauthorized, map[string]string{"error":"unauthorized"}); return }
+	doctype := strings.TrimSpace(r.PathValue("doctype"))
+	if doctype == "" { writeJSON(w, http.StatusBadRequest, map[string]string{"error":"doctype is required"}); return }
+	query := strings.TrimSpace(r.URL.Query().Get("q"))
+	if len(query) > 100 { writeJSON(w, http.StatusBadRequest, map[string]string{"error":"search query is too long"}); return }
+	limit := 20
+	if raw := r.URL.Query().Get("limit"); raw != "" {
+		value, err := strconv.Atoi(raw)
+		if err != nil || value < 1 || value > 100 { writeJSON(w, http.StatusBadRequest, map[string]string{"error":"limit must be between 1 and 100"}); return }
+		limit = value
+	}
+	roles := make([]string, 0, len(user.Roles))
+	for _, role := range user.Roles { if name := strings.TrimSpace(role.Name); name != "" { roles = append(roles, name) } }
+	options, err := s.runtime.SearchLinks(r.Context(), platformruntime.Request{Resource:doctype, Roles:roles}, query, limit)
+	if err != nil { writeDocumentError(w, err); return }
+	writeJSON(w, http.StatusOK, options)
 }

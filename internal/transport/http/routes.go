@@ -27,6 +27,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/meta/doctypes/validate", s.validateDocType)
 	mux.HandleFunc("POST /api/v1/meta/doctypes/{name}/migration-plan", s.planDocTypeMigration)
 
+	// Permission-aware Link field lookup.
+	mux.HandleFunc("GET /api/v1/links/{doctype}", s.searchLinks)
+
 	// Generic document routes.
 	mux.HandleFunc("GET /api/v1/documents/{doctype}/{name}", s.getDocument)
 	mux.HandleFunc("POST /api/v1/documents/{doctype}", s.createDocument)

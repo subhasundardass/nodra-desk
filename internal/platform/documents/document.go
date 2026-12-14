@@ -28,3 +28,11 @@ func NewDocument(docType string, values map[string]any) Document {
 		Values:  copiedValues,
 	}
 }
+
+
+// LinkOption is a selectable reference to another document.
+type LinkOption struct {
+	Value string `json:"value"`
+	Label string `json:"label"`
+	Description string `json:"description,omitempty"`
+}

@@ -2,8 +2,13 @@ package documents
 
 import (
 	"context"
+	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
+
+	"entgo.io/ent/dialect"
 
 	"github.com/incurl/nodra-desk/ent"
 	"github.com/incurl/nodra-desk/ent/document"
@@ -12,13 +17,61 @@ import (
 var ErrNotFound = errors.New("document not found")
 
 type Repository struct {
-	client *ent.Client
+	client  *ent.Client
+	sqlDB   *sql.DB
+	dialect string
 }
 
 func NewRepository(client *ent.Client) *Repository {
-	return &Repository{
-		client: client,
+	return &Repository{client: client}
+}
+
+// NewRepositoryWithDB enables indexed SQL-backed search for Link fields.
+func NewRepositoryWithDB(client *ent.Client, db *sql.DB, dialectName string) *Repository {
+	return &Repository{client: client, sqlDB: db, dialect: dialectName}
+}
+
+func (r *Repository) SearchLinkOptions(ctx context.Context, docType, query string, searchFields []string, titleField string, limit int) ([]LinkOption, error) {
+	if r == nil || r.sqlDB == nil { return nil, errors.New("document lookup database is not configured") }
+	if limit < 1 || limit > 100 { return nil, errors.New("lookup limit must be between 1 and 100") }
+	fields := make([]string, 0, len(searchFields)+1)
+	seen := map[string]bool{"name": true}
+	if titleField != "" && titleField != "name" { fields = append(fields, titleField); seen[titleField] = true }
+	for _, field := range searchFields { field = strings.TrimSpace(field); if field != "" && !seen[field] { fields = append(fields, field); seen[field] = true } }
+	pattern := "%" + strings.NewReplacer("\\", "\\\\", "%", "\\%", "_", "\\_").Replace(strings.TrimSpace(query)) + "%"
+	args := []any{docType}
+	conditions := []string{}
+	if r.dialect == dialect.Postgres {
+		args = append(args, pattern); conditions = append(conditions, fmt.Sprintf("name ILIKE $%d ESCAPE E'\\\\'", len(args)))
+		for _, field := range fields { args = append(args, field, pattern); conditions = append(conditions, fmt.Sprintf("COALESCE(\"values\" ->> $%d, '') ILIKE $%d ESCAPE E'\\\\'", len(args)-1, len(args))) }
+		args = append(args, limit)
+		querySQL := fmt.Sprintf("SELECT name, \"values\" FROM documents WHERE doctype = $1 AND (%s) ORDER BY name LIMIT $%d", strings.Join(conditions, " OR "), len(args))
+		return r.scanLinkOptions(ctx, querySQL, args, titleField)
 	}
+	args = append(args, pattern); conditions = append(conditions, "name COLLATE NOCASE LIKE ? ESCAPE '\\'")
+	for _, field := range fields { args = append(args, "$."+field, pattern); conditions = append(conditions, "COALESCE(json_extract(\"values\", ?), '') COLLATE NOCASE LIKE ? ESCAPE '\\'") }
+	args = append(args, limit)
+	querySQL := fmt.Sprintf("SELECT name, \"values\" FROM documents WHERE doctype = ? AND (%s) ORDER BY name LIMIT ?", strings.Join(conditions, " OR "))
+	return r.scanLinkOptions(ctx, querySQL, args, titleField)
+}
+
+func (r *Repository) scanLinkOptions(ctx context.Context, query string, args []any, titleField string) ([]LinkOption, error) {
+	rows, err := r.sqlDB.QueryContext(ctx, query, args...)
+	if err != nil { return nil, fmt.Errorf("search linked documents: %w", err) }
+	defer rows.Close()
+	result := make([]LinkOption, 0)
+	for rows.Next() {
+		var name string; var raw []byte
+		if err := rows.Scan(&name, &raw); err != nil { return nil, err }
+		values := map[string]any{}
+		if len(raw) > 0 { if err := json.Unmarshal(raw, &values); err != nil { return nil, err } }
+		label := name
+		if title, ok := values[titleField].(string); titleField != "" && ok && strings.TrimSpace(title) != "" { label = title }
+		option := LinkOption{Value:name, Label:label}; if label != name { option.Description = name }
+		result = append(result, option)
+	}
+	if err := rows.Err(); err != nil { return nil, err }
+	return result, nil
 }
 
 func (r *Repository) Create(ctx context.Context, doc Document) error {

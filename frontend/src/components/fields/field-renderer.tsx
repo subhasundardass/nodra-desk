@@ -28,6 +28,14 @@ export function FieldRenderer(props: FieldRendererProps) {
     case "Check": return <CheckField {...props} />;
     case "JSON": return <JsonField {...props} />;
     case "Table": return <TableField {...props} />;
-    default: return null;
+    default:
+      return (
+        <div
+          className="rounded border border-dashed border-amber-300 bg-amber-50 px-2 py-2 text-xs text-amber-800"
+          role="status"
+        >
+          Unsupported field type: {props.field.unsupportedType ?? props.field.fieldtype}
+        </div>
+      );
   }
 }
