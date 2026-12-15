@@ -64,6 +64,42 @@ func EnsurePublishedTables(
 }
 
 
+// MigrateSystemTableNames removes the application prefix from known
+// Nodra-owned tables. If both old and canonical tables exist, migration stops
+// rather than guessing which table contains authoritative data.
+func MigrateSystemTableNames(ctx context.Context, db *sql.DB, dialect SQLDialect) (int, error) {
+	if db == nil { return 0, fmt.Errorf("system table migration: database is required") }
+	if dialect == nil { return 0, fmt.Errorf("system table migration: dialect is required") }
+	introspector, err := NewIntrospector(db, dialect)
+	if err != nil { return 0, err }
+	pairs := [][2]string{
+		{"tbl_name_series", "name_series"},
+		{"tbl_report_defination", "report_defination"},
+		{"tbl_report_definition", "report_definition"},
+	}
+	renamed := 0
+	for _, pair := range pairs {
+		oldName, newName := pair[0], pair[1]
+		oldExists, err := introspector.TableExists(ctx, oldName)
+		if err != nil { return renamed, fmt.Errorf("inspect legacy system table %q: %w", oldName, err) }
+		if !oldExists { continue }
+		newExists, err := introspector.TableExists(ctx, newName)
+		if err != nil { return renamed, fmt.Errorf("inspect canonical system table %q: %w", newName, err) }
+		if newExists {
+			return renamed, fmt.Errorf("both %q and %q exist; no table was changed because their data must be reconciled manually", oldName, newName)
+		}
+		oldTable, err := dialect.QuoteIdentifier(oldName)
+		if err != nil { return renamed, err }
+		newTable, err := dialect.QuoteIdentifier(newName)
+		if err != nil { return renamed, err }
+		if _, err := db.ExecContext(ctx, "ALTER TABLE "+oldTable+" RENAME TO "+newTable); err != nil {
+			return renamed, fmt.Errorf("rename Nodra system table %q to %q: %w", oldName, newName, err)
+		}
+		renamed++
+	}
+	return renamed, nil
+}
+
 // MigrateLegacyTableNames upgrades the previous dt_* physical table names to
 // tbl_* before the synchronizer creates any missing destination tables.
 // If both names contain data, startup fails safely instead of discarding either.
