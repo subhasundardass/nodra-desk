@@ -5,50 +5,75 @@ import (
 	"database/sql"
 	"errors"
 	"testing"
+	"time"
 
-	"entgo.io/ent/dialect"
-	entsql "entgo.io/ent/dialect/sql"
-	"github.com/incurl/nodra-desk/ent"
+	"github.com/incurl/nodra-desk/internal/platform/metadata"
+	"github.com/incurl/nodra-desk/internal/platform/schema"
 	_ "modernc.org/sqlite"
 )
 
-func newRepositoryTest(t *testing.T) *Repository {
+type testMetadata struct { definitions map[string]metadata.VersionedDefinition }
+func (m testMetadata) GetPublished(name string) (metadata.VersionedDefinition, error) {
+	item, ok := m.definitions[name]; if !ok { return metadata.VersionedDefinition{}, metadata.ErrNotFound }; return item, nil
+}
+func (m testMetadata) ListPublished() []metadata.VersionedDefinition {
+	items:=make([]metadata.VersionedDefinition,0,len(m.definitions)); for _, item:=range m.definitions { items=append(items,item) }; return items
+}
+
+func newRepositoryTest(t *testing.T, withChildren bool) (*Repository, *sql.DB) {
 	t.Helper()
 	ctx:=context.Background()
 	db,err:=sql.Open("sqlite","file:"+t.Name()+"?mode=memory&cache=shared&_pragma=foreign_keys(1)")
 	if err!=nil { t.Fatal(err) }
-	client:=ent.NewClient(ent.Driver(entsql.OpenDB(dialect.SQLite,db)))
-	if err:=client.Schema.Create(ctx); err!=nil { t.Fatal(err) }
-	t.Cleanup(func(){ _=client.Close(); _=db.Close() })
-	return NewRepository(client)
+	db.SetMaxOpenConns(1)
+	t.Cleanup(func(){ _=db.Close() })
+	definition:=metadata.Definition{Name:"Invoice",Module:"Accounts",Fields:[]metadata.Field{{FieldID:"total",Fieldname:"total",Label:"Total",Fieldtype:"Currency"}}}
+	definitions:=map[string]metadata.VersionedDefinition{"Invoice":{Definition:metadata.Normalize(definition)}}
+	if withChildren {
+		definition.Fields=append(definition.Fields,metadata.Field{FieldID:"items",Fieldname:"items",Label:"Items",Fieldtype:"Table",Options:"InvoiceItem"})
+		definitions["Invoice"]=metadata.VersionedDefinition{Definition:metadata.Normalize(definition)}
+		child:=metadata.Definition{Name:"InvoiceItem",Module:"Accounts",IsChild:true,Fields:[]metadata.Field{
+			{FieldID:"sku",Fieldname:"sku",Label:"SKU",Fieldtype:"Data"},
+			{FieldID:"qty",Fieldname:"qty",Label:"Quantity",Fieldtype:"Int"},
+		}}
+		definitions["InvoiceItem"]=metadata.VersionedDefinition{Definition:metadata.Normalize(child)}
+	}
+	if _,err:=db.ExecContext(ctx,`CREATE TABLE tbl_invoice (
+		id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, owner TEXT,
+		created_at TEXT NOT NULL, updated_at TEXT NOT NULL, revision INTEGER NOT NULL,
+		docstatus INTEGER NOT NULL, f_total NUMERIC
+	)`); err!=nil { t.Fatal(err) }
+	if withChildren {
+		if _,err:=db.ExecContext(ctx,`CREATE TABLE tbl_invoiceitem (
+			id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, owner TEXT,
+			created_at TEXT NOT NULL, updated_at TEXT NOT NULL, revision INTEGER NOT NULL,
+			docstatus INTEGER NOT NULL, parent_doctype TEXT NOT NULL, parent_id INTEGER NOT NULL,
+			parent_field TEXT NOT NULL, idx INTEGER NOT NULL, f_sku TEXT, f_qty INTEGER
+		)`); err!=nil { t.Fatal(err) }
+	}
+	repo:=NewRepository(db,testMetadata{definitions:definitions},schema.SQLiteDialect{})
+	return repo,db
 }
 
 func TestRepositoryUpdateUsesOptimisticRevision(t *testing.T) {
-	ctx:=context.Background()
-	repo:=newRepositoryTest(t)
-	doc:=NewDocument("Invoice",map[string]any{"total":100})
-	doc.Name="INV-001"
+	ctx:=context.Background(); repo,_:=newRepositoryTest(t,false)
+	doc:=NewDocument("Invoice",map[string]any{"total":100}); doc.Name="INV-001"
 	if err:=repo.Create(ctx,doc); err!=nil { t.Fatal(err) }
-	first,err:=repo.Get(ctx,"Invoice","INV-001")
-	if err!=nil { t.Fatal(err) }
+	first,err:=repo.Get(ctx,"Invoice","INV-001"); if err!=nil { t.Fatal(err) }
 	stale:=first
-	stale.Values=map[string]any{"total": first.Values["total"]}
 	first.Values["total"]=125
 	if err:=repo.Update(ctx,first); err!=nil { t.Fatal(err) }
 	stale.Values["total"]=150
 	if err:=repo.Update(ctx,stale); !errors.Is(err,ErrConflict) { t.Fatalf("expected revision conflict, got %v",err) }
-	current,err:=repo.Get(ctx,"Invoice","INV-001")
-	if err!=nil { t.Fatal(err) }
+	current,err:=repo.Get(ctx,"Invoice","INV-001"); if err!=nil { t.Fatal(err) }
 	if current.Revision!=2 { t.Fatalf("expected revision 2, got %d",current.Revision) }
-	if current.Values["total"]!=float64(125) && current.Values["total"]!=125 { t.Fatalf("stale update overwrote value: %#v",current.Values["total"]) }
+	if current.Values["total"]!=float64(125) && current.Values["total"]!=int64(125) { t.Fatalf("stale update overwrote value: %#v",current.Values["total"]) }
 }
 
 func TestRepositoryListPaginatesAndCounts(t *testing.T) {
-	ctx:=context.Background()
-	repo:=newRepositoryTest(t)
+	ctx:=context.Background(); repo,_:=newRepositoryTest(t,false)
 	for _,name:=range []string{"INV-001","INV-002","CRN-001"} {
-		doc:=NewDocument("Invoice",map[string]any{"reference":name})
-		doc.Name=name
+		doc:=NewDocument("Invoice",map[string]any{"total":10}); doc.Name=name
 		if err:=repo.Create(ctx,doc); err!=nil { t.Fatal(err) }
 	}
 	status:=DocStatusDraft
@@ -56,4 +81,38 @@ func TestRepositoryListPaginatesAndCounts(t *testing.T) {
 	if err!=nil { t.Fatal(err) }
 	if total!=2 { t.Fatalf("expected total 2, got %d",total) }
 	if len(items)!=1 || items[0].Name!="INV-002" { t.Fatalf("unexpected page: %#v",items) }
+}
+
+func TestRepositoryPersistsChildRowsAndReplacesAtomically(t *testing.T) {
+	ctx:=context.Background(); repo,_:=newRepositoryTest(t,true)
+	doc:=NewDocument("Invoice",map[string]any{"total":42,"items":[]any{
+		map[string]any{"sku":"TEA-A","qty":2},map[string]any{"sku":"TEA-B","qty":3},
+	}}); doc.Name="INV-CHILD"
+	if err:=repo.Create(ctx,doc); err!=nil { t.Fatal(err) }
+	got,err:=repo.Get(ctx,"Invoice",doc.Name); if err!=nil { t.Fatal(err) }
+	items,ok:=got.Values["items"].([]any); if !ok || len(items)!=2 { t.Fatalf("expected two child rows, got %#v",got.Values["items"]) }
+	first:=items[0].(map[string]any); if first["sku"]!="TEA-A" { t.Fatalf("child order was not preserved: %#v",items) }
+	got.Values["items"]=[]any{map[string]any{"sku":"TEA-C","qty":9}}
+	if err:=repo.Update(ctx,got); err!=nil { t.Fatal(err) }
+	updated,err:=repo.Get(ctx,"Invoice",doc.Name); if err!=nil { t.Fatal(err) }
+	replaced:=updated.Values["items"].([]any)
+	if len(replaced)!=1 || replaced[0].(map[string]any)["sku"]!="TEA-C" { t.Fatalf("child rows were not replaced: %#v",replaced) }
+}
+
+func TestRepositoryMigratesLegacyDocumentsAndDropsSource(t *testing.T) {
+	ctx:=context.Background(); repo,db:=newRepositoryTest(t,false)
+	created:=time.Date(2026,12,15,10,0,0,0,time.UTC)
+	if _,err:=db.ExecContext(ctx,`CREATE TABLE documents (
+		id INTEGER PRIMARY KEY, name TEXT, doctype TEXT, owner TEXT, values TEXT,
+		docstatus INTEGER, created_at TEXT, updated_at TEXT, revision INTEGER
+	)`); err!=nil { t.Fatal(err) }
+	if _,err:=db.ExecContext(ctx,"INSERT INTO documents (id,name,doctype,owner,values,docstatus,created_at,updated_at,revision) VALUES (1,?,?,?,?,?,?,?,?)",
+		"INV-LEGACY","Invoice","operator",`{"total":88}`,1,created.Format(time.RFC3339Nano),created.Format(time.RFC3339Nano),4); err!=nil { t.Fatal(err) }
+	if err:=repo.MigrateLegacyDocuments(ctx); err!=nil { t.Fatal(err) }
+	got,err:=repo.Get(ctx,"Invoice","INV-LEGACY"); if err!=nil { t.Fatal(err) }
+	if got.Owner!="operator" || got.DocStatus!=1 || got.Revision!=4 { t.Fatalf("legacy system fields were not preserved: %#v",got) }
+	if got.Values["total"]!=float64(88) { t.Fatalf("legacy values were not preserved: %#v",got.Values) }
+	var exists bool
+	if err:=db.QueryRowContext(ctx,"SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='documents')").Scan(&exists); err!=nil { t.Fatal(err) }
+	if exists { t.Fatal("legacy documents table should be dropped after verification") }
 }
