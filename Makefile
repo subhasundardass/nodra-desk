@@ -4,7 +4,7 @@ PNPM ?= pnpm
 CONFIG ?= config.yaml
 DESKTOP_DEV_PORT ?= 5174
 
-.PHONY: generate bindings frontend-install frontend-build desktop-build desktop desktop-dev-build desktop-dev server-build server dev test fmt vet
+.PHONY: generate cli-build bindings frontend-install frontend-build desktop-build desktop desktop-dev-build desktop-dev server-build server dev test fmt vet
 
 generate:
 	$(GO) run entgo.io/ent/cmd/ent generate ./ent/schema
@@ -63,6 +63,10 @@ desktop-dev: desktop-dev-build
 	echo 'Launching Nodra Desk desktop with frontend hot reload'; \
 	setsid sh -c 'exec env FRONTEND_DEVSERVER_URL=http://127.0.0.1:$(DESKTOP_DEV_PORT) NODRA_DESK_CONFIG=$(CONFIG) WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1 ./build/nodra-desk-dev' & desktop_pid=$$!; \
 	wait "$$desktop_pid"
+
+cli-build:
+	mkdir -p build
+	$(GO) build -buildvcs=false -o build/nodra ./cmd/nodra
 
 server-build:
 	mkdir -p build
