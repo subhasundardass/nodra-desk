@@ -45,7 +45,6 @@ func newTestRuntime(
 		`CREATE TABLE nodra_role_permissions (role_name TEXT NOT NULL, doctype TEXT NOT NULL, can_read BOOLEAN NOT NULL DEFAULT FALSE, can_create BOOLEAN NOT NULL DEFAULT FALSE, can_write BOOLEAN NOT NULL DEFAULT FALSE, can_delete BOOLEAN NOT NULL DEFAULT FALSE, can_submit BOOLEAN NOT NULL DEFAULT FALSE, can_cancel BOOLEAN NOT NULL DEFAULT FALSE, PRIMARY KEY(role_name, doctype))`,
 		`CREATE TABLE nodra_workflow_permissions (role_name TEXT NOT NULL, doctype TEXT NOT NULL, transition TEXT NOT NULL, PRIMARY KEY(role_name, doctype, transition))`,
 		`INSERT INTO nodra_role_permissions (role_name, doctype, can_read, can_create, can_write, can_delete, can_submit, can_cancel) VALUES ('Administrator', 'TestDocument', TRUE, TRUE, TRUE, TRUE, TRUE, TRUE)`,
-		`INSERT INTO nodra_workflow_permissions (role_name, doctype, transition) VALUES ('Administrator', 'TestDocument', 'approve')`,
 	} {
 		if _, err := sqlDB.ExecContext(ctx, statement); err != nil { t.Fatalf("prepare permission test data: %v", err) }
 	}
@@ -88,6 +87,9 @@ func newTestRuntime(
 			},
 		},
 	})
+	if _, err := sqlDB.ExecContext(ctx, "INSERT INTO nodra_workflow_permissions (role_name, doctype, transition) VALUES (?, ?, ?)", "Administrator", "TestDocument", definition.Workflow.Transitions[0].ID); err != nil {
+		t.Fatalf("seed workflow permission: %v", err)
+	}
 
 	metadataRepository := metadata.NewRepository(client)
 
