@@ -112,7 +112,7 @@ func (m *Mapper) Map(definition metadata.Definition) (DocTypeSchema, error) {
 			)
 		}
 
-		columnName := physicalColumnName(field.FieldID)
+		columnName := physicalColumnName(field.Fieldname)
 		if err := validateIdentifier(columnName); err != nil {
 			return DocTypeSchema{}, fmt.Errorf(
 				"field %q: invalid physical column name: %w",
@@ -244,12 +244,12 @@ func mapFieldType(fieldType string) (DataType, error) {
 
 // physicalTableName returns the stable physical table name for a DocType.
 func physicalTableName(docType string) string {
-	return "dt_" + strings.ToLower(docType)
+	return "tbl_" + strings.ToLower(docType)
 }
 
-// physicalColumnName returns the stable physical column name for a FieldID.
-func physicalColumnName(fieldID string) string {
-	return "f_" + fieldID
+// physicalColumnName returns the physical column name for a DocType field.
+func physicalColumnName(fieldname string) string {
+	return strings.ToLower(fieldname)
 }
 
 // indexName generates a deterministic index name.

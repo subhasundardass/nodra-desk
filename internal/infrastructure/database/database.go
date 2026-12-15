@@ -58,8 +58,20 @@ func Open(ctx context.Context, cfg config.Config) (*Database, error) {
 }
 
 func (d *Database) Client() *ent.Client { return d.client }
+<<<<<<< HEAD
 func (d *Database) SQLDB() *sql.DB { return d.sqlDB }
 func (d *Database) Dialect() string { return d.dialectName }
+=======
+
+// SQLDB returns the underlying database/sql connection pool.
+// It is intended for infrastructure services such as schema inspection.
+func (d *Database) SQLDB() *sql.DB {
+	if d == nil {
+		return nil
+	}
+	return d.sqlDB
+}
+>>>>>>> origin/feat/cli-generate-doctype
 func (d *Database) Close() error {
 	if d == nil || d.client == nil {
 		return nil
