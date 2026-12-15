@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/incurl/nodra-desk/internal/platform/metadata"
+	platformschema "github.com/incurl/nodra-desk/internal/platform/schema"
 )
 
 var identifierPattern = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{0,62}$`)
@@ -60,7 +61,7 @@ func (c *Compiler) compile(def metadata.Definition, related map[string]metadata.
 	}
 
 	s := &compileState{compiler:c, joins:map[string]string{}, base:def, related:related}
-	table := "dt_" + strings.ToLower(def.Name)
+	table := platformschema.TableName(def.Name)
 	if !identifierPattern.MatchString(table) {
 		return Compiled{}, fmt.Errorf("%w: invalid table name", ErrInvalidQuery)
 	}
@@ -174,7 +175,7 @@ func (s *compileState) resolve(path string) (string, error) {
 		if !ok || field.Fieldtype == "Table" {
 			return "", fmt.Errorf("%w: unknown or non-scalar field %q", ErrInvalidQuery, path)
 		}
-		return "t0."+quoteIdentifier("f_"+field.FieldID), nil
+		return "t0."+quoteIdentifier(platformschema.ColumnName(field.FieldID)), nil
 	}
 
 	link, ok := findField(s.base, parts[0])
@@ -191,16 +192,16 @@ func (s *compileState) resolve(path string) (string, error) {
 	if !exists {
 		alias = fmt.Sprintf("j%d", len(s.joins)+1)
 		s.joins[parts[0]] = alias
-		table := "dt_"+strings.ToLower(target)
+		table := platformschema.TableName(target)
 		if !identifierPattern.MatchString(table) { return "", fmt.Errorf("%w: invalid related table", ErrInvalidQuery) }
-		s.joinSQL = append(s.joinSQL, "LEFT JOIN "+quoteIdentifier(table)+" AS "+alias+" ON t0."+quoteIdentifier("f_"+link.FieldID)+" = "+alias+"."+quoteIdentifier("name"))
+		s.joinSQL = append(s.joinSQL, "LEFT JOIN "+quoteIdentifier(table)+" AS "+alias+" ON t0."+quoteIdentifier(platformschema.ColumnName(link.FieldID))+" = "+alias+"."+quoteIdentifier("name"))
 	}
 	if parts[1] == "name" || parts[1] == "owner" || parts[1] == "created_at" || parts[1] == "updated_at" || parts[1] == "revision" || parts[1] == "docstatus" {
 		return alias+"."+quoteIdentifier(parts[1]), nil
 	}
 	field, ok := findField(targetDef, parts[1])
 	if !ok || field.Fieldtype == "Table" { return "", fmt.Errorf("%w: unknown related field %q", ErrInvalidQuery, path) }
-	return alias+"."+quoteIdentifier("f_"+field.FieldID), nil
+	return alias+"."+quoteIdentifier(platformschema.ColumnName(field.FieldID)), nil
 }
 
 func (s *compileState) compileFilter(f Filter, depth int, budget *int) (string, error) {
