@@ -16,8 +16,10 @@ func (r *Runtime) RolePermissions(ctx context.Context, role string) ([]permissio
 
 func (r *Runtime) SaveRolePermissions(ctx context.Context, role string, records []permissions.RolePermission) error {
 	if r == nil || r.metadata == nil || r.permissions == nil { return errors.New("permission dependencies are required") }
+	role = strings.TrimSpace(role)
+	if !r.permissions.RoleExists(ctx, role) { return fmt.Errorf("role %q does not exist", role) }
 	for i := range records {
-		records[i].Role = strings.TrimSpace(role)
+		records[i].Role = role
 		records[i].DocType = strings.TrimSpace(records[i].DocType)
 		if _, err := r.metadata.GetPublished(records[i].DocType); err != nil { return fmt.Errorf("permission %d references unknown DocType %q", i, records[i].DocType) }
 	}
@@ -38,6 +40,8 @@ func (r *Runtime) SaveWorkflowPermissions(ctx context.Context, doctype string, r
 	for _, transition := range published.Definition.Workflow.Transitions { actions[transition.Action] = true }
 	for i := range records {
 		records[i].DocType = doctype
+		records[i].Role = strings.TrimSpace(records[i].Role)
+		if !r.permissions.RoleExists(ctx, records[i].Role) { return fmt.Errorf("workflow permission %d references unknown role %q", i, records[i].Role) }
 		if !actions[strings.TrimSpace(records[i].Transition)] { return fmt.Errorf("workflow permission %d references unknown transition %q", i, records[i].Transition) }
 	}
 	return r.permissions.SaveWorkflowPermissions(ctx, doctype, records)
