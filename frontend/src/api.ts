@@ -207,3 +207,19 @@ export async function listPermissionRoles(): Promise<string[]> {
   const result = await adminJSON<{ roles: string[] }>("/api/v1/admin/permissions/roles");
   return result.roles ?? [];
 }
+
+export async function transitionDocument(doctype: string, name: string, action: string): Promise<void> {
+  if (isDesktop()) {
+    const service = await desktopService();
+    await service.Transition(sessionToken(), doctype, name, action);
+    return;
+  }
+  const response = await apiRequest(
+    `/api/v1/documents/${encodeURIComponent(doctype)}/${encodeURIComponent(name)}/transitions/${encodeURIComponent(action)}`,
+    { method: "POST" },
+  );
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.error ?? "Could not apply workflow transition");
+  }
+}
