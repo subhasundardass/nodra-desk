@@ -273,12 +273,10 @@ func TableName(docType string) string {
 	}
 
 	switch key.String() {
-	case "nameseries":
-		return "name_series"
-	case "reportdefinition":
+	case "nameseries", "namingseries":
+		return "naming_series"
+	case "reportdefinition", "reportdefination":
 		return "report_definition"
-	case "reportdefination":
-		return "report_defination"
 	default:
 		return "tbl_" + strings.ToLower(docType)
 	}
