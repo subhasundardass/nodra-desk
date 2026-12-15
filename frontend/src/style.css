@@ -46,7 +46,7 @@
   --input: #9ba9b7;
   --ring: #005fb8;
   --erp-control-height: 28px;
-  --erp-input-height: 30px;
+  --erp-input-height: 28px;
   --erp-input-border: #c5cbd2;
   --erp-input-background: #f7f8fa;
   --erp-input-text: #202020;
@@ -209,7 +209,7 @@ input, select, textarea, button { font: inherit; }
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 select, textarea {
   min-width: 0;
-  border: 1px solid var(--erp-input-border);
+  border: 0px solid var(--erp-input-border);
   border-radius: var(--erp-control-radius);
   color: var(--erp-input-text);
   background: var(--erp-input-background);
@@ -882,7 +882,7 @@ input[type="number"],
 .inline-document-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px 24px;
+  gap: 5px 15px;
   padding: 14px;
 }
 .inline-document-grid .inline-document-wide { grid-column: 1 / -1; }
