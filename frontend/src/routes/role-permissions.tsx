@@ -31,7 +31,7 @@ function RolePermissionsPage() {
   });
 
   useEffect(() => {
-    if (roles.data?.length && !roles.data.includes(role)) setRole(roles.data[0]);
+    if (roles.data?.length && !roles.data.includes(role)) setRole(roles.data[0] ?? "");
   }, [roles.data, role]);
 
   useEffect(() => {
@@ -107,7 +107,7 @@ function RolePermissionsPage() {
           <span className={dirty ? "security-dirty" : "security-clean"}>{dirty ? "Unsaved changes" : "All changes saved"}</span>
         </div>
         {roles.isLoading || doctypes.isLoading || saved.isLoading ? <p className="security-empty">Loading permissions…</p> : null}
-        {doctypes.isError || saved.isError ? <p className="security-error">{doctypes.error?.message ?? saved.error?.message}</p> : null}
+        {roles.isError || doctypes.isError || saved.isError ? <p className="security-error">{roles.error?.message ?? doctypes.error?.message ?? saved.error?.message}</p> : null}
         {rows.length > 0 ? (
           <div className="security-table-wrap">
             <table className="security-table">
