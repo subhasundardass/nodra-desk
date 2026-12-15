@@ -38,7 +38,9 @@ func (r *Runtime) Call(
 		return r.Get(ctx, request)
 
 	case "list":
-		return r.List(ctx, request)
+		items, total, err := r.List(ctx, request)
+		if err != nil { return nil, err }
+		return map[string]any{"items": items, "total": total}, nil
 
 	case "create":
 		return nil, r.Create(ctx, request)
