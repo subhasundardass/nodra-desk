@@ -25,6 +25,14 @@ func (s *Service) Create(ctx context.Context, document Document) error {
 	return s.repo.Create(ctx, document)
 }
 
+// NextName allocates the next identifier for a DocType naming series.
+func (s *Service) NextName(ctx context.Context, docType string) (string, error) {
+	if s == nil || s.repo == nil {
+		return "", errors.New("document repository is required")
+	}
+	return s.repo.NextName(ctx, docType)
+}
+
 // Get retrieves a document by DocType and name.
 func (s *Service) Get(ctx context.Context, docType, name string) (Document, error) {
 	if s == nil || s.repo == nil {
