@@ -65,15 +65,15 @@ function InlineDocumentFormPage() {
   ];
 
   return (
-    <WorkspaceFormLayout>
-    <div className="workspace-page inline-document-page">
-      <WorkspaceHeader
+    <WorkspaceFormLayout
+      header={<WorkspaceHeader
         eyebrow="WORKSPACE / DOCUMENTS"
         title="Document form"
         description="Example document layout using the reusable inline form field component."
         actions={<Toolbar actions={actions} />}
-      />
-
+      />}
+    >
+      <div className="workspace-page inline-document-page">
       <div className="form-catalogue-note">
         <strong>Inline ERP form</strong>
         <span>Label on the left · Field control on the right · Sample data only</span>
@@ -133,7 +133,7 @@ function InlineDocumentFormPage() {
         <span>New document · Draft</span>
         <span>Inline field layout</span>
       </div>
-    </div>
+      </div>
     </WorkspaceFormLayout>
   );
 }
