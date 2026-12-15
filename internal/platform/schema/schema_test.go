@@ -108,6 +108,7 @@ func TestTableNameSeparatesSystemAndApplicationTables(t *testing.T) {
 	tests := map[string]string{
 		"NameSeries": "name_series",
 		"ReportDefinition": "report_definition",
+		"ReportDefination": "report_defination",
 		"Customer": "tbl_customer",
 	}
 	for docType, want := range tests {
