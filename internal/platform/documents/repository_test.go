@@ -189,3 +189,32 @@ func TestRepositoryAllocatesUniqueConcurrentNamingSeries(t *testing.T) {
 	if len(seen) != count { t.Fatalf("expected %d unique names, got %d", count, len(seen)) }
 	if !seen["INV-00001"] || !seen["INV-00020"] { t.Fatalf("unexpected series range: %#v", seen) }
 }
+
+
+func TestRepositoryRejectsChildIdentityFromAnotherParent(t *testing.T) {
+	ctx := context.Background()
+	repo, _ := newRepositoryTest(t, true)
+	first := NewDocument("Invoice", map[string]any{"total": 10, "items": []any{map[string]any{"sku":"A","qty":1}}})
+	first.Name = "INV-PARENT-A"
+	if err := repo.Create(ctx, first); err != nil { t.Fatal(err) }
+	second := NewDocument("Invoice", map[string]any{"total": 20, "items": []any{map[string]any{"sku":"B","qty":2}}})
+	second.Name = "INV-PARENT-B"
+	if err := repo.Create(ctx, second); err != nil { t.Fatal(err) }
+	firstStored, err := repo.Get(ctx, "Invoice", first.Name)
+	if err != nil { t.Fatal(err) }
+	secondStored, err := repo.Get(ctx, "Invoice", second.Name)
+	if err != nil { t.Fatal(err) }
+	firstRows := firstStored.Values["items"].([]any)
+	secondRows := secondStored.Values["items"].([]any)
+	foreignName := firstRows[0].(map[string]any)["name"]
+	secondRows[0].(map[string]any)["name"] = foreignName
+	secondStored.Values["items"] = secondRows
+	if err := repo.Update(ctx, secondStored); err == nil {
+		t.Fatal("expected foreign child identity to be rejected")
+	}
+	unchanged, err := repo.Get(ctx, "Invoice", second.Name)
+	if err != nil { t.Fatal(err) }
+	if unchanged.Values["items"].([]any)[0].(map[string]any)["sku"] != "B" {
+		t.Fatal("rejected child identity update changed the parent")
+	}
+}
