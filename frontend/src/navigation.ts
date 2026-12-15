@@ -1,6 +1,6 @@
-import { BriefcaseBusiness, ClipboardList, FileInput, FileText, House, Layers3, type LucideIcon } from "lucide-react";
+import { BriefcaseBusiness, ClipboardList, FileInput, FileText, House, Layers3, ShieldCheck, Workflow, type LucideIcon } from "lucide-react";
 
-export type AppRoute = "/" | "/jobs" | "/form-components" | "/form";
+export type AppRoute = "/" | "/jobs" | "/form-components" | "/form" | "/role-permissions" | "/workflow-permissions";
 
 export interface NavigationDefinition {
   id: string;
@@ -19,6 +19,15 @@ export const navigationDefinition: NavigationDefinition[] = [
       { id: "overview", label: "Overview", icon: House, to: "/" },
       { id: "form-components", label: "Form components", icon: FileInput, to: "/form-components" },
       { id: "document-form", label: "Form", icon: FileText, to: "/form" },
+    ],
+  },
+  {
+    id: "security",
+    label: "Security",
+    icon: ShieldCheck,
+    children: [
+      { id: "role-permissions", label: "Role permissions", icon: ShieldCheck, to: "/role-permissions" },
+      { id: "workflow-permissions", label: "Workflow permissions", icon: Workflow, to: "/workflow-permissions" },
     ],
   },
   {
