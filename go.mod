@@ -3,15 +3,14 @@ module github.com/incurl/nodra-desk
 go 1.26.0
 
 require (
-	github.com/spf13/cobra v1.7.0
 	entgo.io/ent v0.14.5
 	github.com/jackc/pgx/v5 v5.7.6
+	github.com/spf13/cobra v1.7.0
 	github.com/spf13/viper v1.20.1
 	github.com/wailsapp/wails/v3 v3.0.0
 	golang.org/x/crypto v0.57.0
-	golang.org/x/term v0.40.0
+	golang.org/x/term v0.46.0
 	modernc.org/sqlite v1.44.3
-	github.com/spf13/cobra v1.7.0
 )
 
 require (
@@ -30,6 +29,7 @@ require (
 	github.com/google/go-cmp v0.7.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/hashicorp/hcl/v2 v2.18.1 // indirect
+	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/jackc/pgpassfile v1.0.0 // indirect
 	github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 // indirect
 	github.com/jackc/puddle/v2 v2.2.2 // indirect

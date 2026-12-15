@@ -136,7 +136,7 @@ function RootComponent() {
                 </span>
                 <span className="workspace-state" aria-label="Local" />
               </div>
-              <p className="sidebar-version">NODRA DESK · DEVELOPMENT</p>
+              {/* <p className="sidebar-version">NODRA DESK · DEVELOPMENT</p> */}
             </div>
           </aside>
 
@@ -161,7 +161,7 @@ function RootComponent() {
                 <span className="topbar-divider">/</span>
                 <span className="topbar-current">{currentPage}</span>
               </div>
-              <div className="flex min-w-0 items-center gap-3">
+              <div className="ml-auto flex shrink-0 items-center gap-3">
                 <div className="flex min-w-0 items-center gap-2 text-xs text-slate-600" title={authUser.email}>
                   <span className="grid size-7 shrink-0 place-items-center rounded-full bg-blue-100 text-[11px] font-semibold text-blue-800">{authUser.email.slice(0, 1).toUpperCase()}</span>
                   <span className="max-w-48 truncate">{authUser.email}</span>
