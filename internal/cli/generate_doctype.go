@@ -17,6 +17,7 @@ var moduleSlugPattern = regexp.MustCompile(`[^a-z0-9_-]+`)
 // newGenerateDocTypeCommand creates a starter metadata definition for a DocType.
 func newGenerateDocTypeCommand() *cobra.Command {
 	var module, description, output string
+	var child bool
 	cmd := &cobra.Command{
 		Use: "doctype <Name>",
 		Short: "Generate a DocType definition",
@@ -24,7 +25,7 @@ func newGenerateDocTypeCommand() *cobra.Command {
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			definition := metadata.Normalize(metadata.Definition{
-				Name: args[0], Module: module, Description: description,
+				Name: args[0], Module: module, Description: description, IsChild: child,
 				TitleField: "title", SearchFields: []string{"title"},
 				Fields: []metadata.Field{{
 					Fieldname: "title", Label: "Title", Fieldtype: "Data",
@@ -63,6 +64,7 @@ func newGenerateDocTypeCommand() *cobra.Command {
 	cmd.Flags().StringVarP(&module, "module", "m", "Custom", "Module that owns this DocType (default: Custom)")
 	cmd.Flags().StringVarP(&description, "description", "d", "", "Description of this DocType")
 	cmd.Flags().StringVarP(&output, "output", "o", "", "Output file path (default: doctypes/<module>/<Name>/doctype.json)")
+	cmd.Flags().BoolVar(&child, "child", false, "Generate a child DocType definition")
 	return cmd
 }
 
