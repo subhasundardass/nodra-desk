@@ -69,6 +69,9 @@ func newDBMigrateCommand() *cobra.Command {
 			if err != nil { return fmt.Errorf("list published DocTypes: %w", err) }
 			dialect, err := schema.NewDialect(schema.Dialect(cfg.Database.Driver))
 			if err != nil { return fmt.Errorf("configure database dialect: %w", err) }
+			if err := schema.MigrateLegacyTableNames(migrationCtx, db.SQLDB(), dialect, items); err != nil {
+				return fmt.Errorf("migrate legacy application table names: %w", err)
+			}
 			renamed, err := schema.MigrateSystemTableNames(migrationCtx, db.SQLDB(), dialect)
 			if err != nil { return fmt.Errorf("migrate Nodra system table names: %w", err) }
 			service, err := newMigrationService(cfg, db)
