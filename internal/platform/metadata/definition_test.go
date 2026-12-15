@@ -3,8 +3,8 @@ package metadata
 import (
 	"context"
 	"crypto/sha256"
-	"encoding/hex"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
 	"os"
 	"strings"
@@ -184,7 +184,6 @@ func TestServicePlansAgainstPublishedRevision(t *testing.T) {
 		t.Fatalf("unexpected plan: %#v", plan)
 	}
 }
-
 
 func TestChecksumRemainsCompatibleWithPublishedDefinitionsWithoutTransitionIDs(t *testing.T) {
 	definition, err := loadExampleDefinition()
