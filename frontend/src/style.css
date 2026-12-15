@@ -906,3 +906,51 @@ input[type="number"],
 
 /* Shared Input component uses the same global control tokens. */
 .erp-input { height: var(--erp-input-height) !important; }
+
+/* Security administration */
+.security-page { gap: 12px; }
+.security-panel { padding: 0; overflow: hidden; }
+.security-toolbar {
+  display: flex; min-height: 54px; align-items: center; gap: 9px;
+  padding: 9px 12px; border-bottom: 1px solid #dedede; background: #fafafa;
+}
+.security-toolbar label { color: #444; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.security-toolbar input { width: 230px; max-width: 35vw; }
+.security-toolbar select {
+  height: var(--erp-input-height); min-width: 190px; padding: 0 8px;
+  border: 1px solid #bdbdbd; background: #fff; color: #222; font: inherit; font-size: 12px;
+}
+.security-dirty, .security-clean { margin-left: auto; color: #8a5a00; font-size: 11px; white-space: nowrap; }
+.security-clean { color: #58715b; }
+.security-table-wrap { width: 100%; overflow: auto; }
+.security-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.security-table thead th {
+  position: sticky; top: 0; z-index: 1; height: 34px; padding: 0 9px;
+  border-bottom: 1px solid #cfcfcf; border-right: 1px solid #e4e4e4;
+  background: #f0f0f0; color: #444; font-size: 11px; font-weight: 600; text-align: center;
+}
+.security-table thead th:first-child { min-width: 220px; text-align: left; }
+.security-table tbody th, .security-table tbody td {
+  height: 43px; padding: 5px 9px; border-bottom: 1px solid #e8e8e8;
+  border-right: 1px solid #eeeeee; background: #fff;
+}
+.security-table tbody th { min-width: 220px; text-align: left; font-weight: 600; }
+.security-table tbody th span, .security-table tbody th small { display: block; }
+.security-table tbody th small { margin-top: 2px; color: #777; font-size: 10px; font-weight: 400; }
+.security-table tbody td { text-align: center; }
+.security-table input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: #1768ac; vertical-align: middle; }
+.workflow-security-table thead th:first-child { min-width: 150px; }
+.security-workflow-toolbar { flex-wrap: wrap; }
+.security-workflow-toolbar input { width: 200px; }
+.security-empty, .security-error, .security-success, .security-assignment-count {
+  display: flex; min-height: 48px; align-items: center; gap: 8px; margin: 0; padding: 10px 13px;
+  color: #666; font-size: 12px;
+}
+.security-error { color: #a4262c; }
+.security-success { color: #35613c; }
+.security-assignment-count { min-height: 32px; border-top: 1px solid #ededed; color: #777; font-size: 11px; }
+@media (max-width: 760px) {
+  .security-toolbar { align-items: flex-start; flex-direction: column; }
+  .security-toolbar input, .security-toolbar select { width: 100%; max-width: none; }
+  .security-dirty, .security-clean { margin-left: 0; }
+}
