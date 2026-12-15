@@ -105,6 +105,10 @@ func NewRuntime(
 
 	}
 
+	if err := permissions.SeedDefaultRoles(ctx, client, db.SQLDB(), db.IsPostgres(), docTypeService.ListPublished()); err != nil {
+		return nil, fmt.Errorf("seed default roles: %w", err)
+	}
+
 	permissionService := permissions.NewSQLService(permissionRepository)
 
 	documentService := platformdocuments.NewService(
