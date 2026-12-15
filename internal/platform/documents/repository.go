@@ -300,6 +300,17 @@ func (r *Repository) writeChildren(ctx context.Context, tx *sql.Tx, parentType s
 		if err != nil { return err }
 		table, err := r.quote(schema.TableName(childType)); if err != nil { return err }
 		parentCol, _ := r.quote("parent_id"); parentTypeCol, _ := r.quote("parent_doctype"); parentFieldCol, _ := r.quote("parent_field")
+		nameCol, _ := r.quote("name")
+		existingRows, err := tx.QueryContext(ctx, "SELECT "+nameCol+" FROM "+table+" WHERE "+parentTypeCol+" = "+r.bind(1)+" AND "+parentCol+" = "+r.bind(2)+" AND "+parentFieldCol+" = "+r.bind(3), parentType, parentID, relation.field.Fieldname)
+		if err != nil { return fmt.Errorf("load existing child identities for %s.%s: %w", parentType, relation.field.Fieldname, err) }
+		existingNames := make(map[string]bool)
+		for existingRows.Next() {
+			var existingName string
+			if err := existingRows.Scan(&existingName); err != nil { existingRows.Close(); return err }
+			existingNames[existingName] = true
+		}
+		if err := existingRows.Err(); err != nil { existingRows.Close(); return err }
+		existingRows.Close()
 		if _, err := tx.ExecContext(ctx, "DELETE FROM "+table+" WHERE "+parentTypeCol+" = "+r.bind(1)+" AND "+parentCol+" = "+r.bind(2)+" AND "+parentFieldCol+" = "+r.bind(3), parentType, parentID, relation.field.Fieldname); err != nil {
 			return fmt.Errorf("replace child rows for %s.%s: %w", parentType, relation.field.Fieldname, err)
 		}
@@ -307,12 +318,27 @@ func (r *Repository) writeChildren(ctx context.Context, tx *sql.Tx, parentType s
 		if rawItems == nil {
 			if typed, ok := values[relation.field.Fieldname].([]map[string]any); ok { rawItems = make([]any, len(typed)); for i := range typed { rawItems[i] = typed[i] } }
 		}
+		seenNames := make(map[string]bool, len(rawItems))
 		for index, raw := range rawItems {
 			item, ok := raw.(map[string]any)
 			if !ok { return fmt.Errorf("%s.%s[%d] must be an object", parentType, relation.field.Fieldname, index) }
 			name := asString(item["name"])
-			if name == "" { name = fmt.Sprintf("%s:%s:%d", parentName, relation.field.Fieldname, index+1) }
-			child := Document{DocType: childType, Name: name, Owner: asString(item["owner"]), Values: item, Revision: 1, DocStatus: asInt(item["docstatus"]), CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}
+			if name != "" {
+				if !existingNames[name] {
+					return fmt.Errorf("%s.%s[%d]: child identity %q does not belong to this parent", parentType, relation.field.Fieldname, index, name)
+				}
+				if seenNames[name] {
+					return fmt.Errorf("%s.%s[%d]: duplicate child identity %q", parentType, relation.field.Fieldname, index, name)
+				}
+				seenNames[name] = true
+			} else {
+				name = fmt.Sprintf("%s:%s:%d", parentName, relation.field.Fieldname, index+1)
+			}
+			childValues := make(map[string]any, len(item))
+			for key, value := range item {
+				if key != "name" { childValues[key] = value }
+			}
+			child := Document{DocType: childType, Name: name, Owner: "", Values: childValues, Revision: 1, DocStatus: 0, CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}
 			parent := &childParent{docType: parentType, id: parentID, field: relation.field.Fieldname, index: index+1}
 			childID, err := r.insert(ctx, tx, childDef, childFields, child, parent)
 			if err != nil { return err }
