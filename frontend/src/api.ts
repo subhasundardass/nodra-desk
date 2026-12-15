@@ -122,3 +122,81 @@ export async function cancelJob(id: number): Promise<void> {
     throw new Error("Could not cancel job");
   }
 }
+
+export type DocTypeInfo = {
+  definition: {
+    name: string;
+    module: string;
+    workflow?: { state_field: string; transitions: { from: string; action: string; to: string }[] };
+  };
+};
+
+export type RolePermission = {
+  role: string; doctype: string; read: boolean; create: boolean; write: boolean; delete: boolean; submit: boolean; cancel: boolean;
+};
+
+export type WorkflowPermission = { role: string; doctype: string; transition: string };
+
+function sessionToken(): string {
+  return sessionStorage.getItem("session_token") ?? "";
+}
+
+async function adminJSON<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await apiRequest(path, init);
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.error ?? "Permission request failed");
+  }
+  if (response.status === 204) return undefined as T;
+  return response.json();
+}
+
+export async function listPublishedDocTypes(): Promise<DocTypeInfo[]> {
+  if (isDesktop()) {
+    const service = await desktopService();
+    return service.GetPublishedDocTypes(sessionToken()) as Promise<DocTypeInfo[]>;
+  }
+  return adminJSON<DocTypeInfo[]>("/api/v1/meta/doctypes");
+}
+
+export async function getRolePermissions(role: string): Promise<RolePermission[]> {
+  if (isDesktop()) {
+    const service = await desktopService();
+    const result = await service.GetRolePermissions(sessionToken(), role);
+    return result.permissions ?? [];
+  }
+  const result = await adminJSON<{ permissions: RolePermission[] }>(`/api/v1/admin/permissions/roles/${encodeURIComponent(role)}`);
+  return result.permissions ?? [];
+}
+
+export async function saveRolePermissions(role: string, permissions: RolePermission[]): Promise<void> {
+  if (isDesktop()) {
+    const service = await desktopService();
+    await service.SaveRolePermissions(sessionToken(), role, permissions);
+    return;
+  }
+  await adminJSON<void>(`/api/v1/admin/permissions/roles/${encodeURIComponent(role)}`, {
+    method: "PUT", body: JSON.stringify({ permissions }),
+  });
+}
+
+export async function getWorkflowPermissions(doctype: string): Promise<WorkflowPermission[]> {
+  if (isDesktop()) {
+    const service = await desktopService();
+    const result = await service.GetWorkflowPermissions(sessionToken(), doctype);
+    return result.permissions ?? [];
+  }
+  const result = await adminJSON<{ permissions: WorkflowPermission[] }>(`/api/v1/admin/permissions/workflows/${encodeURIComponent(doctype)}`);
+  return result.permissions ?? [];
+}
+
+export async function saveWorkflowPermissions(doctype: string, permissions: WorkflowPermission[]): Promise<void> {
+  if (isDesktop()) {
+    const service = await desktopService();
+    await service.SaveWorkflowPermissions(sessionToken(), doctype, permissions);
+    return;
+  }
+  await adminJSON<void>(`/api/v1/admin/permissions/workflows/${encodeURIComponent(doctype)}`, {
+    method: "PUT", body: JSON.stringify({ permissions }),
+  });
+}
