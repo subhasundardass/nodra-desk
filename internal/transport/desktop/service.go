@@ -49,6 +49,14 @@ func (s *Service) Logout(ctx context.Context, token string) error {
 	return s.auth.Logout(ctx, token)
 }
 
+// GetCurrentSession validates a saved token and returns the current user.
+func (s *Service) GetCurrentSession(ctx context.Context, token string) (platformauth.SessionDTO, error) {
+	if s.auth == nil {
+		return platformauth.SessionDTO{}, errors.New("authentication service is required")
+	}
+	return s.auth.CurrentSession(ctx, token)
+}
+
 func (s *Service) GetJobs(ctx context.Context, limit, offset int) ([]jobs.DTO, error) {
 	return s.jobs.List(ctx, limit, offset)
 }
