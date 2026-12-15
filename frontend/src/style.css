@@ -955,27 +955,40 @@ input[type="number"],
   .security-dirty, .security-clean { margin-left: 0; }
 }
 
-/* Document workspace: keep the form primary and activity visible alongside it. */
+/* Document workspace: full-width page header, aligned form and activity columns. */
 .workspace-form-layout {
   display: grid;
   min-width: 0;
   grid-template-columns: minmax(0, 3fr) minmax(250px, 1fr);
+  grid-template-areas:
+    "header header"
+    "main activity";
   align-items: start;
   gap: 12px;
 }
+.workspace-form-header {
+  grid-area: header;
+  min-width: 0;
+}
 .workspace-form-main {
+  grid-area: main;
   display: flex;
   min-width: 0;
   flex-direction: column;
   gap: 12px;
 }
+.workspace-form-main > .workspace-page {
+  display: contents;
+}
 .workspace-activity-panel {
+  grid-area: activity;
   position: sticky;
-  top: 12px;
+  top: 48px;
   display: flex;
   min-width: 0;
   min-height: 220px;
   flex-direction: column;
+  align-self: start;
   overflow: hidden;
   border: 1px solid #d6d6d6;
   background: #fff;
