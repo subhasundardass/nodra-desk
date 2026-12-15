@@ -11,6 +11,8 @@ import (
 
 func (r *Runtime) RolePermissions(ctx context.Context, role string) ([]permissions.RolePermission, error) {
 	if r == nil || r.permissions == nil { return nil, errors.New("permission service is required") }
+	role = strings.TrimSpace(role)
+	if !r.permissions.RoleExists(ctx, role) { return nil, fmt.Errorf("role %q does not exist", role) }
 	return r.permissions.RolePermissions(ctx, role)
 }
 
