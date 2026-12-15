@@ -32,6 +32,7 @@ func TestRepositoryUpdateUsesOptimisticRevision(t *testing.T) {
 	first,err:=repo.Get(ctx,"Invoice","INV-001")
 	if err!=nil { t.Fatal(err) }
 	stale:=first
+	stale.Values=map[string]any{"total": first.Values["total"]}
 	first.Values["total"]=125
 	if err:=repo.Update(ctx,first); err!=nil { t.Fatal(err) }
 	stale.Values["total"]=150
