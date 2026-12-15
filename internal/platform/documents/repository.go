@@ -242,17 +242,21 @@ func (r *Repository) readChildren(ctx context.Context, parentType string, parent
 		rows, err := r.db.QueryContext(ctx, query, parentType, parentID, relation.field.Fieldname)
 		if err != nil { return fmt.Errorf("read child rows for %s.%s: %w", parentType, relation.field.Fieldname, err) }
 		items := make([]any, 0)
+		childIDs := make([]int64, 0)
 		for rows.Next() {
 			raw := make([]any, len(columns)); dest := make([]any, len(columns))
 			for i := range raw { dest[i] = &raw[i] }
 			if err := rows.Scan(dest...); err != nil { rows.Close(); return err }
 			item := map[string]any{"name": asString(raw[1])}
 			for i, field := range childFields { item[field.field.Fieldname] = decodeFieldValue(raw[7+i], field.field.Fieldtype) }
-			if len(nested) > 0 { if err := r.readChildren(ctx, childType, asInt64(raw[0]), nested, item); err != nil { rows.Close(); return err } }
 			items = append(items, item)
+			childIDs = append(childIDs, asInt64(raw[0]))
 		}
 		if err := rows.Err(); err != nil { rows.Close(); return err }
 		rows.Close()
+		for i, childID := range childIDs {
+			if len(nested) > 0 { if err := r.readChildren(ctx, childType, childID, nested, items[i].(map[string]any)); err != nil { return err } }
+		}
 		values[relation.field.Fieldname] = items
 		_ = childDef; _ = nested
 	}
