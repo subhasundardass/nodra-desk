@@ -20,6 +20,7 @@ import (
 type Database struct {
 	client *ent.Client
 	sqlDB  *sql.DB
+	postgres bool
 }
 
 func Open(ctx context.Context, cfg config.Config) (*Database, error) {
@@ -57,11 +58,12 @@ func Open(ctx context.Context, cfg config.Config) (*Database, error) {
 			return nil, fmt.Errorf("apply development schema: %w", err)
 		}
 	}
-	return &Database{client: client, sqlDB: db}, nil
+	return &Database{client: client, sqlDB: db, postgres: cfg.Database.Driver == "postgres"}, nil
 }
 
 func (d *Database) Client() *ent.Client { return d.client }
 func (d *Database) SQLDB() *sql.DB { return d.sqlDB }
+func (d *Database) IsPostgres() bool { return d != nil && d.postgres }
 func (d *Database) Close() error {
 	if d == nil || d.client == nil {
 		return nil
