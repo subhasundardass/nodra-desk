@@ -1,7 +1,7 @@
 package permissions
 
 import (
-	"context"
+	"context"\n\t"errors"
 	"strings"
 )
 
@@ -50,7 +50,7 @@ func (s *Service) RolePermissions(ctx context.Context, role string) ([]RolePermi
 }
 
 func (s *Service) SaveRolePermissions(ctx context.Context, role string, records []RolePermission) error {
-	if s == nil || s.repository == nil { return context.Canceled }
+	if s == nil || s.repository == nil { return errors.New("database-backed permission service is required") }
 	return s.repository.ReplaceRolePermissions(ctx, role, records)
 }
 
