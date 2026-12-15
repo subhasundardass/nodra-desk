@@ -72,8 +72,6 @@ declare module '@tanstack/react-router' {
     '/jobs': { id: '/jobs'; path: '/jobs'; fullPath: '/jobs'; preLoaderRoute: typeof JobsRouteImport; parentRoute: typeof rootRouteImport }
     '/role-permissions': { id: '/role-permissions'; path: '/role-permissions'; fullPath: '/role-permissions'; preLoaderRoute: typeof RolePermissionsRouteImport; parentRoute: typeof rootRouteImport }
     '/workflow-permissions': { id: '/workflow-permissions'; path: '/workflow-permissions'; fullPath: '/workflow-permissions'; preLoaderRoute: typeof WorkflowPermissionsRouteImport; parentRoute: typeof rootRouteImport }
-    '/role-permissions': { id: '/role-permissions'; path: '/role-permissions'; fullPath: '/role-permissions'; preLoaderRoute: typeof RolePermissionsRouteImport; parentRoute: typeof rootRouteImport }
-    '/workflow-permissions': { id: '/workflow-permissions'; path: '/workflow-permissions'; fullPath: '/workflow-permissions'; preLoaderRoute: typeof WorkflowPermissionsRouteImport; parentRoute: typeof rootRouteImport }
   }
 }
 const rootRouteChildren: RootRouteChildren = {
