@@ -18,7 +18,7 @@ func TestGenerateCommandIsRegistered(t *testing.T) {
 		t.Fatalf("execute generate help: %v", err)
 	}
 
-	if !strings.Contains(output.String(), "Generate application resources") {
-		t.Fatalf("generate help output is missing its description: %s", output.String())
+	if !strings.Contains(output.String(), "Generate metadata and other resources for a Nodra application.") {
+		t.Fatalf("generate help output is missing its long description: %s", output.String())
 	}
 }
