@@ -162,8 +162,7 @@ export async function listPublishedDocTypes(): Promise<DocTypeInfo[]> {
 export async function getRolePermissions(role: string): Promise<RolePermission[]> {
   if (isDesktop()) {
     const service = await desktopService();
-    const result = await service.GetRolePermissions(sessionToken(), role);
-    return result.permissions ?? [];
+    return service.GetRolePermissions(sessionToken(), role) as Promise<RolePermission[]>;
   }
   const result = await adminJSON<{ permissions: RolePermission[] }>(`/api/v1/admin/permissions/roles/${encodeURIComponent(role)}`);
   return result.permissions ?? [];
@@ -183,8 +182,7 @@ export async function saveRolePermissions(role: string, permissions: RolePermiss
 export async function getWorkflowPermissions(doctype: string): Promise<WorkflowPermission[]> {
   if (isDesktop()) {
     const service = await desktopService();
-    const result = await service.GetWorkflowPermissions(sessionToken(), doctype);
-    return result.permissions ?? [];
+    return service.GetWorkflowPermissions(sessionToken(), doctype) as Promise<WorkflowPermission[]>;
   }
   const result = await adminJSON<{ permissions: WorkflowPermission[] }>(`/api/v1/admin/permissions/workflows/${encodeURIComponent(doctype)}`);
   return result.permissions ?? [];
