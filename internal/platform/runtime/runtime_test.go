@@ -794,7 +794,7 @@ func TestRuntimeExportCSVUsesReadPermissionAndSanitizesCells(t *testing.T) {
 	} {
 		if err := repository.Create(ctx, doc); err != nil { t.Fatal(err) }
 	}
-	request := Request{Resource: "TestDocument", Method: "TestDocument.query", Roles: []string{"Administrator"}}
+	request := Request{Resource: "TestDocument", Method: "query", Roles: []string{"Administrator"}}
 	content, truncated, err := runtime.ExportCSV(ctx, request, platformquery.Request{
 		Fields: []string{"name", "title"},
 		Sort: []platformquery.Sort{{Field: "name"}},
@@ -809,7 +809,7 @@ func TestRuntimeExportCSVUsesReadPermissionAndSanitizesCells(t *testing.T) {
 func TestRuntimeExportCSVRequiresReadPermission(t *testing.T) {
 	runtime, _, _ := newTestRuntimeWithDB(t)
 	_, _, err := runtime.ExportCSV(context.Background(), Request{
-		Resource: "TestDocument", Method: "TestDocument.query", Roles: []string{"Guest"},
+		Resource: "TestDocument", Method: "query", Roles: []string{"Guest"},
 	}, platformquery.Request{Fields: []string{"name"}})
 	if err == nil { t.Fatal("expected export to enforce DocType read permission") }
 }

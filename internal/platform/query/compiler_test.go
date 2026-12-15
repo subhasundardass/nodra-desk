@@ -134,7 +134,7 @@ func TestCompileNestedMixedFilterGroups(t *testing.T) {
 	if !strings.Contains(got.SQL, " AND ") || !strings.Contains(got.SQL, " OR ") {
 		t.Fatalf("expected nested AND/OR predicates: %s", got.SQL)
 	}
-	if len(got.Args) != 5 { t.Fatalf("expected 5 bound arguments, got %#v", got.Args) }
+	if len(got.Args) != 7 { t.Fatalf("expected 5 filter arguments plus limit and offset, got %#v", got.Args) }
 }
 
 func TestCompileGroupedSortAllowsOnlyGroupFieldsAndAggregateAliases(t *testing.T) {
