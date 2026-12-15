@@ -23,6 +23,7 @@ func (r *Runtime) validateDocument(
 	ctx context.Context,
 	document documents.Document,
 	submitted map[string]any,
+	roles []string,
 ) error {
 	if r == nil || r.metadata == nil {
 		return errors.New("runtime metadata service is required")
@@ -43,7 +44,7 @@ func (r *Runtime) validateDocument(
 		}
 	}
 
-	if err := r.validateValues(ctx, document.DocType, published.Definition, document.Values, ""); err != nil {
+	if err := r.validateValues(ctx, document.DocType, published.Definition, document.Values, "", roles); err != nil {
 		if errors.Is(err, ErrInfrastructure) {
 			return err
 		}
@@ -84,6 +85,7 @@ func (r *Runtime) validateValues(
 	definition metadata.Definition,
 	values map[string]any,
 	prefix string,
+	roles []string,
 ) error {
 	fields := make(map[string]metadata.Field, len(definition.Fields))
 
@@ -114,7 +116,7 @@ func (r *Runtime) validateValues(
 			continue
 		}
 
-		if err := r.validateFieldValue(ctx, field, value, path); err != nil {
+		if err := r.validateFieldValue(ctx, field, value, path, roles); err != nil {
 			return err
 		}
 	}
@@ -127,6 +129,7 @@ func (r *Runtime) validateFieldValue(
 	field metadata.Field,
 	value any,
 	path string,
+	roles []string,
 ) error {
 	switch field.Fieldtype {
 	case "Data", "SmallText", "Text":
@@ -147,6 +150,16 @@ func (r *Runtime) validateFieldValue(
 
 		if r.documents == nil {
 			return errors.New("runtime document service is required for Link validation")
+		}
+		allowed := false
+		for _, role := range roles {
+			if r.authorize(strings.TrimSpace(role), target, "read") {
+				allowed = true
+				break
+			}
+		}
+		if !allowed {
+			return fmt.Errorf("%w: read access to linked DocType %q is required", ErrPermissionDenied, target)
 		}
 
 		if _, err := r.documents.Get(ctx, target, name); err != nil {
@@ -228,7 +241,7 @@ func (r *Runtime) validateFieldValue(
 		}
 
 	case "Table":
-		if err := r.validateChildTable(ctx, field, value, path); err != nil {
+		if err := r.validateChildTable(ctx, field, value, path, roles); err != nil {
 			return err
 		}
 
@@ -246,6 +259,7 @@ func (r *Runtime) validateChildTable(
 	field metadata.Field,
 	value any,
 	path string,
+	roles []string,
 ) error {
 	target, ok := field.Options.(string)
 	if !ok || strings.TrimSpace(target) == "" {
@@ -290,6 +304,7 @@ func (r *Runtime) validateChildTable(
 			published.Definition,
 			rowValues,
 			rowPath,
+			roles,
 		); err != nil {
 			return err
 		}
