@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/incurl/nodra-desk/internal/platform/documents"
@@ -12,8 +13,9 @@ import (
 )
 
 type documentRequest struct {
-	Name   string         `json:"name"`
-	Values map[string]any `json:"values"`
+	Name             string         `json:"name"`
+	Values           map[string]any `json:"values"`
+	ExpectedRevision int            `json:"expected_revision,omitempty"`
 }
 
 type methodCallRequest struct {
@@ -48,6 +50,51 @@ func (s *Server) documentRequest(
 		Roles:    roles,
 		Document: strings.TrimSpace(r.PathValue("name")),
 	}, nil
+}
+
+
+func (s *Server) listDocuments(w http.ResponseWriter, r *http.Request) {
+	request, err := s.documentRequest(r, "list")
+	if err != nil {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return
+	}
+	limit, err := queryInt(r, "limit", 50)
+	if err != nil { writeJSON(w, http.StatusBadRequest, map[string]string{"error":"invalid limit"}); return }
+	offset, err := queryInt(r, "offset", 0)
+	if err != nil { writeJSON(w, http.StatusBadRequest, map[string]string{"error":"invalid offset"}); return }
+	descending := false
+	if raw := r.URL.Query().Get("desc"); raw != "" {
+		descending, err = strconv.ParseBool(raw)
+		if err != nil { writeJSON(w, http.StatusBadRequest, map[string]string{"error":"invalid desc value"}); return }
+	}
+	options := documents.ListOptions{
+		Limit: limit, Offset: offset, Search: r.URL.Query().Get("search"),
+		Owner: r.URL.Query().Get("owner"), SortBy: r.URL.Query().Get("sort_by"),
+		Descending: descending,
+	}
+	if raw := r.URL.Query().Get("docstatus"); raw != "" {
+		status, parseErr := strconv.Atoi(raw)
+		if parseErr != nil || status < 0 || status > 99 {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error":"invalid docstatus"})
+			return
+		}
+		options.DocStatus = &status
+	}
+	request.ListOptions = options
+	items, total, err := s.runtime.List(r.Context(), request)
+	if err != nil { writeDocumentError(w, err); return }
+	writeJSON(w, http.StatusOK, map[string]any{
+		"items": items, "total": total, "limit": limit, "offset": offset,
+	})
+}
+
+func queryInt(r *http.Request, key string, fallback int) (int, error) {
+	raw := r.URL.Query().Get(key)
+	if raw == "" { return fallback, nil }
+	value, err := strconv.Atoi(raw)
+	if err != nil || value < 0 { return 0, errors.New("invalid query integer") }
+	return value, nil
 }
 
 func (s *Server) getDocument(w http.ResponseWriter, r *http.Request) {
@@ -125,6 +172,7 @@ func (s *Server) updateDocument(w http.ResponseWriter, r *http.Request) {
 	}
 
 	request.Values = body.Values
+	request.ExpectedRevision = body.ExpectedRevision
 
 	if err := s.runtime.Update(r.Context(), request); err != nil {
 		writeDocumentError(w, err)
@@ -200,6 +248,9 @@ func writeDocumentError(w http.ResponseWriter, err error) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{
 			"error": "document validation failed",
 		})
+
+	case errors.Is(err, documents.ErrConflict), errors.Is(err, platformruntime.ErrDocumentNotEditable), errors.Is(err, platformruntime.ErrDocumentNotDeletable):
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "document conflict"})
 
 	case errors.Is(err, documents.ErrNotFound):
 		writeJSON(w, http.StatusNotFound, map[string]string{
