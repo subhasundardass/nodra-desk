@@ -47,7 +47,7 @@ func Open(ctx context.Context, cfg config.Config) (*Database, error) {
 		db.Close()
 		return nil, fmt.Errorf("connect to %s database: %w", cfg.Database.Driver, err)
 	}
-	if err := initializePermissionSchema(ctx, db); err != nil {
+	if err := initializePermissionSchema(ctx, db, cfg.Database.Driver == "postgres"); err != nil {
 		db.Close()
 		return nil, err
 	}
