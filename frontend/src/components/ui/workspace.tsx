@@ -109,3 +109,24 @@ export function DocumentFormView({
     </section>
   );
 }
+
+export function WorkspaceFormLayout({ children }: { children: ReactNode }) {
+  return (
+    <div className="workspace-form-layout">
+      <div className="workspace-form-main">{children}</div>
+      <aside className="workspace-activity-panel" aria-label="Activity log">
+        <header className="workspace-activity-heading">
+          <div>
+            <h2>Activity log</h2>
+            <p>Recent changes to this document</p>
+          </div>
+        </header>
+        <div className="workspace-activity-empty">
+          <span aria-hidden="true">↻</span>
+          <strong>No activity yet</strong>
+          <p>Document updates and workflow events will appear here.</p>
+        </div>
+      </aside>
+    </div>
+  );
+}
