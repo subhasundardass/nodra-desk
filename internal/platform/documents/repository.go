@@ -406,3 +406,84 @@ func asTime(value any) time.Time {
 	default: return time.Time{}
 	}
 }
+
+type legacyDocument struct {
+	name, docType, owner string
+	values map[string]any
+	docStatus, revision int
+	createdAt, updatedAt time.Time
+}
+
+// MigrateLegacyDocuments moves every row from the former generic documents
+// table into its metadata-defined tbl_* table. The legacy table is dropped
+// only after all destination rows have been verified in the same transaction.
+func (r *Repository) MigrateLegacyDocuments(ctx context.Context) error {
+	if err := r.check(); err != nil { return err }
+	var exists bool
+	var err error
+	if r.dialect.Name() == schema.DialectPostgres {
+		err = r.db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = 'documents')").Scan(&exists)
+	} else {
+		err = r.db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'documents')").Scan(&exists)
+	}
+	if err != nil { return fmt.Errorf("inspect legacy documents table: %w", err) }
+	if !exists { return nil }
+
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil { return fmt.Errorf("begin legacy document migration: %w", err) }
+	defer tx.Rollback()
+	rows, err := tx.QueryContext(ctx, "SELECT name, doctype, owner, values, docstatus, created_at, updated_at, revision FROM documents ORDER BY id")
+	if err != nil { return fmt.Errorf("read legacy documents: %w", err) }
+	legacy := make([]legacyDocument, 0)
+	for rows.Next() {
+		var item legacyDocument
+		var rawValues any
+		if err := rows.Scan(&item.name, &item.docType, &item.owner, &rawValues, &item.docStatus, &item.createdAt, &item.updatedAt, &item.revision); err != nil {
+			rows.Close(); return fmt.Errorf("scan legacy document: %w", err)
+		}
+		item.values = map[string]any{}
+		if rawValues != nil {
+			var data []byte
+			switch v := rawValues.(type) { case []byte: data = v; case string: data = []byte(v); default: data, err = json.Marshal(v) }
+			if err != nil { rows.Close(); return fmt.Errorf("encode legacy document %q values: %w", item.name, err) }
+			if len(data) > 0 {
+				if err := json.Unmarshal(data, &item.values); err != nil { rows.Close(); return fmt.Errorf("decode legacy document %q values: %w", item.name, err) }
+			}
+		}
+		legacy = append(legacy, item)
+	}
+	if err := rows.Err(); err != nil { rows.Close(); return err }
+	rows.Close()
+
+	for _, old := range legacy {
+		definition, fields, children, err := r.definition(old.docType)
+		if err != nil { return fmt.Errorf("migrate legacy %s %q: %w", old.docType, old.name, err) }
+		table, err := r.quote(schema.TableName(old.docType)); if err != nil { return err }
+		nameCol, _ := r.quote("name")
+		var alreadyExists bool
+		if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM "+table+" WHERE "+nameCol+" = "+r.bind(1)+")", old.name).Scan(&alreadyExists); err != nil {
+			return fmt.Errorf("check migrated %s %q: %w", old.docType, old.name, err)
+		}
+		if !alreadyExists {
+			doc := Document{Name: old.name, DocType: old.docType, Owner: old.owner, Values: old.values, DocStatus: old.docStatus, Revision: old.revision, CreatedAt: old.createdAt, UpdatedAt: old.updatedAt}
+			if doc.Revision < 1 { doc.Revision = 1 }
+			if doc.CreatedAt.IsZero() { doc.CreatedAt = time.Now().UTC() }
+			if doc.UpdatedAt.IsZero() { doc.UpdatedAt = doc.CreatedAt }
+			id, err := r.insert(ctx, tx, definition, fields, doc, nil)
+			if err != nil { return err }
+			if err := r.writeChildren(ctx, tx, old.docType, id, old.name, children, old.values); err != nil { return err }
+		}
+	}
+	// Verify every source identity has a corresponding typed destination row.
+	for _, old := range legacy {
+		table, err := r.quote(schema.TableName(old.docType)); if err != nil { return err }
+		nameCol, _ := r.quote("name")
+		var found bool
+		if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM "+table+" WHERE "+nameCol+" = "+r.bind(1)+")", old.name).Scan(&found); err != nil { return err }
+		if !found { return fmt.Errorf("legacy migration verification failed for %s %q", old.docType, old.name) }
+	}
+	if _, err := tx.ExecContext(ctx, "DROP TABLE documents"); err != nil {
+		return fmt.Errorf("drop verified legacy documents table: %w", err)
+	}
+	return tx.Commit()
+}
