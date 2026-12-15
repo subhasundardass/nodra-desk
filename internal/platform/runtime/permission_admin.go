@@ -1,0 +1,44 @@
+package runtime
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/incurl/nodra-desk/internal/platform/permissions"
+)
+
+func (r *Runtime) RolePermissions(ctx context.Context, role string) ([]permissions.RolePermission, error) {
+	if r == nil || r.permissions == nil { return nil, errors.New("permission service is required") }
+	return r.permissions.RolePermissions(ctx, role)
+}
+
+func (r *Runtime) SaveRolePermissions(ctx context.Context, role string, records []permissions.RolePermission) error {
+	if r == nil || r.metadata == nil || r.permissions == nil { return errors.New("permission dependencies are required") }
+	for i := range records {
+		records[i].Role = strings.TrimSpace(role)
+		records[i].DocType = strings.TrimSpace(records[i].DocType)
+		if _, err := r.metadata.GetPublished(records[i].DocType); err != nil { return fmt.Errorf("permission %d references unknown DocType %q", i, records[i].DocType) }
+	}
+	return r.permissions.SaveRolePermissions(ctx, role, records)
+}
+
+func (r *Runtime) WorkflowPermissions(ctx context.Context, doctype string) ([]permissions.WorkflowPermission, error) {
+	if r == nil || r.permissions == nil { return nil, errors.New("permission service is required") }
+	return r.permissions.WorkflowPermissions(ctx, doctype)
+}
+
+func (r *Runtime) SaveWorkflowPermissions(ctx context.Context, doctype string, records []permissions.WorkflowPermission) error {
+	if r == nil || r.metadata == nil || r.permissions == nil { return errors.New("permission dependencies are required") }
+	published, err := r.metadata.GetPublished(doctype)
+	if err != nil { return err }
+	if published.Definition.Workflow == nil { return fmt.Errorf("DocType %q has no workflow", doctype) }
+	actions := make(map[string]bool)
+	for _, transition := range published.Definition.Workflow.Transitions { actions[transition.Action] = true }
+	for i := range records {
+		records[i].DocType = doctype
+		if !actions[strings.TrimSpace(records[i].Transition)] { return fmt.Errorf("workflow permission %d references unknown transition %q", i, records[i].Transition) }
+	}
+	return r.permissions.SaveWorkflowPermissions(ctx, doctype, records)
+}
