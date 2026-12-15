@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"net/mail"
@@ -25,12 +26,8 @@ func BootstrapAdministrator(ctx context.Context, client *ent.Client, email, pass
 		return errors.New("a valid email address is required")
 	}
 
-	passwordHash, err := HashPassword(password)
-	if err != nil {
-		return err
-	}
 
-	tx, err := client.Tx(ctx)
+	tx, err := client.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelSerializable})
 	if err != nil {
 		return fmt.Errorf("begin administrator bootstrap: %w", err)
 	}
@@ -60,6 +57,11 @@ func BootstrapAdministrator(ctx context.Context, client *ent.Client, email, pass
 	}
 	if exists {
 		return fmt.Errorf("a user with email %q already exists", email)
+	}
+
+	passwordHash, err := HashPassword(password)
+	if err != nil {
+		return err
 	}
 
 	if _, err := tx.User.Create().
