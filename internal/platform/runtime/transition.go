@@ -30,14 +30,11 @@ func (r *Runtime) Transition(ctx context.Context, request Request, action string
 
 	roles := request.Roles
 	if len(roles) == 0 && strings.TrimSpace(request.Role) != "" { roles = []string{request.Role} }
-	transitionAllowed := false
 	readAllowed := false
 	for _, role := range roles {
-		role = strings.TrimSpace(role)
-		if r.permissions.CanTransition(role, doctype, action) { transitionAllowed = true }
-		if r.authorize(role, doctype, "read") { readAllowed = true }
+		if r.authorize(strings.TrimSpace(role), doctype, "read") { readAllowed = true; break }
 	}
-	if !transitionAllowed || !readAllowed { return ErrPermissionDenied }
+	if !readAllowed { return ErrPermissionDenied }
 
 	published, err := r.metadata.GetPublished(doctype)
 	if err != nil { return err }
@@ -46,15 +43,22 @@ func (r *Runtime) Transition(ctx context.Context, request Request, action string
 	document, err := r.documents.Get(ctx, doctype, name)
 	if err != nil { return err }
 	current, _ := document.Values[workflow.StateField].(string)
-	var target string
-	var targetStatus int
-	for _, transition := range workflow.Transitions {
+	var selected *metadata.WorkflowTransition
+	for i := range workflow.Transitions {
+		transition := &workflow.Transitions[i]
 		if transition.From == current && transition.Action == action {
-			target = transition.To
+			selected = transition
 			break
 		}
 	}
-	if target == "" { return fmt.Errorf("%w: transition %q is not available from state %q", ErrInvalidRequest, action, current) }
+	if selected == nil { return fmt.Errorf("%w: transition %q is not available from state %q", ErrInvalidRequest, action, current) }
+	transitionAllowed := false
+	for _, role := range roles {
+		if r.permissions.CanTransition(strings.TrimSpace(role), doctype, selected.ID) { transitionAllowed = true; break }
+	}
+	if !transitionAllowed { return ErrPermissionDenied }
+	target := selected.To
+	var targetStatus int
 	for _, state := range workflow.States {
 		if state.State == target { targetStatus = state.DocStatus; break }
 	}
