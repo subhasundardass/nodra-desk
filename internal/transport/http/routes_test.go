@@ -251,3 +251,25 @@ func TestMethodRoute(t *testing.T) {
 		}
 	})
 }
+
+
+func TestReportRouteRequiresAuthentication(t *testing.T) {
+	server, _ := newMethodRouteTestServer(t, "Administrator")
+	request := httptest.NewRequest(http.MethodPost, "/api/v1/reports/TestDocument/run", bytes.NewBufferString(`{"fields":["name"]}`))
+	response := httptest.NewRecorder()
+	server.Handler().ServeHTTP(response, request)
+	if response.Code != http.StatusUnauthorized {
+		t.Fatalf("expected unauthorized, got %d: %s", response.Code, response.Body.String())
+	}
+}
+
+func TestReportRouteRejectsUnknownQueryProperties(t *testing.T) {
+	server, token := newMethodRouteTestServer(t, "Administrator")
+	request := httptest.NewRequest(http.MethodPost, "/api/v1/reports/TestDocument/run", bytes.NewBufferString(`{"fields":["name"],"sql":"DROP TABLE tbl_testdocument"}`))
+	request.Header.Set("Authorization", "Bearer "+token)
+	response := httptest.NewRecorder()
+	server.Handler().ServeHTTP(response, request)
+	if response.Code != http.StatusBadRequest {
+		t.Fatalf("expected bad request, got %d: %s", response.Code, response.Body.String())
+	}
+}

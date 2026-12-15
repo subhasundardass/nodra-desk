@@ -27,7 +27,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/meta/doctypes/validate", s.validateDocType)
 	mux.HandleFunc("POST /api/v1/meta/doctypes/{name}/migration-plan", s.planDocTypeMigration)
 
-	// Generic document routes.
+	// Metadata-driven reports use the same permission-checked Query Engine.\n\tmux.HandleFunc("POST /api/v1/reports/{doctype}/run", s.runReport)\n\n\t// Generic document routes.
 	mux.HandleFunc("GET /api/v1/documents/{doctype}", s.listDocuments)
 	mux.HandleFunc("GET /api/v1/documents/{doctype}/{name}", s.getDocument)
 	mux.HandleFunc("POST /api/v1/documents/{doctype}", s.createDocument)
