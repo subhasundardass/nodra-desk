@@ -14,9 +14,9 @@ import (
 func newDocTypeCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use: "doctype", Short: "Work with DocType definitions",
-		Long: "Inspect and validate Nodra DocType metadata definitions.",
+		Long: "Manage DocType definitions. Definitions are validated automatically when generated and published.",
 	}
-	cmd.AddCommand(newDocTypeListCommand(), newDocTypeValidateCommand(), newDocTypePublishCommand())
+	cmd.AddCommand(newDocTypeListCommand(), newDocTypePublishCommand())
 	return cmd
 }
 
