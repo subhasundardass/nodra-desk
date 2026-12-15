@@ -15,16 +15,26 @@ type Document struct {
 	Revision  int       `json:"revision"`
 }
 
+// ListOptions defines bounded, server-side document list options.
+type ListOptions struct {
+	Limit     int
+	Offset    int
+	Search    string
+	Owner     string
+	DocStatus *int
+	SortBy    string
+	Descending bool
+}
+
 // NewDocument creates an unsaved document with independent field values.
 func NewDocument(docType string, values map[string]any) Document {
 	copiedValues := make(map[string]any, len(values))
-
 	for key, value := range values {
 		copiedValues[key] = value
 	}
-
 	return Document{
 		DocType: docType,
-		Values:  copiedValues,
+		Values: copiedValues,
+		Revision: 1,
 	}
 }
