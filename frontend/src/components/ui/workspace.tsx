@@ -110,9 +110,10 @@ export function DocumentFormView({
   );
 }
 
-export function WorkspaceFormLayout({ children }: { children: ReactNode }) {
+export function WorkspaceFormLayout({ header, children }: { header: ReactNode; children: ReactNode }) {
   return (
     <div className="workspace-form-layout">
+      <div className="workspace-form-header">{header}</div>
       <div className="workspace-form-main">{children}</div>
       <aside className="workspace-activity-panel" aria-label="Activity log">
         <header className="workspace-activity-heading">
