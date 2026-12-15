@@ -273,3 +273,8 @@ func ColumnName(fieldID string) string {
 func indexName(tableName, columnName string) string {
 	return "idx_" + tableName + "_" + columnName
 }
+
+// LegacyTableName returns the previous physical table name for upgrade migration.
+func LegacyTableName(docType string) string {
+	return "dt_" + strings.ToLower(docType)
+}

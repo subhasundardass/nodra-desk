@@ -41,6 +41,9 @@ func NewRuntime(
 	if err != nil {
 		return nil, fmt.Errorf("initialize SQL dialect: %w", err)
 	}
+	if err := platformschema.MigrateLegacyTableNames(ctx, db.SQLDB(), sqlDialect, docTypeService.ListPublished()); err != nil {
+		return nil, fmt.Errorf("migrate legacy DocType table names: %w", err)
+	}
 	if err := platformschema.EnsurePublishedTables(ctx, db.SQLDB(), sqlDialect, docTypeService.ListPublished()); err != nil {
 		return nil, fmt.Errorf("initialize DocType tables: %w", err)
 	}

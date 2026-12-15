@@ -62,3 +62,52 @@ func EnsurePublishedTables(
 
 	return nil
 }
+
+
+// MigrateLegacyTableNames upgrades the previous dt_* physical table names to
+// tbl_* before the synchronizer creates any missing destination tables.
+// If both names contain data, startup fails safely instead of discarding either.
+func MigrateLegacyTableNames(
+	ctx context.Context,
+	db *sql.DB,
+	dialect SQLDialect,
+	definitions []metadata.VersionedDefinition,
+) error {
+	if db == nil { return fmt.Errorf("table-name migration: database is required") }
+	if dialect == nil { return fmt.Errorf("table-name migration: dialect is required") }
+	introspector, err := NewIntrospector(db, dialect)
+	if err != nil { return err }
+	for _, published := range definitions {
+		definition := metadata.Normalize(published.Definition)
+		if definition.IsVirtual || definition.IsSingle { continue }
+		oldName, newName := LegacyTableName(definition.Name), TableName(definition.Name)
+		oldExists, err := introspector.TableExists(ctx, oldName)
+		if err != nil { return fmt.Errorf("inspect legacy table %q: %w", oldName, err) }
+		if !oldExists { continue }
+		newExists, err := introspector.TableExists(ctx, newName)
+		if err != nil { return fmt.Errorf("inspect current table %q: %w", newName, err) }
+		oldTable, err := dialect.QuoteIdentifier(oldName); if err != nil { return err }
+		newTable, err := dialect.QuoteIdentifier(newName); if err != nil { return err }
+		tx, err := db.BeginTx(ctx, nil); if err != nil { return fmt.Errorf("begin table-name migration: %w", err) }
+		var oldCount int64
+		if err := tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM "+oldTable).Scan(&oldCount); err != nil { tx.Rollback(); return fmt.Errorf("count legacy table %q: %w", oldName, err) }
+		if !newExists {
+			if _, err := tx.ExecContext(ctx, "ALTER TABLE "+oldTable+" RENAME TO "+newTable); err != nil { tx.Rollback(); return fmt.Errorf("rename %q to %q: %w", oldName, newName, err) }
+		} else {
+			var newCount int64
+			if err := tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM "+newTable).Scan(&newCount); err != nil { tx.Rollback(); return fmt.Errorf("count current table %q: %w", newName, err) }
+			switch {
+			case oldCount == 0:
+				if _, err := tx.ExecContext(ctx, "DROP TABLE "+oldTable); err != nil { tx.Rollback(); return fmt.Errorf("drop empty legacy table %q: %w", oldName, err) }
+			case newCount == 0:
+				if _, err := tx.ExecContext(ctx, "DROP TABLE "+newTable); err != nil { tx.Rollback(); return fmt.Errorf("drop empty current table %q: %w", newName, err) }
+				if _, err := tx.ExecContext(ctx, "ALTER TABLE "+oldTable+" RENAME TO "+newTable); err != nil { tx.Rollback(); return fmt.Errorf("rename %q to %q: %w", oldName, newName, err) }
+			default:
+				tx.Rollback()
+				return fmt.Errorf("cannot automatically merge populated legacy table %q and current table %q; both are preserved", oldName, newName)
+			}
+		}
+		if err := tx.Commit(); err != nil { return fmt.Errorf("commit table-name migration %q: %w", oldName, err) }
+	}
+	return nil
+}
