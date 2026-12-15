@@ -36,13 +36,9 @@ No grant is implied by another grant. In particular, Write does not imply Submit
 
 The default is deny. A user may perform a DocType action when at least one of their assigned roles grants that action, subject to user-level record restrictions.
 
-### User permissions
+### Record-level permissions (future scope)
 
-User permissions restrict the records a user may access through a linked value such as Company, Branch, Department, or Owner.
-
-The first implementation should support explicit user + applicable DocType + link field + allowed value records. Multiple allowed values for the same field are alternatives (OR). Different restricted fields are combined (AND). A user with no restriction for a field is not restricted by that field.
-
-The same scope must apply to list results and direct document reads/updates/deletes. A hidden frontend row is not an authorization boundary.
+User/record restrictions such as Company, Branch, Department, or Owner are intentionally excluded from this implementation. They require a separate record-scope design and must not be approximated by frontend filtering.
 
 ### Workflow permissions
 
@@ -73,7 +69,6 @@ Avoid permission logic in React components, transport handlers, or DocType metad
 Use normalized Ent entities and relations rather than a JSON permission array on Role:
 
 - RolePermission: role, DocType, action flags
-- UserPermission: user, DocType (optional wildcard), field, allowed value
 - WorkflowPermission: role, DocType, transition/action
 
 Add uniqueness constraints for the natural keys and indexes for the lookup paths used during authorization. Role assignment remains the existing User <-> Role relation.
@@ -93,14 +88,6 @@ A searchable matrix:
 - save changes explicitly and show unsaved changes
 - support quick search and module filtering
 
-### User Permissions
-
-A focused list and editor:
-- choose a User
-- add a restriction by DocType (or all applicable DocTypes), Link field, and allowed value
-- show existing restrictions with edit/remove actions
-- use the existing searchable Link field for linked values
-
 ### Workflow Permissions
 
 A focused matrix/editor:
@@ -116,11 +103,10 @@ The UI is an administration interface, not the security enforcement layer. Save 
 1. Add architecture tests and remove role grants from DocType definitions while retaining workflow transitions.
 2. Add normalized Ent schemas, generate Ent code, and implement repositories.
 3. Implement database-backed authorization while preserving Runtime and transport boundaries.
-4. Add record-scope enforcement to list and direct document operations.
-5. Add workflow transition authorization.
-6. Add authenticated administration APIs.
-7. Build the three administration screens and navigation.
-8. Add migration/seed handling, integration tests, and run Go + frontend checks.
+4. Add workflow transition authorization.
+5. Add authenticated administration APIs.
+6. Build the Role Permission and Workflow Permission screens and navigation.
+7. Add migration/seed handling, integration tests, and run Go + frontend checks.
 
 ## Compatibility and safety
 
