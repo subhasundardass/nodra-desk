@@ -127,6 +127,9 @@ export type DocTypeInfo = {
   definition: {
     name: string;
     module: string;
+    is_child?: boolean;
+    is_virtual?: boolean;
+    fields?: { fieldname: string; label: string; fieldtype: string }[];
     workflow?: { state_field: string; transitions: { id: string; from: string; action: string; to: string }[] };
   };
 };
