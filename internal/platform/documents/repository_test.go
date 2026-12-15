@@ -106,7 +106,7 @@ func TestRepositoryMigratesLegacyDocumentsAndDropsSource(t *testing.T) {
 		id INTEGER PRIMARY KEY, name TEXT, doctype TEXT, owner TEXT, "values" TEXT,
 		docstatus INTEGER, created_at TEXT, updated_at TEXT, revision INTEGER
 	)`); err!=nil { t.Fatal(err) }
-	if _,err:=db.ExecContext(ctx,"INSERT INTO documents (id,name,doctype,owner,"values",docstatus,created_at,updated_at,revision) VALUES (1,?,?,?,?,?,?,?,?)",
+	if _,err:=db.ExecContext(ctx,`INSERT INTO documents (id,name,doctype,owner,"values",docstatus,created_at,updated_at,revision) VALUES (1,?,?,?,?,?,?,?,?)`,
 		"INV-LEGACY","Invoice","operator",`{"total":88}`,1,created.Format(time.RFC3339Nano),created.Format(time.RFC3339Nano),4); err!=nil { t.Fatal(err) }
 	if err:=repo.MigrateLegacyDocuments(ctx); err!=nil { t.Fatal(err) }
 	got,err:=repo.Get(ctx,"Invoice","INV-LEGACY"); if err!=nil { t.Fatal(err) }

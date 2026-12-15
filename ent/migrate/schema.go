@@ -102,31 +102,6 @@ var (
 			},
 		},
 	}
-	// DocumentsColumns holds the columns for the "documents" table.
-	DocumentsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "name", Type: field.TypeString},
-		{Name: "doctype", Type: field.TypeString},
-		{Name: "owner", Type: field.TypeString, Default: ""},
-		{Name: "values", Type: field.TypeJSON},
-		{Name: "docstatus", Type: field.TypeInt, Default: 0},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "revision", Type: field.TypeInt, Default: 1},
-	}
-	// DocumentsTable holds the schema information for the "documents" table.
-	DocumentsTable = &schema.Table{
-		Name:       "documents",
-		Columns:    DocumentsColumns,
-		PrimaryKey: []*schema.Column{DocumentsColumns[0]},
-		Indexes: []*schema.Index{
-			{
-				Name:    "document_doctype_name",
-				Unique:  true,
-				Columns: []*schema.Column{DocumentsColumns[2], DocumentsColumns[1]},
-			},
-		},
-	}
 	// JobsColumns holds the columns for the "jobs" table.
 	JobsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -269,7 +244,6 @@ var (
 		ArtifactsTable,
 		DocTypesTable,
 		DocTypeRevisionsTable,
-		DocumentsTable,
 		JobsTable,
 		MigrationsTable,
 		RolesTable,
