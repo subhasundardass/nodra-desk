@@ -52,7 +52,7 @@ func (c *Compiler) compile(def metadata.Definition, related map[string]metadata.
 	if request.Limit == 0 {
 		request.Limit = 50
 	}
-	if len(request.Fields) > 100 || len(request.Sort) > 10 || len(request.Filters) > 100 {
+	if len(request.Fields) > 100 || len(request.Sort) > 10 || len(request.Filters) > 100 || len(request.GroupBy) > 20 || len(request.Aggregates) > 20 {
 		return Compiled{}, fmt.Errorf("%w: query exceeds field, sort, or filter limits", ErrInvalidQuery)
 	}
 	if request.Limit > 0 && request.Limit < 1 {
@@ -66,31 +66,45 @@ func (c *Compiler) compile(def metadata.Definition, related map[string]metadata.
 	}
 
 	var selectSQL string
+	groupExpressions := make([]string, 0, len(request.GroupBy))
+	for _, field := range request.GroupBy {
+		expr, err := s.resolve(field)
+		if err != nil { return Compiled{}, err }
+		groupExpressions = append(groupExpressions, expr)
+	}
+	if len(request.Aggregates) > 0 && len(request.Fields) > 0 {
+		return Compiled{}, fmt.Errorf("%w: select fields cannot be combined with aggregates; use group_by", ErrInvalidQuery)
+	}
 	if count {
-		selectSQL = "COUNT(*)"
+		selectSQL = "1"
+	} else if len(request.Aggregates) > 0 {
+		selected := make([]string, 0, len(groupExpressions)+len(request.Aggregates))
+		for i, expr := range groupExpressions { selected = append(selected, expr+" AS "+quoteAlias(request.GroupBy[i])) }
+		for _, aggregate := range request.Aggregates {
+			expr, err := s.compileAggregate(aggregate); if err != nil { return Compiled{}, err }
+			alias := aggregate.Alias
+			if alias == "" { alias = strings.ToLower(aggregate.Function)+"_"+strings.ReplaceAll(aggregate.Field, ".", "_") }
+			if !identifierPattern.MatchString(alias) { return Compiled{}, fmt.Errorf("%w: invalid aggregate alias %q", ErrInvalidQuery, alias) }
+			selected = append(selected, expr+" AS "+quoteAlias(alias))
+		}
+		selectSQL = strings.Join(selected, ", ")
 	} else {
+		if len(request.GroupBy) > 0 { return Compiled{}, fmt.Errorf("%w: group_by requires aggregates", ErrInvalidQuery) }
 		fields := request.Fields
 		if len(fields) == 0 {
 			fields = []string{"name"}
-			for _, field := range def.Fields {
-				if field.InListView && field.Fieldtype != "Table" {
-					fields = append(fields, field.Fieldname)
-				}
-			}
+			for _, field := range def.Fields { if field.InListView && field.Fieldtype != "Table" { fields = append(fields, field.Fieldname) } }
 		}
 		selected := make([]string, 0, len(fields))
 		seen := map[string]bool{}
 		for _, field := range fields {
 			if seen[field] { continue }
-			expr, err := s.resolve(field)
-			if err != nil { return Compiled{}, err }
-			selected = append(selected, expr+" AS "+quoteAlias(field))
-			seen[field] = true
+			expr, err := s.resolve(field); if err != nil { return Compiled{}, err }
+			selected = append(selected, expr+" AS "+quoteAlias(field)); seen[field] = true
 		}
 		if len(selected) == 0 { return Compiled{}, fmt.Errorf("%w: at least one field must be selected", ErrInvalidQuery) }
 		selectSQL = strings.Join(selected, ", ")
 	}
-
 	where := make([]string, 0, len(request.Filters))
 	budget := 100
 	for _, filter := range request.Filters {
@@ -107,6 +121,7 @@ func (c *Compiler) compile(def metadata.Definition, related map[string]metadata.
 	b.WriteString(" AS t0")
 	for _, join := range s.joinSQL { b.WriteByte(' '); b.WriteString(join) }
 	if len(where) > 0 { b.WriteString(" WHERE "); b.WriteString(strings.Join(where, " AND ")) }
+	if len(groupExpressions) > 0 { b.WriteString(" GROUP BY "); b.WriteString(strings.Join(groupExpressions, ", ")) }
 
 	if !count {
 		order := make([]string, 0, len(request.Sort))
@@ -128,6 +143,18 @@ func (c *Compiler) compile(def metadata.Definition, related map[string]metadata.
 	return Compiled{SQL:b.String(), Args:s.args}, nil
 }
 
+func (s *compileState) compileAggregate(aggregate Aggregate) (string, error) {
+	function := strings.ToUpper(strings.TrimSpace(aggregate.Function))
+	switch function { case "COUNT", "SUM", "AVG", "MIN", "MAX": default: return "", fmt.Errorf("%w: unsupported aggregate %q", ErrUnsupported, aggregate.Function) }
+	if aggregate.Field == "*" { if function != "COUNT" { return "", fmt.Errorf("%w: only COUNT supports *", ErrInvalidQuery) }; return "COUNT(*)", nil }
+	expr, err := s.resolve(aggregate.Field); if err != nil { return "", err }
+	if function == "SUM" || function == "AVG" {
+		parts := strings.Split(aggregate.Field, "."); def := s.base; name := parts[0]
+		if len(parts) == 2 { link, ok := findField(s.base, parts[0]); if !ok { return "", ErrInvalidQuery }; target, ok := link.Options.(string); if !ok { return "", ErrInvalidQuery }; def = s.related[target]; name = parts[1] }
+		field, ok := findField(def, name); if !ok || (field.Fieldtype != "Int" && field.Fieldtype != "Float" && field.Fieldtype != "Currency") { return "", fmt.Errorf("%w: %s requires a numeric field", ErrInvalidQuery, function) }
+	}
+	return function+"("+expr+")", nil
+}
 func (s *compileState) resolve(path string) (string, error) {
 	parts := strings.Split(path, ".")
 	if len(parts) > 2 || len(parts) == 0 {
