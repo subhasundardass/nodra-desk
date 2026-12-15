@@ -122,6 +122,7 @@ func (c *Compiler) compile(def metadata.Definition, related map[string]metadata.
 	for _, join := range s.joinSQL { b.WriteByte(' '); b.WriteString(join) }
 	if len(where) > 0 { b.WriteString(" WHERE "); b.WriteString(strings.Join(where, " AND ")) }
 	if len(groupExpressions) > 0 { b.WriteString(" GROUP BY "); b.WriteString(strings.Join(groupExpressions, ", ")) }
+	if count && len(groupExpressions) > 0 { return Compiled{SQL: "SELECT COUNT(*) FROM ("+b.String()+") AS grouped_count", Args: s.args}, nil }
 
 	if !count {
 		order := make([]string, 0, len(request.Sort))
