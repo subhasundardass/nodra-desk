@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { getCurrentSession, signIn, signOut, type AuthUser } from "../auth";
+import { LoginPage } from "../components/auth/login-page";
 import { WorkspaceTabs, type WorkspaceTab } from "../components/layout/workspace-tabs";
 import { AppFooter } from "../components/layout/app-footer";
 import {
@@ -20,6 +22,34 @@ export const Route = createRootRoute({
 });
 
 function RootComponent() {
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    getCurrentSession().then((user) => {
+      if (active) setAuthUser(user);
+    }).finally(() => {
+      if (active) setAuthReady(true);
+    });
+    return () => { active = false; };
+  }, []);
+
+  async function handleLogin(email: string, password: string) {
+    const user = await signIn(email, password);
+    setAuthUser(user);
+    return user;
+  }
+
+  async function handleLogout() {
+    try {
+      await signOut();
+    } finally {
+      setAuthUser(null);
+      setTabs([]);
+    }
+  }
+
   const [isCompactWindow, setIsCompactWindow] = useState(false);
   const [sidebarPreference, setSidebarPreference] = useState<boolean | null>(null);
   const sidebarCollapsed = sidebarPreference ?? isCompactWindow;
@@ -79,6 +109,11 @@ function RootComponent() {
     }),
   }));
 
+  if (!authReady) {
+    return <main className="grid min-h-screen place-items-center bg-slate-100 text-sm text-slate-500">Loading your workspace…</main>;
+  }
+  if (!authUser) return <LoginPage onLogin={handleLogin} />;
+
   return (
     <div className={`app-shell${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
           <aside className="sidebar">
@@ -126,9 +161,15 @@ function RootComponent() {
                 <span className="topbar-divider">/</span>
                 <span className="topbar-current">{currentPage}</span>
               </div>
-              <div className="topbar-status">
-                <span className="status-dot" />
-                Local environment
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex min-w-0 items-center gap-2 text-xs text-slate-600" title={authUser.email}>
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-blue-100 text-[11px] font-semibold text-blue-800">{authUser.email.slice(0, 1).toUpperCase()}</span>
+                  <span className="max-w-48 truncate">{authUser.email}</span>
+                </div>
+                <button type="button" onClick={() => void handleLogout()} title="Sign out" aria-label="Sign out"
+                  className="grid size-7 shrink-0 place-items-center rounded-md text-slate-500 hover:bg-slate-200 hover:text-slate-900">
+                  <LogOut size={15} />
+                </button>
               </div>
             </header>
 
