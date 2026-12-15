@@ -1,0 +1,61 @@
+package query
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/incurl/nodra-desk/internal/platform/metadata"
+)
+
+func testDefinitions() (metadata.Definition,map[string]metadata.Definition) {
+	base:=metadata.Normalize(metadata.Definition{Name:"SalesInvoice",Module:"Accounts",Fields:[]metadata.Field{
+		{Fieldname:"customer",Label:"Customer",Fieldtype:"Link",Options:"Customer"},
+		{Fieldname:"amount",Label:"Amount",Fieldtype:"Currency"},
+		{Fieldname:"status",Label:"Status",Fieldtype:"Select",Options:[]string{"Open","Paid"},InListView:true},
+	}})
+	customer:=metadata.Normalize(metadata.Definition{Name:"Customer",Module:"CRM",Fields:[]metadata.Field{
+		{Fieldname:"customer_name",Label:"Customer Name",Fieldtype:"Data"},
+	}})
+	return base,map[string]metadata.Definition{"Customer":customer}
+}
+
+func TestCompileUsesBoundParametersAndMetadataIdentifiers(t *testing.T) {
+	def,related:=testDefinitions()
+	compiler,_:=NewCompiler(Postgres)
+	got,err:=compiler.Compile(def,related,Request{
+		Fields:[]string{"name","customer.customer_name","amount"},
+		Filters:[]Filter{{Field:"amount",Operator:OpGreaterEq,Value:1000},{Field:"status",Operator:OpIn,Values:[]any{"Open","Paid"}}},
+		Sort:[]Sort{{Field:"customer.customer_name"},{Field:"amount",Desc:true}},
+		Limit:25,Offset:50,
+	})
+	if err!=nil { t.Fatal(err) }
+	for _,part:=range []string{"LEFT JOIN","$1","$2","$3","$4","LIMIT $5 OFFSET $6","ORDER BY"} {
+		if !strings.Contains(got.SQL,part) { t.Fatalf("SQL missing %q: %s",part,got.SQL) }
+	}
+	if len(got.Args)!=6 { t.Fatalf("expected 6 args, got %d",len(got.Args)) }
+	if got.Args[0]!=1000 || got.Args[1]!="Open" || got.Args[2]!="Paid" { t.Fatalf("unexpected args: %#v",got.Args) }
+}
+
+func TestCompileRejectsUnknownFieldsAndUnsafeSort(t *testing.T) {
+	def,related:=testDefinitions()
+	compiler,_:=NewCompiler(SQLite)
+	for _,request:=range []Request{
+		{Fields:[]string{"name; DROP TABLE documents"}},
+		{Sort:[]Sort{{Field:"missing"}}},
+		{Filters:[]Filter{{Field:"amount",Operator:Operator("raw_sql"),Value:"1=1"}}},
+	} {
+		if _,err:=compiler.Compile(def,related,request); err==nil { t.Fatalf("expected invalid query for %#v",request) }
+	}
+}
+
+func TestCompileNestedFiltersAndCount(t *testing.T) {
+	def,related:=testDefinitions()
+	compiler,_:=NewCompiler(SQLite)
+	got,err:=compiler.CompileCount(def,related,Request{Filters:[]Filter{{Or:[]Filter{
+		{Field:"status",Operator:OpEqual,Value:"Open"},
+		{Field:"amount",Operator:OpBetween,Values:[]any{10,20}},
+	}}}})
+	if err!=nil { t.Fatal(err) }
+	if !strings.Contains(got.SQL,"COUNT(*)") || !strings.Contains(got.SQL," OR ") { t.Fatalf("unexpected count query: %s",got.SQL) }
+	if len(got.Args)!=3 { t.Fatalf("expected 3 args, got %d",len(got.Args)) }
+}
