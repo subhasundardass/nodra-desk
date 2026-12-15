@@ -110,3 +110,13 @@ func (r *SQLRepository) ReplaceWorkflowPermissions(ctx context.Context, doctype 
 	}
 	return tx.Commit()
 }
+
+func (r *SQLRepository) SeedLegacyRolePermissions(ctx context.Context, doctype string, records []RolePermission) error {
+	if r == nil || r.db == nil { return errors.New("permission database is required") }
+	query := r.bind("INSERT INTO nodra_role_permissions (role_name, doctype, can_read, can_create, can_write, can_delete, can_submit, can_cancel) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (role_name, doctype) DO NOTHING")
+	for _, p := range records {
+		if strings.TrimSpace(p.Role) == "" { continue }
+		if _, err := r.db.ExecContext(ctx, query, strings.TrimSpace(p.Role), strings.TrimSpace(doctype), p.Read, p.Create, p.Write, p.Delete, p.Submit, p.Cancel); err != nil { return err }
+	}
+	return nil
+}
