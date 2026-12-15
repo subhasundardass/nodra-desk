@@ -24,6 +24,7 @@ type MigrationOperation struct {
 	Column     string
 	Index      string
 	Definition *ColumnSchema
+	TableDef   *TableSchema
 	IndexDef   *IndexSchema
 	Breaking   bool
 	Reason     string
@@ -75,16 +76,11 @@ func (p *Planner) Plan(
 			Reason: "table does not exist",
 		})
 
-		for i := range desired.Columns {
-			column := desired.Columns[i]
-			plan.Operations = append(plan.Operations, MigrationOperation{
-				Kind:       OperationAddColumn,
-				Table:      desired.Name,
-				Column:     column.Name,
-				Definition: columnPointer(column),
-				Reason:     "column belongs to a new table",
-			})
-		}
+		// Create the complete table in one statement. Adding NOT NULL
+		// columns after creating an id-only table fails on SQLite and can
+		// leave partially initialized schemas on other dialects.
+		tableDefinition := desired
+		plan.Operations[0].TableDef = &tableDefinition
 
 		for i := range desired.Indexes {
 			index := desired.Indexes[i]
