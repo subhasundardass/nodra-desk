@@ -14,6 +14,7 @@ import {
   type ReportFilter,
   type ReportQuery,
   type ReportResult,
+  type ReportOperator,
 } from "../api";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -21,7 +22,7 @@ import { WorkspaceHeader, WorkspaceSection } from "../components/ui/workspace";
 
 export const Route = createFileRoute("/reports")({ component: ReportsPage });
 
-type FilterConditionDraft = { field: string; operator: string; value: string };
+type FilterConditionDraft = { field: string; operator: ReportOperator; value: string };
 type FilterGroupDraft = { id: number; logic: "and" | "or"; conditions: FilterConditionDraft[] };
 type SortDraft = { field: string; desc: boolean };
 const PAGE_SIZE_MAX = 500;
@@ -370,7 +371,7 @@ function ReportsPage() {
                 <select aria-label="Filter field" value={condition.field} onChange={(event) => updateCondition(group.id, index, { field: event.target.value })}>
                   {queryFields.map((field) => <option key={field.fieldname} value={field.fieldname}>{field.label}</option>)}
                 </select>
-                <select aria-label="Filter operator" value={condition.operator} onChange={(event) => updateCondition(group.id, index, { operator: event.target.value, value: "" })}>
+                <select aria-label="Filter operator" value={condition.operator} onChange={(event) => updateCondition(group.id, index, { operator: event.target.value as ReportOperator, value: "" })}>
                   <option value="eq">Equals</option><option value="ne">Not equal</option><option value="contains">Contains</option><option value="starts_with">Starts with</option><option value="ends_with">Ends with</option><option value="gt">Greater than</option><option value="gte">At least</option><option value="lt">Less than</option><option value="lte">At most</option><option value="in">In (comma separated)</option><option value="not_in">Not in</option><option value="between">Between (two values)</option><option value="is_null">Is empty</option><option value="not_null">Is not empty</option>
                 </select>
                 {!["is_null", "not_null"].includes(condition.operator) ? <Input aria-label="Filter value" value={condition.value} onChange={(event) => updateCondition(group.id, index, { value: event.target.value })} placeholder={condition.operator === "between" || condition.operator === "in" || condition.operator === "not_in" ? "Value 1, Value 2" : "Value"} /> : <span />}

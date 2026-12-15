@@ -281,7 +281,7 @@ export async function listSavedReports(): Promise<ReportDefinition[]> {
 export async function saveSavedReport(definition: ReportDefinition, create = false): Promise<ReportDefinition> {
   if (isDesktop()) {
     const service = await desktopService();
-    return service.SaveReport(sessionToken(), definition) as Promise<ReportDefinition>;
+    return service.SaveReport(sessionToken(), definition as unknown as Parameters<typeof service.SaveReport>[1]) as Promise<ReportDefinition>;
   }
   return adminJSON<ReportDefinition>(
     create ? "/api/v1/reports" : `/api/v1/reports/${encodeURIComponent(definition.name)}`,
@@ -301,7 +301,7 @@ export async function deleteSavedReport(name: string): Promise<void> {
 export async function runReportQuery(doctype: string, query: ReportQuery): Promise<ReportResult> {
   if (isDesktop()) {
     const service = await desktopService();
-    return service.RunQuery(sessionToken(), doctype, query) as Promise<ReportResult>;
+    return service.RunQuery(sessionToken(), doctype, query as unknown as Parameters<typeof service.RunQuery>[2]) as Promise<ReportResult>;
   }
   return adminJSON<ReportResult>(`/api/v1/reports/${encodeURIComponent(doctype)}/run`, {
     method: "POST",
@@ -314,7 +314,7 @@ export type ReportCSVExport = { csv: string; truncated: boolean };
 export async function exportReportCSV(doctype: string, query: ReportQuery): Promise<ReportCSVExport> {
   if (isDesktop()) {
     const service = await desktopService();
-    return service.ExportReportCSV(sessionToken(), doctype, query) as Promise<ReportCSVExport>;
+    return service.ExportReportCSV(sessionToken(), doctype, query as unknown as Parameters<typeof service.ExportReportCSV>[2]) as Promise<ReportCSVExport>;
   }
   const response = await apiRequest(`/api/v1/reports/${encodeURIComponent(doctype)}/export`, {
     method: "POST",
