@@ -49,14 +49,21 @@ type Sort struct {
 	Desc  bool   `json:"desc,omitempty"`
 }
 
-type Request struct {
-	Fields  []string `json:"fields,omitempty"`
-	Filters []Filter `json:"filters,omitempty"`
-	Sort    []Sort   `json:"sort,omitempty"`
-	Limit   int      `json:"limit,omitempty"`
-	Offset  int      `json:"offset,omitempty"`
+type Aggregate struct {
+	Field string `json:"field"`
+	Function string `json:"function"`
+	Alias string `json:"alias,omitempty"`
 }
 
+type Request struct {
+	Fields []string `json:"fields,omitempty"`
+	Filters []Filter `json:"filters,omitempty"`
+	GroupBy []string `json:"group_by,omitempty"`
+	Aggregates []Aggregate `json:"aggregates,omitempty"`
+	Sort []Sort `json:"sort,omitempty"`
+	Limit int `json:"limit,omitempty"`
+	Offset int `json:"offset,omitempty"`
+}
 type Compiled struct {
 	SQL  string
 	Args []any
