@@ -11,6 +11,7 @@ import (
 	"github.com/incurl/nodra-desk/internal/platform/methods"
 	"github.com/incurl/nodra-desk/internal/platform/permissions"
 	"github.com/incurl/nodra-desk/internal/platform/registry"
+	platformquery "github.com/incurl/nodra-desk/internal/platform/query"
 	platformschema "github.com/incurl/nodra-desk/internal/platform/schema"
 	platformruntime "github.com/incurl/nodra-desk/internal/platform/runtime"
 )
@@ -61,6 +62,7 @@ func NewRuntime(
 		"submit",
 		"cancel",
 		"transition",
+		"query",
 	}
 
 	for _, published := range docTypeService.ListPublished() {
@@ -139,12 +141,21 @@ func NewRuntime(
 
 	hookRegistry := hooks.NewRegistry()
 
-	return platformruntime.New(
+	queryDialect := platformquery.SQLite
+	if db.IsPostgres() { queryDialect = platformquery.Postgres }
+	queryCompiler, err := platformquery.NewCompiler(queryDialect)
+	if err != nil { return nil, fmt.Errorf("initialize query compiler: %w", err) }
+	queryExecutor, err := platformquery.NewExecutor(db.SQLDB(), queryCompiler)
+	if err != nil { return nil, fmt.Errorf("initialize query executor: %w", err) }
+
+	runtime := platformruntime.New(
 		resourceRegistry,
 		methodRegistry,
 		docTypeService,
 		permissionService,
 		documentService,
 		hookRegistry,
-	), nil
+	)
+	runtime.SetQueryExecutor(queryExecutor)
+	return runtime, nil
 }

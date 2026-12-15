@@ -6,6 +6,7 @@ import (
 	"github.com/incurl/nodra-desk/internal/platform/metadata"
 	"github.com/incurl/nodra-desk/internal/platform/methods"
 	"github.com/incurl/nodra-desk/internal/platform/permissions"
+	"github.com/incurl/nodra-desk/internal/platform/query"
 	platformregistry "github.com/incurl/nodra-desk/internal/platform/registry"
 )
 
@@ -16,6 +17,7 @@ type Runtime struct {
 	metadata    *metadata.Service
 	permissions *permissions.Service
 	documents   *documents.Service
+	queries     *query.Executor
 	hooks       *hooks.Registry
 }
 
@@ -31,14 +33,13 @@ func New(
 	if permissionService == nil {
 		permissionService = permissions.NewService(nil)
 	}
-
 	return &Runtime{
-		resources:   resources,
-		methods:     methodRegistry,
-		metadata:    metadataService,
-		permissions: permissionService,
-		documents:   documentService,
-		hooks:       hookRegistry,
+		resources: resources, methods: methodRegistry, metadata: metadataService,
+		permissions: permissionService, documents: documentService, hooks: hookRegistry,
 	}
 }
 
+// SetQueryExecutor attaches the metadata-aware SQL query engine to the runtime.
+func (r *Runtime) SetQueryExecutor(executor *query.Executor) {
+	if r != nil { r.queries = executor }
+}

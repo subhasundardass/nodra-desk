@@ -3,7 +3,6 @@ package runtime
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"testing"
 
 	"entgo.io/ent/dialect"
@@ -14,6 +13,7 @@ import (
 	"github.com/incurl/nodra-desk/internal/platform/metadata"
 	"github.com/incurl/nodra-desk/internal/platform/methods"
 	"github.com/incurl/nodra-desk/internal/platform/permissions"
+	platformquery "github.com/incurl/nodra-desk/internal/platform/query"
 	platformregistry "github.com/incurl/nodra-desk/internal/platform/registry"
 	platformschema "github.com/incurl/nodra-desk/internal/platform/schema"
 	_ "modernc.org/sqlite"
@@ -47,7 +47,6 @@ func newTestRuntime(
 		`CREATE TABLE role_permissions (role_name TEXT NOT NULL, doctype TEXT NOT NULL, can_read BOOLEAN NOT NULL DEFAULT FALSE, can_create BOOLEAN NOT NULL DEFAULT FALSE, can_write BOOLEAN NOT NULL DEFAULT FALSE, can_delete BOOLEAN NOT NULL DEFAULT FALSE, can_submit BOOLEAN NOT NULL DEFAULT FALSE, can_cancel BOOLEAN NOT NULL DEFAULT FALSE, PRIMARY KEY(role_name, doctype))`,
 		`CREATE TABLE workflow_permissions (role_name TEXT NOT NULL, doctype TEXT NOT NULL, transition TEXT NOT NULL, PRIMARY KEY(role_name, doctype, transition))`,
 		`INSERT INTO role_permissions (role_name, doctype, can_read, can_create, can_write, can_delete, can_submit, can_cancel) VALUES ('Administrator', 'TestDocument', TRUE, TRUE, TRUE, TRUE, TRUE, TRUE)`,
-		`INSERT INTO role_permissions (role_name, doctype, can_read, can_create, can_write, can_delete, can_submit, can_cancel) VALUES ('Creator', 'TestDocument', FALSE, TRUE, FALSE, FALSE, FALSE, FALSE)`,
 	} {
 		if _, err := sqlDB.ExecContext(ctx, statement); err != nil { t.Fatalf("prepare permission test data: %v", err) }
 	}
@@ -124,6 +123,7 @@ func newTestRuntime(
 			"submit",
 			"cancel",
 			"transition",
+			"query",
 			"TestDocument.custom",
 		},
 	}); err != nil {
@@ -141,6 +141,7 @@ func newTestRuntime(
 		"submit",
 		"cancel",
 		"transition",
+		"query",
 	} {
 		if err := methodRegistry.Register(methods.Method{
 			Name:     methodName,
@@ -168,6 +169,11 @@ func newTestRuntime(
 	documentService := documents.NewService(documentRepository)
 	hookRegistry := hooks.NewRegistry()
 
+	queryCompiler, err := platformquery.NewCompiler(platformquery.SQLite)
+	if err != nil { t.Fatalf("create query compiler: %v", err) }
+	queryExecutor, err := platformquery.NewExecutor(sqlDB, queryCompiler)
+	if err != nil { t.Fatalf("create query executor: %v", err) }
+
 	runtime := New(
 		resources,
 		methodRegistry,
@@ -176,6 +182,7 @@ func newTestRuntime(
 		documentService,
 		hookRegistry,
 	)
+	runtime.SetQueryExecutor(queryExecutor)
 
 	return runtime, documentRepository
 }
@@ -725,6 +732,10 @@ func TestRuntimeLinkValidationRequiresReadPermissionOnTarget(t *testing.T) {
 	target := documents.NewDocument("TestDocument", map[string]any{"title":"Private target"})
 	target.Name = "LINK-TARGET"
 	saveTestDocument(t, repository, target)
+	if _, err := repository.db.ExecContext(ctx,
+		"INSERT INTO role_permissions (role_name, doctype, can_read, can_create, can_write, can_delete, can_submit, can_cancel) VALUES (?, ?, FALSE, TRUE, FALSE, FALSE, FALSE, FALSE)",
+		"Creator", "TestDocument",
+	); err != nil { t.Fatal(err) }
 	err := runtime.Create(ctx, Request{
 		Resource:"TestDocument", Method:"create", Role:"Creator", Document:"LINK-SOURCE",
 		Values:map[string]any{"title":"Source","related":"LINK-TARGET"},
@@ -735,4 +746,34 @@ func TestRuntimeLinkValidationRequiresReadPermissionOnTarget(t *testing.T) {
 	if _, err := repository.Get(ctx, "TestDocument", "LINK-SOURCE"); !errors.Is(err, documents.ErrNotFound) {
 		t.Fatalf("source document should not have been created, got %v", err)
 	}
+}
+
+
+func TestRuntimeQueryUsesReadPermissionAndMetadata(t *testing.T) {
+	runtime, repository := newTestRuntime(t)
+	for _, item := range []struct{name, title string}{
+		{"QUERY-1", "Alpha"}, {"QUERY-2", "Beta"}, {"QUERY-3", "Alpine"},
+	} {
+		doc := documents.NewDocument("TestDocument", map[string]any{"title": item.title})
+		doc.Name = item.name
+		saveTestDocument(t, repository, doc)
+	}
+	result, err := runtime.Query(context.Background(), Request{
+		Resource:"TestDocument", Method:"TestDocument.query", Role:"Administrator",
+	}, platformquery.Request{
+		Fields: []string{"name", "title"},
+		Filters: []platformquery.Filter{{Field:"title", Operator:platformquery.OpStartsWith, Value:"Al"}},
+		Sort: []platformquery.Sort{{Field:"name"}},
+	})
+	if err != nil { t.Fatalf("query runtime: %v", err) }
+	if result.Total != 2 || len(result.Rows) != 2 { t.Fatalf("expected two matching rows, got total=%d rows=%d", result.Total, len(result.Rows)) }
+	if result.Rows[0]["title"] != "Alpha" { t.Fatalf("unexpected first row: %#v", result.Rows[0]) }
+}
+
+func TestRuntimeQueryDeniesWithoutReadPermission(t *testing.T) {
+	runtime, _ := newTestRuntime(t)
+	_, err := runtime.Query(context.Background(), Request{
+		Resource:"TestDocument", Method:"TestDocument.query", Role:"Guest",
+	}, platformquery.Request{Fields:[]string{"name"}})
+	if err != ErrPermissionDenied { t.Fatalf("expected permission denied, got %v", err) }
 }
