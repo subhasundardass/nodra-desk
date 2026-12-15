@@ -26,7 +26,7 @@ function WorkflowPermissionsPage() {
   });
 
   useEffect(() => {
-    if (roles.data?.length && !roles.data.includes(role)) setRole(roles.data[0] ?? "");
+    if (roles.data && !roles.data.includes(role)) setRole(roles.data[0] ?? "");
   }, [roles.data, role]);
 
   useEffect(() => {
@@ -68,7 +68,7 @@ function WorkflowPermissionsPage() {
         eyebrow="SECURITY / WORKFLOW CONTROL"
         title="Workflow Permissions"
         description="Assign roles to named transitions. Workflow grants are separate from ordinary Write permission."
-        actions={<Button onClick={() => save.mutate()} disabled={!dirty || save.isPending || !doctype || !role.trim()}><Save size={14} /> {save.isPending ? "Saving…" : "Save changes"}</Button>}
+        actions={<Button onClick={() => save.mutate()} disabled={!dirty || save.isPending || !doctype || !role.trim() || roles.isLoading || roles.isError}><Save size={14} /> {save.isPending ? "Saving…" : "Save changes"}</Button>}
       />
       <WorkspaceSection className="security-panel">
         <div className="security-toolbar security-workflow-toolbar">
