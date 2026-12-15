@@ -112,6 +112,7 @@ func TestRepositoryMigratesLegacyDocumentsAndDropsSource(t *testing.T) {
 	if err:=repo.MigrateLegacyDocuments(ctx); err!=nil { t.Fatalf("migration should be idempotent after source removal: %v",err) }
 	got,err:=repo.Get(ctx,"Invoice","INV-LEGACY"); if err!=nil { t.Fatal(err) }
 	if got.Owner!="operator" || got.DocStatus!=1 || got.Revision!=4 { t.Fatalf("legacy system fields were not preserved: %#v",got) }
+	if !got.CreatedAt.Equal(created) || !got.UpdatedAt.Equal(created) { t.Fatalf("legacy timestamps were not preserved: created=%v updated=%v",got.CreatedAt,got.UpdatedAt) }
 	if got.Values["total"]!=float64(88) { t.Fatalf("legacy values were not preserved: %#v",got.Values) }
 	var exists bool
 	if err:=db.QueryRowContext(ctx,"SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='documents')").Scan(&exists); err!=nil { t.Fatal(err) }

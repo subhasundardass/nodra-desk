@@ -80,6 +80,14 @@ func (m *Mapper) Map(definition metadata.Definition) (DocTypeSchema, error) {
 	}); err != nil {
 		return DocTypeSchema{}, err
 	}
+	if definition.IsChild {
+		if err := appendIndex(IndexSchema{
+			Name: indexName(tableName, "parent_link"),
+			Columns: []string{"parent_doctype", "parent_id", "parent_field", "idx"},
+		}); err != nil {
+			return DocTypeSchema{}, err
+		}
+	}
 
 	for _, field := range definition.Fields {
 		if field.Fieldtype == "Table" {
