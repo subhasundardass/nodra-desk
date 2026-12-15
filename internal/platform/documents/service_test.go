@@ -21,6 +21,7 @@ func TestServiceUpdateProtectsFrameworkManagedFields(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	originalCreatedAt := update.CreatedAt
 	update.Values["total"] = 125
 	update.Owner = "attacker"
 	update.DocStatus = int(DocStatusCancelled)
@@ -39,9 +40,8 @@ func TestServiceUpdateProtectsFrameworkManagedFields(t *testing.T) {
 	if got.DocStatus != int(DocStatusDraft) {
 		t.Fatalf("docstatus was changed by update payload: %d", got.DocStatus)
 	}
-	if !got.CreatedAt.Equal(doc.CreatedAt) && doc.CreatedAt.IsZero() {
-		// Create assigns the authoritative timestamp in the repository.
-		t.Fatal("unexpected zero creation timestamp")
+	if !got.CreatedAt.Equal(originalCreatedAt) {
+		t.Fatal("creation timestamp was changed by update payload")
 	}
 	if got.Values["total"] != int64(125) && got.Values["total"] != float64(125) {
 		t.Fatalf("field update was not saved: %#v", got.Values["total"])
