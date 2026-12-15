@@ -46,8 +46,8 @@ func TestMapperMapsDefinition(t *testing.T) {
 		t.Errorf("DocType = %q, want SalesInvoice", result.DocType)
 	}
 
-	if result.Table.Name != "dt_salesinvoice" {
-		t.Errorf("table name = %q, want dt_salesinvoice", result.Table.Name)
+	if result.Table.Name != "tbl_salesinvoice" {
+		t.Errorf("table name = %q, want tbl_salesinvoice", result.Table.Name)
 	}
 
 	columns := make(map[string]ColumnSchema)
@@ -364,7 +364,7 @@ func TestDialectQuotesIdentifiers(t *testing.T) {
 // create-table operation and the required column and index operations.
 func TestPlannerCreatesNewTable(t *testing.T) {
 	desired := TableSchema{
-		Name:    "dt_customer",
+		Name:    "tbl_customer",
 		DocType: "Customer",
 		Columns: []ColumnSchema{
 			{Name: "id", DataType: TypeInteger, PrimaryKey: true, System: true},
@@ -385,8 +385,8 @@ func TestPlannerCreatesNewTable(t *testing.T) {
 		t.Errorf("plan DocType = %q, want Customer", plan.DocType)
 	}
 
-	if plan.Table != "dt_customer" {
-		t.Errorf("plan Table = %q, want dt_customer", plan.Table)
+	if plan.Table != "tbl_customer" {
+		t.Errorf("plan Table = %q, want tbl_customer", plan.Table)
 	}
 
 	if len(plan.Operations) == 0 {
@@ -423,7 +423,7 @@ func TestPlannerCreatesNewTable(t *testing.T) {
 // column that exists in the desired schema but not in the database schema.
 func TestPlannerDetectsAddedColumn(t *testing.T) {
 	existing := &TableSchema{
-		Name:    "dt_customer",
+		Name:    "tbl_customer",
 		DocType: "Customer",
 		Columns: []ColumnSchema{
 			{Name: "id", DataType: TypeInteger, PrimaryKey: true, System: true},
@@ -431,7 +431,7 @@ func TestPlannerDetectsAddedColumn(t *testing.T) {
 	}
 
 	desired := TableSchema{
-		Name:    "dt_customer",
+		Name:    "tbl_customer",
 		DocType: "Customer",
 		Columns: []ColumnSchema{
 			{Name: "id", DataType: TypeInteger, PrimaryKey: true, System: true},
@@ -461,7 +461,7 @@ func TestPlannerDetectsAddedColumn(t *testing.T) {
 // is identified as a breaking migration.
 func TestPlannerDetectsRemovedColumn(t *testing.T) {
 	existing := &TableSchema{
-		Name: "dt_customer",
+		Name: "tbl_customer",
 		Columns: []ColumnSchema{
 			{Name: "id", DataType: TypeInteger, PrimaryKey: true, System: true},
 			{Name: "f_old_field", DataType: TypeText, Nullable: true},
@@ -469,7 +469,7 @@ func TestPlannerDetectsRemovedColumn(t *testing.T) {
 	}
 
 	desired := TableSchema{
-		Name: "dt_customer",
+		Name: "tbl_customer",
 		Columns: []ColumnSchema{
 			{Name: "id", DataType: TypeInteger, PrimaryKey: true, System: true},
 		},

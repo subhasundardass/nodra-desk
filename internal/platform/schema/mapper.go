@@ -51,7 +51,7 @@ func (m *Mapper) Map(definition metadata.Definition) (DocTypeSchema, error) {
 		Table: TableSchema{
 			Name:    tableName,
 			DocType: definition.Name,
-			Columns: systemColumns(),
+			Columns: systemColumns(definition.IsChild),
 		},
 	}
 
@@ -157,8 +157,8 @@ func (m *Mapper) Map(definition metadata.Definition) (DocTypeSchema, error) {
 
 // systemColumns returns the standard framework columns.
 // These columns are independent of user-defined DocType fields.
-func systemColumns() []ColumnSchema {
-	return []ColumnSchema{
+func systemColumns(isChild bool) []ColumnSchema {
+	columns := []ColumnSchema{
 		{
 			Name:       systemIDColumn,
 			DataType:   TypeInteger,
@@ -205,6 +205,15 @@ func systemColumns() []ColumnSchema {
 			System:   true,
 		},
 	}
+	if isChild {
+		columns = append(columns,
+			ColumnSchema{Name: "parent_doctype", DataType: TypeText, Nullable: false, System: true},
+			ColumnSchema{Name: "parent_id", DataType: TypeInteger, Nullable: false, System: true},
+			ColumnSchema{Name: "parent_field", DataType: TypeText, Nullable: false, System: true},
+			ColumnSchema{Name: "idx", DataType: TypeInteger, Nullable: false, System: true},
+		)
+	}
+	return columns
 }
 
 // mapFieldType translates metadata field types into logical database types.
@@ -244,7 +253,7 @@ func mapFieldType(fieldType string) (DataType, error) {
 
 // physicalTableName returns the stable physical table name for a DocType.
 func TableName(docType string) string {
-	return "dt_" + strings.ToLower(docType)
+	return "tbl_" + strings.ToLower(docType)
 }
 
 // physicalColumnName returns the stable physical column name for a FieldID.
