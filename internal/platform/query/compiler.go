@@ -75,8 +75,10 @@ func (c *Compiler) compile(def metadata.Definition, related map[string]metadata.
 	if len(request.Aggregates) > 0 && len(request.Fields) > 0 {
 		return Compiled{}, fmt.Errorf("%w: select fields cannot be combined with aggregates; use group_by", ErrInvalidQuery)
 	}
-	if count {
+	if count && len(groupExpressions) > 0 {
 		selectSQL = "1"
+	} else if count {
+		selectSQL = "COUNT(*)"
 	} else if len(request.Aggregates) > 0 {
 		selected := make([]string, 0, len(groupExpressions)+len(request.Aggregates))
 		for i, expr := range groupExpressions { selected = append(selected, expr+" AS "+quoteAlias(request.GroupBy[i])) }
