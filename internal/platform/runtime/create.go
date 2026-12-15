@@ -32,7 +32,7 @@ func (r *Runtime) Create(ctx context.Context, request Request) error {
 	}
 
 	// Validate caller-supplied values, including read-only restrictions.
-	if err := r.validateDocument(ctx, document, request.Values); err != nil {
+	if err := r.validateDocument(ctx, document, request.Values, request.Roles); err != nil {
 		return err
 	}
 
@@ -43,7 +43,7 @@ func (r *Runtime) Create(ctx context.Context, request Request) error {
 	}
 
 	// Revalidate the final document after trusted hook modifications.
-	if err := r.validateDocument(ctx, document, nil); err != nil {
+	if err := r.validateDocument(ctx, document, nil, request.Roles); err != nil {
 		return err
 	}
 
