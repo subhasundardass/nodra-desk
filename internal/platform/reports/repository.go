@@ -47,7 +47,7 @@ func NewRepository(db *sql.DB, postgres bool) (*Repository, error) {
 
 func (r *Repository) EnsureSchema(ctx context.Context) error {
 	if r == nil || r.db == nil { return errors.New("report repository is not configured") }
-	_, err := r.db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS tbl_report_definition (
+	_, err := r.db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS report_definition (
 		name TEXT PRIMARY KEY,
 		title TEXT NOT NULL,
 		doctype TEXT NOT NULL,
@@ -58,7 +58,7 @@ func (r *Repository) EnsureSchema(ctx context.Context) error {
 		updated_at TIMESTAMP NOT NULL
 	)`)
 	if err != nil { return fmt.Errorf("create report definition table: %w", err) }
-	_, err = r.db.ExecContext(ctx, "CREATE INDEX IF NOT EXISTS idx_report_definition_owner ON tbl_report_definition (owner, name)")
+	_, err = r.db.ExecContext(ctx, "CREATE INDEX IF NOT EXISTS idx_report_definition_owner ON report_definition (owner, name)")
 	if err != nil { return fmt.Errorf("index report definitions: %w", err) }
 	return nil
 }
@@ -90,10 +90,10 @@ func (r *Repository) Save(ctx context.Context, owner string, def Definition, can
 	if err != nil { return Definition{}, fmt.Errorf("encode report query: %w", err) }
 	now := time.Now().UTC()
 	var existingOwner string
-	err = r.db.QueryRowContext(ctx, "SELECT owner FROM tbl_report_definition WHERE name = "+r.bind(1), def.Name).Scan(&existingOwner)
+	err = r.db.QueryRowContext(ctx, "SELECT owner FROM report_definition WHERE name = "+r.bind(1), def.Name).Scan(&existingOwner)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
-		_, err = r.db.ExecContext(ctx, "INSERT INTO tbl_report_definition (name,title,doctype,query_json,owner,is_shared,created_at,updated_at) VALUES ("+
+		_, err = r.db.ExecContext(ctx, "INSERT INTO report_definition (name,title,doctype,query_json,owner,is_shared,created_at,updated_at) VALUES ("+
 			r.bind(1)+","+r.bind(2)+","+r.bind(3)+","+r.bind(4)+","+r.bind(5)+","+r.bind(6)+","+r.bind(7)+","+r.bind(8)+")",
 			def.Name, def.Title, def.DocType, string(body), owner, def.Shared, now, now)
 		if err != nil { return Definition{}, fmt.Errorf("create report: %w", err) }
@@ -102,12 +102,12 @@ func (r *Repository) Save(ctx context.Context, owner string, def Definition, can
 		return Definition{}, fmt.Errorf("check report owner: %w", err)
 	default:
 		if existingOwner != owner && !canManage { return Definition{}, ErrForbidden }
-		_, err = r.db.ExecContext(ctx, "UPDATE tbl_report_definition SET title="+r.bind(1)+", doctype="+r.bind(2)+", query_json="+r.bind(3)+", is_shared="+r.bind(4)+", updated_at="+r.bind(5)+" WHERE name="+r.bind(6),
+		_, err = r.db.ExecContext(ctx, "UPDATE report_definition SET title="+r.bind(1)+", doctype="+r.bind(2)+", query_json="+r.bind(3)+", is_shared="+r.bind(4)+", updated_at="+r.bind(5)+" WHERE name="+r.bind(6),
 			def.Title, def.DocType, string(body), def.Shared, now, def.Name)
 		if err != nil { return Definition{}, fmt.Errorf("update report: %w", err) }
 		def.Owner = existingOwner
 		var created time.Time
-		if e := r.db.QueryRowContext(ctx, "SELECT created_at FROM tbl_report_definition WHERE name="+r.bind(1), def.Name).Scan(&created); e == nil { def.CreatedAt = created }
+		if e := r.db.QueryRowContext(ctx, "SELECT created_at FROM report_definition WHERE name="+r.bind(1), def.Name).Scan(&created); e == nil { def.CreatedAt = created }
 	}
 	def.UpdatedAt = now
 	return def, nil
@@ -115,7 +115,7 @@ func (r *Repository) Save(ctx context.Context, owner string, def Definition, can
 
 func (r *Repository) Get(ctx context.Context, name, owner string, canManage bool) (Definition, error) {
 	if r == nil || r.db == nil { return Definition{}, errors.New("report repository is not configured") }
-	query := "SELECT name,title,doctype,query_json,owner,is_shared,created_at,updated_at FROM tbl_report_definition WHERE name="+r.bind(1)
+	query := "SELECT name,title,doctype,query_json,owner,is_shared,created_at,updated_at FROM report_definition WHERE name="+r.bind(1)
 	args := []any{name}
 	if !canManage { query += " AND (owner="+r.bind(2)+" OR is_shared=TRUE)"; args = append(args, owner) }
 	var def Definition
@@ -130,7 +130,7 @@ func (r *Repository) Get(ctx context.Context, name, owner string, canManage bool
 
 func (r *Repository) List(ctx context.Context, owner string, canManage bool) ([]Definition, error) {
 	if r == nil || r.db == nil { return nil, errors.New("report repository is not configured") }
-	query := "SELECT name,title,doctype,query_json,owner,is_shared,created_at,updated_at FROM tbl_report_definition"
+	query := "SELECT name,title,doctype,query_json,owner,is_shared,created_at,updated_at FROM report_definition"
 	args := []any{}
 	if !canManage { query += " WHERE owner="+r.bind(1)+" OR is_shared=TRUE"; args = append(args, owner) }
 	query += " ORDER BY title ASC, name ASC"
@@ -151,7 +151,7 @@ func (r *Repository) List(ctx context.Context, owner string, canManage bool) ([]
 
 func (r *Repository) Delete(ctx context.Context, name, owner string, canManage bool) error {
 	if r == nil || r.db == nil { return errors.New("report repository is not configured") }
-	query := "DELETE FROM tbl_report_definition WHERE name="+r.bind(1)
+	query := "DELETE FROM report_definition WHERE name="+r.bind(1)
 	args := []any{name}
 	if !canManage { query += " AND owner="+r.bind(2); args = append(args, owner) }
 	result, err := r.db.ExecContext(ctx, query, args...)
