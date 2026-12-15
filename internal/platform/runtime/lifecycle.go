@@ -29,7 +29,7 @@ func (r *Runtime) Submit(ctx context.Context, request Request) error {
 	}
 
 	// Validate the document before running lifecycle hooks.
-	if err := r.validateDocument(ctx, document, nil, request.Roles); err != nil {
+	if err := r.validateDocument(ctx, document, nil, requestRoles(request)); err != nil {
 		return err
 	}
 
@@ -40,7 +40,7 @@ func (r *Runtime) Submit(ctx context.Context, request Request) error {
 	}
 
 	// Validate any changes made by the trusted hook.
-	if err := r.validateDocument(ctx, document, nil, request.Roles); err != nil {
+	if err := r.validateDocument(ctx, document, nil, requestRoles(request)); err != nil {
 		return err
 	}
 
@@ -96,7 +96,7 @@ func (r *Runtime) Cancel(ctx context.Context, request Request) error {
 	}
 
 	// Validate any changes made by the trusted hook.
-	if err := r.validateDocument(ctx, document, nil, request.Roles); err != nil {
+	if err := r.validateDocument(ctx, document, nil, requestRoles(request)); err != nil {
 		return err
 	}
 
