@@ -39,6 +39,13 @@ func (r *SQLRepository) bind(query string) string {
 	return b.String()
 }
 
+func (r *SQLRepository) RoleExists(ctx context.Context, role string) bool {
+	if r == nil || r.db == nil { return false }
+	var exists bool
+	err := r.db.QueryRowContext(ctx, r.bind("SELECT EXISTS(SELECT 1 FROM roles WHERE name = ?)"), strings.TrimSpace(role)).Scan(&exists)
+	return err == nil && exists
+}
+
 func (r *SQLRepository) Can(ctx context.Context, role, doctype, action string) bool {
 	if r == nil || r.db == nil { return false }
 	column := map[string]string{"read":"can_read","create":"can_create","update":"can_write","write":"can_write","delete":"can_delete","submit":"can_submit","cancel":"can_cancel"}[strings.ToLower(strings.TrimSpace(action))]
