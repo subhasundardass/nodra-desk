@@ -97,6 +97,17 @@ func TestRepositoryPersistsChildRowsAndReplacesAtomically(t *testing.T) {
 	updated,err:=repo.Get(ctx,"Invoice",doc.Name); if err!=nil { t.Fatal(err) }
 	replaced:=updated.Values["items"].([]any)
 	if len(replaced)!=1 || replaced[0].(map[string]any)["sku"]!="TEA-C" { t.Fatalf("child rows were not replaced: %#v",replaced) }
+	if err:=repo.Delete(ctx,"Invoice",doc.Name); err!=nil { t.Fatal(err) }
+	var childCount int
+	if err:=repo.db.QueryRowContext(ctx,"SELECT COUNT(*) FROM tbl_invoiceitem").Scan(&childCount); err!=nil { t.Fatal(err) }
+	if childCount!=0 { t.Fatalf("expected child rows to cascade on delete, got %d",childCount) }
+}
+
+func TestRepositoryCreateRollsBackParentWhenChildWriteFails(t *testing.T) {
+	ctx:=context.Background(); repo,_:=newRepositoryTest(t,true)
+	doc:=NewDocument("Invoice",map[string]any{"total":12,"items":[]any{"invalid-child-row"}}); doc.Name="INV-ROLLBACK"
+	if err:=repo.Create(ctx,doc); err==nil { t.Fatal("expected invalid child row to fail") }
+	if _,err:=repo.Get(ctx,"Invoice",doc.Name); !errors.Is(err,ErrNotFound) { t.Fatalf("parent insert was not rolled back: %v",err) }
 }
 
 func TestRepositoryMigratesLegacyDocumentsAndDropsSource(t *testing.T) {
