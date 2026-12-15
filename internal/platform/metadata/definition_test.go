@@ -2,6 +2,8 @@ package metadata
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"database/sql"
 	"encoding/json"
 	"strings"
@@ -169,5 +171,35 @@ func TestServicePlansAgainstPublishedRevision(t *testing.T) {
 
 	if plan.FromVersion != 1 || plan.ToVersion != 2 || plan.Executable {
 		t.Fatalf("unexpected plan: %#v", plan)
+	}
+}
+
+
+func TestChecksumRemainsCompatibleWithPublishedDefinitionsWithoutTransitionIDs(t *testing.T) {
+	definition, err := loadExampleDefinition()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Recreate the canonical JSON shape used before transition IDs were added.
+	legacy := Normalize(definition)
+	if legacy.Workflow != nil {
+		for i := range legacy.Workflow.Transitions {
+			legacy.Workflow.Transitions[i].ID = ""
+		}
+	}
+	body, err := json.Marshal(legacy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256(body)
+	want := hex.EncodeToString(sum[:])
+
+	got, err := Checksum(definition)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != want {
+		t.Fatalf("Checksum() = %s, want legacy-compatible checksum %s", got, want)
 	}
 }
