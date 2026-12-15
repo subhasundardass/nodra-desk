@@ -5,7 +5,7 @@ import (
 	"errors"
 
 	"github.com/incurl/nodra-desk/internal/modules/jobs"
-	platformauth "github.com/incurl/nodra-desk/internal/platform/auth"
+	platformauth "github.com/incurl/nodra-desk/internal/platform/auth"\n\t"github.com/incurl/nodra-desk/internal/platform/metadata"\n\t"github.com/incurl/nodra-desk/internal/platform/permissions"
 	platformruntime "github.com/incurl/nodra-desk/internal/platform/runtime"
 )
 
@@ -85,4 +85,56 @@ func (s *Service) Call(
 	request.Roles = roles
 
 	return s.runtime.Call(ctx, request)
+}
+
+func (s *Service) permissionAdmin(ctx context.Context, token string) ([]string, error) {
+	if s.auth == nil { return nil, errors.New("authentication service is required") }
+	user, err := s.auth.Authenticate(ctx, token)
+	if err != nil { return nil, err }
+	roles := make([]string, 0, len(user.Roles))
+	admin := false
+	for _, role := range user.Roles {
+		roles = append(roles, role.Name)
+		if role.Name == "Administrator" || role.Name == "System Manager" { admin = true }
+	}
+	if !admin { return nil, errors.New("administrator role required") }
+	if s.runtime == nil { return nil, errors.New("runtime is required") }
+	return roles, nil
+}
+
+func (s *Service) GetPublishedDocTypes(ctx context.Context, token string) ([]metadata.VersionedDefinition, error) {
+	if _, err := s.permissionAdmin(ctx, token); err != nil { return nil, err }
+	return s.runtime.PublishedDocTypes(), nil
+}
+
+func (s *Service) GetRolePermissions(ctx context.Context, token, role string) ([]permissions.RolePermission, error) {
+	if _, err := s.permissionAdmin(ctx, token); err != nil { return nil, err }
+	return s.runtime.RolePermissions(ctx, role)
+}
+
+func (s *Service) SaveRolePermissions(ctx context.Context, token, role string, records []permissions.RolePermission) error {
+	if _, err := s.permissionAdmin(ctx, token); err != nil { return err }
+	return s.runtime.SaveRolePermissions(ctx, role, records)
+}
+
+func (s *Service) GetWorkflowPermissions(ctx context.Context, token, doctype string) ([]permissions.WorkflowPermission, error) {
+	if _, err := s.permissionAdmin(ctx, token); err != nil { return nil, err }
+	return s.runtime.WorkflowPermissions(ctx, doctype)
+}
+
+func (s *Service) SaveWorkflowPermissions(ctx context.Context, token, doctype string, records []permissions.WorkflowPermission) error {
+	if _, err := s.permissionAdmin(ctx, token); err != nil { return err }
+	return s.runtime.SaveWorkflowPermissions(ctx, doctype, records)
+}
+
+func (s *Service) Transition(ctx context.Context, token, doctype, name, action string) error {
+	if s.auth == nil { return errors.New("authentication service is required") }
+	user, err := s.auth.Authenticate(ctx, token)
+	if err != nil { return err }
+	roles := make([]string, 0, len(user.Roles))
+	for _, role := range user.Roles { roles = append(roles, role.Name) }
+	if s.runtime == nil { return errors.New("runtime is required") }
+	return s.runtime.Transition(ctx, platformruntime.Request{
+		Resource: doctype, Method: doctype + ".transition", Roles: roles, Document: name,
+	}, action)
 }
