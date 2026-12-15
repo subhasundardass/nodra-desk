@@ -11,6 +11,7 @@ import (
 	"github.com/incurl/nodra-desk/internal/platform/methods"
 	"github.com/incurl/nodra-desk/internal/platform/permissions"
 	"github.com/incurl/nodra-desk/internal/platform/registry"
+	platformschema "github.com/incurl/nodra-desk/internal/platform/schema"
 	platformruntime "github.com/incurl/nodra-desk/internal/platform/runtime"
 )
 
@@ -30,6 +31,18 @@ func NewRuntime(
 	)
 	if err != nil {
 		return nil, fmt.Errorf("initialize metadata service: %w", err)
+	}
+
+	dialectName := platformschema.DialectSQLite
+	if db.IsPostgres() {
+		dialectName = platformschema.DialectPostgres
+	}
+	sqlDialect, err := platformschema.NewDialect(dialectName)
+	if err != nil {
+		return nil, fmt.Errorf("initialize SQL dialect: %w", err)
+	}
+	if err := platformschema.EnsurePublishedTables(ctx, db.SQLDB(), sqlDialect, docTypeService.ListPublished()); err != nil {
+		return nil, fmt.Errorf("initialize DocType tables: %w", err)
 	}
 
 	resourceRegistry := registry.NewRegistry()
