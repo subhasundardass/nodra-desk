@@ -67,7 +67,7 @@ func NewRuntime(
 			for _, transition := range definition.Workflow.Transitions {
 				for _, role := range transition.Roles {
 					legacyWorkflow = append(legacyWorkflow, permissions.WorkflowPermission{
-						Role: role, DocType: definition.Name, Transition: transition.Action,
+						Role: role, DocType: definition.Name, Transition: transition.ID,
 					})
 				}
 			}
