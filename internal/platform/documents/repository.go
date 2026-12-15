@@ -478,15 +478,16 @@ func (r *Repository) MigrateLegacyDocuments(ctx context.Context) error {
 		if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM "+table+" WHERE "+nameCol+" = "+r.bind(1)+")", old.name).Scan(&alreadyExists); err != nil {
 			return fmt.Errorf("check migrated %s %q: %w", old.docType, old.name, err)
 		}
-		if !alreadyExists {
-			doc := Document{Name: old.name, DocType: old.docType, Owner: old.owner, Values: old.values, DocStatus: old.docStatus, Revision: old.revision, CreatedAt: old.createdAt, UpdatedAt: old.updatedAt}
-			if doc.Revision < 1 { doc.Revision = 1 }
-			if doc.CreatedAt.IsZero() { doc.CreatedAt = time.Now().UTC() }
-			if doc.UpdatedAt.IsZero() { doc.UpdatedAt = doc.CreatedAt }
-			id, err := r.insert(ctx, tx, definition, fields, doc, nil)
-			if err != nil { return err }
-			if err := r.writeChildren(ctx, tx, old.docType, id, old.name, children, old.values); err != nil { return err }
+		if alreadyExists {
+			return fmt.Errorf("cannot safely migrate legacy %s %q: destination row already exists", old.docType, old.name)
 		}
+		doc := Document{Name: old.name, DocType: old.docType, Owner: old.owner, Values: old.values, DocStatus: old.docStatus, Revision: old.revision, CreatedAt: old.createdAt, UpdatedAt: old.updatedAt}
+		if doc.Revision < 1 { doc.Revision = 1 }
+		if doc.CreatedAt.IsZero() { doc.CreatedAt = time.Now().UTC() }
+		if doc.UpdatedAt.IsZero() { doc.UpdatedAt = doc.CreatedAt }
+		id, err := r.insert(ctx, tx, definition, fields, doc, nil)
+		if err != nil { return err }
+		if err := r.writeChildren(ctx, tx, old.docType, id, old.name, children, old.values); err != nil { return err }
 	}
 	// Verify every source identity has a corresponding typed destination row.
 	for _, old := range legacy {

@@ -109,6 +109,7 @@ func TestRepositoryMigratesLegacyDocumentsAndDropsSource(t *testing.T) {
 	if _,err:=db.ExecContext(ctx,`INSERT INTO documents (id,name,doctype,owner,"values",docstatus,created_at,updated_at,revision) VALUES (1,?,?,?,?,?,?,?,?)`,
 		"INV-LEGACY","Invoice","operator",`{"total":88}`,1,created.Format(time.RFC3339Nano),created.Format(time.RFC3339Nano),4); err!=nil { t.Fatal(err) }
 	if err:=repo.MigrateLegacyDocuments(ctx); err!=nil { t.Fatal(err) }
+	if err:=repo.MigrateLegacyDocuments(ctx); err!=nil { t.Fatalf("migration should be idempotent after source removal: %v",err) }
 	got,err:=repo.Get(ctx,"Invoice","INV-LEGACY"); if err!=nil { t.Fatal(err) }
 	if got.Owner!="operator" || got.DocStatus!=1 || got.Revision!=4 { t.Fatalf("legacy system fields were not preserved: %#v",got) }
 	if got.Values["total"]!=float64(88) { t.Fatalf("legacy values were not preserved: %#v",got.Values) }
