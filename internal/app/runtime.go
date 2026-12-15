@@ -129,6 +129,9 @@ func NewRuntime(
 	permissionService := permissions.NewSQLService(permissionRepository)
 
 	documentRepository := platformdocuments.NewRepository(db.SQLDB(), docTypeService, sqlDialect)
+	if err := documentRepository.EnsureNamingSeriesTable(ctx); err != nil {
+		return nil, fmt.Errorf("initialize naming series counters: %w", err)
+	}
 	if err := documentRepository.MigrateLegacyDocuments(ctx); err != nil {
 		return nil, fmt.Errorf("migrate legacy business documents: %w", err)
 	}
