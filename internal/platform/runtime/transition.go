@@ -30,11 +30,14 @@ func (r *Runtime) Transition(ctx context.Context, request Request, action string
 
 	roles := request.Roles
 	if len(roles) == 0 && strings.TrimSpace(request.Role) != "" { roles = []string{request.Role} }
-	authorized := false
+	transitionAllowed := false
+	readAllowed := false
 	for _, role := range roles {
-		if r.permissions.CanTransition(strings.TrimSpace(role), doctype, action) { authorized = true; break }
+		role = strings.TrimSpace(role)
+		if r.permissions.CanTransition(role, doctype, action) { transitionAllowed = true }
+		if r.authorize(role, doctype, "read") { readAllowed = true }
 	}
-	if !authorized { return ErrPermissionDenied }
+	if !transitionAllowed || !readAllowed { return ErrPermissionDenied }
 
 	published, err := r.metadata.GetPublished(doctype)
 	if err != nil { return err }
