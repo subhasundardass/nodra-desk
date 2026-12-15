@@ -82,7 +82,7 @@ func (m *Mapper) Map(definition metadata.Definition) (DocTypeSchema, error) {
 	}
 	if definition.IsChild {
 		if err := appendIndex(IndexSchema{
-			Name: indexName(tableName, "parent_link"),
+			Name:    indexName(tableName, "parent_link"),
 			Columns: []string{"parent_doctype", "parent_id", "parent_field", "idx"},
 		}); err != nil {
 			return DocTypeSchema{}, err

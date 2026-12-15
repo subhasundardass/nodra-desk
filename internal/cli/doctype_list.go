@@ -25,24 +25,34 @@ func newDocTypeListCommand() *cobra.Command {
 				return fmt.Errorf("unsupported output format %q (use table or json)", outputFormat)
 			}
 			cfg, err := config.Load(configPath)
-			if err != nil { return fmt.Errorf("load application configuration: %w", err) }
+			if err != nil {
+				return fmt.Errorf("load application configuration: %w", err)
+			}
 			cfg.Database.AutoMigrate = false
 			db, err := database.Open(cmd.Context(), cfg)
-			if err != nil { return fmt.Errorf("open application database: %w", err) }
+			if err != nil {
+				return fmt.Errorf("open application database: %w", err)
+			}
 			defer db.Close()
 			items, err := metadata.NewRepository(db.Client()).ListPublished(cmd.Context())
-			if err != nil { return fmt.Errorf("list published DocTypes: %w", err) }
+			if err != nil {
+				return fmt.Errorf("list published DocTypes: %w", err)
+			}
 			if module != "" {
 				filtered := make([]metadata.VersionedDefinition, 0, len(items))
 				for _, item := range items {
-					if strings.EqualFold(item.Definition.Module, module) { filtered = append(filtered, item) }
+					if strings.EqualFold(item.Definition.Module, module) {
+						filtered = append(filtered, item)
+					}
 				}
 				items = filtered
 			}
 			if outputFormat == "json" {
 				encoder := json.NewEncoder(cmd.OutOrStdout())
 				encoder.SetIndent("", "  ")
-				if err := encoder.Encode(items); err != nil { return fmt.Errorf("encode DocType list: %w", err) }
+				if err := encoder.Encode(items); err != nil {
+					return fmt.Errorf("encode DocType list: %w", err)
+				}
 				return nil
 			}
 			return writeDocTypeTable(cmd.OutOrStdout(), items)
@@ -56,13 +66,21 @@ func newDocTypeListCommand() *cobra.Command {
 
 func writeDocTypeTable(out io.Writer, items []metadata.VersionedDefinition) error {
 	writer := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
-	if _, err := fmt.Fprintln(writer, "NAME\tMODULE\tVERSION\tDESCRIPTION"); err != nil { return err }
+	if _, err := fmt.Fprintln(writer, "NAME\tMODULE\tVERSION\tDESCRIPTION"); err != nil {
+		return err
+	}
 	for _, item := range items {
-		if _, err := fmt.Fprintf(writer, "%s\t%s\t%d\t%s\n", item.Definition.Name, item.Definition.Module, item.Version, item.Definition.Description); err != nil { return err }
+		if _, err := fmt.Fprintf(writer, "%s\t%s\t%d\t%s\n", item.Definition.Name, item.Definition.Module, item.Version, item.Definition.Description); err != nil {
+			return err
+		}
 	}
 	if len(items) == 0 {
-		if _, err := fmt.Fprintln(writer, "(no published DocTypes)"); err != nil { return err }
+		if _, err := fmt.Fprintln(writer, "(no published DocTypes)"); err != nil {
+			return err
+		}
 	}
-	if err := writer.Flush(); err != nil { return fmt.Errorf("write DocType list: %w", err) }
+	if err := writer.Flush(); err != nil {
+		return fmt.Errorf("write DocType list: %w", err)
+	}
 	return nil
 }

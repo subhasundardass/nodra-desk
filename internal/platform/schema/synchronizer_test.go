@@ -86,57 +86,98 @@ func TestEnsurePublishedTablesSkipsVirtualAndSingleDocTypes(t *testing.T) {
 	}
 }
 
-
 func TestMigrateSystemTableNamesRemovesPrefixAndPreservesRows(t *testing.T) {
 	ctx := context.Background()
 	db, err := sql.Open("sqlite", "file:"+t.Name()+"?mode=memory&cache=shared")
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer db.Close()
 	for _, table := range []string{"tbl_name_series", "tbl_report_defination"} {
-		if _, err := db.Exec("CREATE TABLE "+table+" (id INTEGER PRIMARY KEY, value TEXT NOT NULL)"); err != nil { t.Fatal(err) }
-		if _, err := db.Exec("INSERT INTO "+table+" (id,value) VALUES (1,'preserve-me')"); err != nil { t.Fatal(err) }
+		if _, err := db.Exec("CREATE TABLE " + table + " (id INTEGER PRIMARY KEY, value TEXT NOT NULL)"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.Exec("INSERT INTO " + table + " (id,value) VALUES (1,'preserve-me')"); err != nil {
+			t.Fatal(err)
+		}
 	}
 	renamed, err := MigrateSystemTableNames(ctx, db, SQLiteDialect{})
-	if err != nil { t.Fatalf("migrate system table names: %v", err) }
-	if renamed != 2 { t.Fatalf("renamed = %d, want 2", renamed) }
+	if err != nil {
+		t.Fatalf("migrate system table names: %v", err)
+	}
+	if renamed != 2 {
+		t.Fatalf("renamed = %d, want 2", renamed)
+	}
 	for _, table := range []string{"name_series", "report_defination"} {
 		var value string
-		if err := db.QueryRow("SELECT value FROM "+table+" WHERE id=1").Scan(&value); err != nil { t.Fatal(err) }
-		if value != "preserve-me" { t.Fatalf("data in %s was not preserved", table) }
+		if err := db.QueryRow("SELECT value FROM " + table + " WHERE id=1").Scan(&value); err != nil {
+			t.Fatal(err)
+		}
+		if value != "preserve-me" {
+			t.Fatalf("data in %s was not preserved", table)
+		}
 	}
 }
 
 func TestMigrateLegacyTableNamesRenamesAndPreservesRows(t *testing.T) {
 	ctx := context.Background()
 	db, err := sql.Open("sqlite", "file:"+t.Name()+"?mode=memory&cache=shared")
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer db.Close()
-	if _, err := db.Exec(`CREATE TABLE dt_customer (id INTEGER PRIMARY KEY, name TEXT NOT NULL)`); err != nil { t.Fatal(err) }
-	if _, err := db.Exec("INSERT INTO dt_customer (id,name) VALUES (1,'CUST-001')"); err != nil { t.Fatal(err) }
-	published := []metadata.VersionedDefinition{{Definition: metadata.Definition{Name:"Customer",Module:"CRM"},Version:1}}
-	if err := MigrateLegacyTableNames(ctx, db, SQLiteDialect{}, published); err != nil { t.Fatalf("migrate legacy table name: %v",err) }
+	if _, err := db.Exec(`CREATE TABLE dt_customer (id INTEGER PRIMARY KEY, name TEXT NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec("INSERT INTO dt_customer (id,name) VALUES (1,'CUST-001')"); err != nil {
+		t.Fatal(err)
+	}
+	published := []metadata.VersionedDefinition{{Definition: metadata.Definition{Name: "Customer", Module: "CRM"}, Version: 1}}
+	if err := MigrateLegacyTableNames(ctx, db, SQLiteDialect{}, published); err != nil {
+		t.Fatalf("migrate legacy table name: %v", err)
+	}
 	var name string
-	if err := db.QueryRow("SELECT name FROM tbl_customer WHERE id=1").Scan(&name); err != nil { t.Fatal(err) }
-	if name != "CUST-001" { t.Fatalf("unexpected migrated row name %q",name) }
+	if err := db.QueryRow("SELECT name FROM tbl_customer WHERE id=1").Scan(&name); err != nil {
+		t.Fatal(err)
+	}
+	if name != "CUST-001" {
+		t.Fatalf("unexpected migrated row name %q", name)
+	}
 	var oldExists int
-	if err := db.QueryRow("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='dt_customer'").Scan(&oldExists); err != nil { t.Fatal(err) }
-	if oldExists != 0 { t.Fatal("legacy dt_* table still exists after rename") }
+	if err := db.QueryRow("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='dt_customer'").Scan(&oldExists); err != nil {
+		t.Fatal(err)
+	}
+	if oldExists != 0 {
+		t.Fatal("legacy dt_* table still exists after rename")
+	}
 }
 
 func TestMigrateLegacyTableNamesFailsSafelyWhenBothTablesHaveRows(t *testing.T) {
 	ctx := context.Background()
 	db, err := sql.Open("sqlite", "file:"+t.Name()+"?mode=memory&cache=shared")
-	if err != nil { t.Fatal(err) }
-	defer db.Close()
-	for _, table := range []string{"dt_customer","tbl_customer"} {
-		if _, err := db.Exec("CREATE TABLE "+table+" (id INTEGER PRIMARY KEY, name TEXT NOT NULL)"); err != nil { t.Fatal(err) }
-		if _, err := db.Exec("INSERT INTO "+table+" (id,name) VALUES (1,?)",table); err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
 	}
-	published := []metadata.VersionedDefinition{{Definition: metadata.Definition{Name:"Customer",Module:"CRM"},Version:1}}
-	if err := MigrateLegacyTableNames(ctx, db, SQLiteDialect{}, published); err == nil { t.Fatal("expected populated-table collision to fail safely") }
-	for _, table := range []string{"dt_customer","tbl_customer"} {
+	defer db.Close()
+	for _, table := range []string{"dt_customer", "tbl_customer"} {
+		if _, err := db.Exec("CREATE TABLE " + table + " (id INTEGER PRIMARY KEY, name TEXT NOT NULL)"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.Exec("INSERT INTO "+table+" (id,name) VALUES (1,?)", table); err != nil {
+			t.Fatal(err)
+		}
+	}
+	published := []metadata.VersionedDefinition{{Definition: metadata.Definition{Name: "Customer", Module: "CRM"}, Version: 1}}
+	if err := MigrateLegacyTableNames(ctx, db, SQLiteDialect{}, published); err == nil {
+		t.Fatal("expected populated-table collision to fail safely")
+	}
+	for _, table := range []string{"dt_customer", "tbl_customer"} {
 		var count int
-		if err := db.QueryRow("SELECT COUNT(*) FROM "+table).Scan(&count); err != nil { t.Fatal(err) }
-		if count != 1 { t.Fatalf("data in %s was not preserved",table) }
+		if err := db.QueryRow("SELECT COUNT(*) FROM " + table).Scan(&count); err != nil {
+			t.Fatal(err)
+		}
+		if count != 1 {
+			t.Fatalf("data in %s was not preserved", table)
+		}
 	}
 }

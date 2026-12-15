@@ -29,7 +29,9 @@ func newDBStatusCommand() *cobra.Command {
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cfg, db, err := openConfiguredDatabase(cmd.Context(), configPath)
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 			defer db.Close()
 			cmd.Printf("Database status: connected\nDriver:          %s\n", cfg.Database.Driver)
 			return nil
@@ -41,9 +43,9 @@ func newDBStatusCommand() *cobra.Command {
 
 type databaseMigrationSummary struct {
 	DocTypes, TablesCreated, TablesExtended, SystemTablesRenamed int
-	ColumnsAdded, ColumnsAltered, ColumnsRemovalPending int
-	IndexesCreated, IndexesUpdated, IndexesRemoved int
-	AlreadyCurrent, Skipped, Failed int
+	ColumnsAdded, ColumnsAltered, ColumnsRemovalPending          int
+	IndexesCreated, IndexesUpdated, IndexesRemoved               int
+	AlreadyCurrent, Skipped, Failed                              int
 }
 
 func newDBMigrateCommand() *cobra.Command {
@@ -58,7 +60,9 @@ func newDBMigrateCommand() *cobra.Command {
 			defer cancel()
 			cmd.Printf("[1/4] Connecting to database...\n")
 			cfg, db, err := openConfiguredDatabase(migrationCtx, configPath)
-			if err != nil { return fmt.Errorf("database connection failed: %w", err) }
+			if err != nil {
+				return fmt.Errorf("database connection failed: %w", err)
+			}
 			defer db.Close()
 			cmd.Printf("[2/4] Preparing Nodra system tables...\n")
 			if err := db.Client().Schema.Create(migrationCtx); err != nil {
@@ -66,22 +70,32 @@ func newDBMigrateCommand() *cobra.Command {
 			}
 			cmd.Printf("[3/4] Loading published DocTypes...\n")
 			items, err := newMetadataRepository(db).ListPublished(migrationCtx)
-			if err != nil { return fmt.Errorf("list published DocTypes: %w", err) }
+			if err != nil {
+				return fmt.Errorf("list published DocTypes: %w", err)
+			}
 			dialect, err := schema.NewDialect(schema.Dialect(cfg.Database.Driver))
-			if err != nil { return fmt.Errorf("configure database dialect: %w", err) }
+			if err != nil {
+				return fmt.Errorf("configure database dialect: %w", err)
+			}
 			if err := schema.MigrateLegacyTableNames(migrationCtx, db.SQLDB(), dialect, items); err != nil {
 				return fmt.Errorf("migrate legacy application table names: %w", err)
 			}
 			renamed, err := schema.MigrateSystemTableNames(migrationCtx, db.SQLDB(), dialect)
-			if err != nil { return fmt.Errorf("migrate Nodra system table names: %w", err) }
+			if err != nil {
+				return fmt.Errorf("migrate Nodra system table names: %w", err)
+			}
 			service, err := newMigrationService(cfg, db)
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 			plans := make([]migrations.MigrationPreview, 0, len(items))
 			summary := databaseMigrationSummary{DocTypes: len(items), SystemTablesRenamed: renamed}
 			cmd.Printf("[4/4] Planning and applying DocType schemas...\n")
 			for _, item := range items {
 				preview, err := service.Preview(migrationCtx, item.Definition)
-				if err != nil { return fmt.Errorf("plan DocType %q: %w", item.Definition.Name, err) }
+				if err != nil {
+					return fmt.Errorf("plan DocType %q: %w", item.Definition.Name, err)
+				}
 				plans = append(plans, preview)
 			}
 			cmd.Printf("Starting database migration...\n\n")
@@ -96,8 +110,12 @@ func newDBMigrateCommand() *cobra.Command {
 					summary.Skipped++
 					cmd.Printf("[SKIPPED] %s: breaking or unsupported schema changes require manual review\n", preview.DocType)
 					for _, operation := range operations {
-						if operation.Kind == "alter_column" { summary.ColumnsAltered++ }
-						if operation.Kind == "drop_column" { summary.ColumnsRemovalPending++ }
+						if operation.Kind == "alter_column" {
+							summary.ColumnsAltered++
+						}
+						if operation.Kind == "drop_column" {
+							summary.ColumnsRemovalPending++
+						}
 						cmd.Printf("          - %s %s: %s\n", operation.Kind, operation.Column+operation.Index, operation.Reason)
 					}
 					continue
@@ -110,7 +128,9 @@ func newDBMigrateCommand() *cobra.Command {
 				createdTable := preview.ExistingSchema == nil
 				if createdTable {
 					summary.TablesCreated++
-					if len(preview.DesiredSchema.Table.Columns) > 0 { summary.ColumnsAdded += len(preview.DesiredSchema.Table.Columns)-1 }
+					if len(preview.DesiredSchema.Table.Columns) > 0 {
+						summary.ColumnsAdded += len(preview.DesiredSchema.Table.Columns) - 1
+					}
 					cmd.Printf("[CREATED] %s (table %s)\n", preview.DocType, preview.Plan.Table)
 				} else {
 					summary.TablesExtended++
@@ -120,7 +140,9 @@ func newDBMigrateCommand() *cobra.Command {
 				for _, operation := range operations {
 					switch operation.Kind {
 					case "add_column":
-						if !createdTable { summary.ColumnsAdded++ }
+						if !createdTable {
+							summary.ColumnsAdded++
+						}
 					case "alter_column":
 						summary.ColumnsAltered++
 					case "create_index":
@@ -131,7 +153,12 @@ func newDBMigrateCommand() *cobra.Command {
 					}
 				}
 				for name := range dropped {
-					if created[name] { summary.IndexesUpdated++; summary.IndexesCreated-- } else { summary.IndexesRemoved++ }
+					if created[name] {
+						summary.IndexesUpdated++
+						summary.IndexesCreated--
+					} else {
+						summary.IndexesRemoved++
+					}
 				}
 			}
 			writeDatabaseMigrationSummary(cmd, summary)

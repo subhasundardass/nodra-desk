@@ -199,9 +199,13 @@ func (e *Executor) createTableSQL(table string, definition TableSchema) (string,
 	parts := make([]string, 0, len(definition.Columns))
 	for _, column := range definition.Columns {
 		name, err := e.dialect.QuoteIdentifier(column.Name)
-		if err != nil { return "", err }
+		if err != nil {
+			return "", err
+		}
 		sqlType, err := e.dialect.SQLType(column.DataType)
-		if err != nil { return "", err }
+		if err != nil {
+			return "", err
+		}
 		if column.PrimaryKey {
 			switch e.dialect.Name() {
 			case DialectSQLite:
@@ -215,17 +219,25 @@ func (e *Executor) createTableSQL(table string, definition TableSchema) (string,
 		}
 		var columnSQL strings.Builder
 		fmt.Fprintf(&columnSQL, "%s %s", name, sqlType)
-		if !column.Nullable { columnSQL.WriteString(" NOT NULL") }
-		if column.Unique { columnSQL.WriteString(" UNIQUE") }
+		if !column.Nullable {
+			columnSQL.WriteString(" NOT NULL")
+		}
+		if column.Unique {
+			columnSQL.WriteString(" UNIQUE")
+		}
 		if column.Default != nil {
 			value, err := formatDefault(column.Default)
-			if err != nil { return "", fmt.Errorf("column %q default: %w", column.Name, err) }
+			if err != nil {
+				return "", fmt.Errorf("column %q default: %w", column.Name, err)
+			}
 			columnSQL.WriteString(" DEFAULT ")
 			columnSQL.WriteString(value)
 		}
 		parts = append(parts, columnSQL.String())
 	}
-	if len(parts) == 0 { return "", fmt.Errorf("table %q has no columns", definition.Name) }
+	if len(parts) == 0 {
+		return "", fmt.Errorf("table %q has no columns", definition.Name)
+	}
 	return fmt.Sprintf("CREATE TABLE %s (%s)", table, strings.Join(parts, ", ")), nil
 }
 

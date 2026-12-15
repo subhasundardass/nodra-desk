@@ -16,9 +16,13 @@ func newMetadataRepository(db *database.Database) *metadata.Repository {
 
 func newMigrationService(cfg config.Config, db *database.Database) (*migrations.Service, error) {
 	dialect, err := schema.NewDialect(schema.Dialect(cfg.Database.Driver))
-	if err != nil { return nil, fmt.Errorf("configure schema dialect: %w", err) }
+	if err != nil {
+		return nil, fmt.Errorf("configure schema dialect: %w", err)
+	}
 	introspector, err := schema.NewIntrospector(db.SQLDB(), dialect)
-	if err != nil { return nil, fmt.Errorf("create schema introspector: %w", err) }
+	if err != nil {
+		return nil, fmt.Errorf("create schema introspector: %w", err)
+	}
 	executor := schema.NewExecutor(db.SQLDB(), dialect)
 	repository := migrations.NewRepository(db.Client())
 	return migrations.NewService(introspector, executor, repository), nil

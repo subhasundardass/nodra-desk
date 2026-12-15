@@ -107,10 +107,10 @@ func TestMapperMapsDefinition(t *testing.T) {
 
 func TestTableNameSeparatesSystemAndApplicationTables(t *testing.T) {
 	tests := map[string]string{
-		"NameSeries": "name_series",
+		"NameSeries":       "name_series",
 		"ReportDefinition": "report_definition",
 		"ReportDefination": "report_defination",
-		"Customer": "tbl_customer",
+		"Customer":         "tbl_customer",
 	}
 	for docType, want := range tests {
 		if got := TableName(docType); got != want {
@@ -454,12 +454,18 @@ func TestCreateTableSQLIncludesAllRequiredColumns(t *testing.T) {
 	}
 	for _, dialectName := range []Dialect{DialectSQLite, DialectPostgres} {
 		dialect, err := NewDialect(dialectName)
-		if err != nil { t.Fatalf("create %s dialect: %v", dialectName, err) }
+		if err != nil {
+			t.Fatalf("create %s dialect: %v", dialectName, err)
+		}
 		executor := NewExecutor(nil, dialect)
 		table, err := dialect.QuoteIdentifier(definition.Name)
-		if err != nil { t.Fatal(err) }
+		if err != nil {
+			t.Fatal(err)
+		}
 		query, err := executor.createTableSQL(table, definition)
-		if err != nil { t.Fatalf("%s create table SQL: %v", dialectName, err) }
+		if err != nil {
+			t.Fatalf("%s create table SQL: %v", dialectName, err)
+		}
 		for _, expected := range []string{"id", "name", "created_at", "revision", "f_total", "NOT NULL", "DEFAULT 1"} {
 			if !strings.Contains(query, expected) {
 				t.Errorf("%s DDL missing %q: %s", dialectName, expected, query)

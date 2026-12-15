@@ -19,10 +19,10 @@ func newGenerateDocTypeCommand() *cobra.Command {
 	var module, description, output string
 	var child bool
 	cmd := &cobra.Command{
-		Use: "doctype <Name>",
+		Use:   "doctype <Name>",
 		Short: "Generate a DocType definition",
-		Long: "Create a starter doctype.json file that follows Nodra's metadata definition format.",
-		Args: cobra.ExactArgs(1),
+		Long:  "Create a starter doctype.json file that follows Nodra's metadata definition format.",
+		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			definition := metadata.Normalize(metadata.Definition{
 				Name: args[0], Module: module, Description: description, IsChild: child,
@@ -41,18 +41,23 @@ func newGenerateDocTypeCommand() *cobra.Command {
 			}
 			path = filepath.Clean(path)
 			body, err := json.MarshalIndent(definition, "", "  ")
-			if err != nil { return fmt.Errorf("encode DocType definition: %w", err) }
+			if err != nil {
+				return fmt.Errorf("encode DocType definition: %w", err)
+			}
 			body = append(body, '\n')
 			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 				return fmt.Errorf("create DocType directory: %w", err)
 			}
 			file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 			if err != nil {
-				if os.IsExist(err) { return fmt.Errorf("DocType definition already exists at %q (refusing to overwrite)", path) }
+				if os.IsExist(err) {
+					return fmt.Errorf("DocType definition already exists at %q (refusing to overwrite)", path)
+				}
 				return fmt.Errorf("create DocType definition: %w", err)
 			}
 			if _, err := file.Write(body); err != nil {
-				_ = file.Close(); _ = os.Remove(path)
+				_ = file.Close()
+				_ = os.Remove(path)
 				return fmt.Errorf("write DocType definition: %w", err)
 			}
 			if err := file.Close(); err != nil {
@@ -75,6 +80,8 @@ func slugifyModule(module string) string {
 	slug = strings.ReplaceAll(slug, " ", "-")
 	slug = moduleSlugPattern.ReplaceAllString(slug, "-")
 	slug = strings.Trim(slug, "-_")
-	if slug == "" { return "custom" }
+	if slug == "" {
+		return "custom"
+	}
 	return slug
 }
