@@ -20,6 +20,7 @@ var (
 
 type publishedMetadata interface {
 	GetPublished(name string) (metadata.VersionedDefinition, error)
+	ListPublished() []metadata.VersionedDefinition
 }
 
 // Repository persists each DocType in its own metadata-defined SQL table.
@@ -322,10 +323,11 @@ func (r *Repository) List(ctx context.Context, docType string, options ListOptio
 }
 
 func (r *Repository) Update(ctx context.Context, doc Document) error {
-	definition, fields, children, err := r.definition(doc.DocType)
+	_, fields, children, err := r.definition(doc.DocType)
 	if err != nil { return err }
 	if doc.Revision < 1 { return errors.New("document revision must be at least 1") }
 	table, err := r.quote(schema.TableName(doc.DocType)); if err != nil { return err }
+	tx, err := r.db.BeginTx(ctx, nil); if err != nil { return err }; defer tx.Rollback()
 	sets := []string{}; args := []any{}
 	add := func(column string, value any) error {
 		quoted, err := r.quote(column); if err != nil { return err }
@@ -343,21 +345,18 @@ func (r *Repository) Update(ctx context.Context, doc Document) error {
 	sets = append(sets, revisionCol+" = "+r.bind(len(args)))
 	nameCol, _ := r.quote("name"); args = append(args, doc.Name); nameMark := r.bind(len(args))
 	args = append(args, doc.Revision); revisionMark := r.bind(len(args))
-	result, err := r.db.ExecContext(ctx, "UPDATE "+table+" SET "+strings.Join(sets, ",")+" WHERE "+nameCol+" = "+nameMark+" AND "+revisionCol+" = "+revisionMark, args...)
+	result, err := tx.ExecContext(ctx, "UPDATE "+table+" SET "+strings.Join(sets, ",")+" WHERE "+nameCol+" = "+nameMark+" AND "+revisionCol+" = "+revisionMark, args...)
 	if err != nil { return fmt.Errorf("update %s %q: %w", doc.DocType, doc.Name, err) }
 	affected, err := result.RowsAffected(); if err != nil { return err }
 	if affected == 0 {
 		var exists bool
-		if err := r.db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM "+table+" WHERE "+nameCol+" = "+r.bind(1)+")", doc.Name).Scan(&exists); err != nil { return err }
+		if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM "+table+" WHERE "+nameCol+" = "+r.bind(1)+")", doc.Name).Scan(&exists); err != nil { return err }
 		if !exists { return ErrNotFound }; return ErrConflict
 	}
-	tx, err := r.db.BeginTx(ctx, nil); if err != nil { return err }
-	defer tx.Rollback()
 	var id int64
 	if err := tx.QueryRowContext(ctx, "SELECT id FROM "+table+" WHERE "+nameCol+" = "+r.bind(1), doc.Name).Scan(&id); err != nil { return err }
 	if err := r.writeChildren(ctx, tx, doc.DocType, id, doc.Name, children, doc.Values); err != nil { return err }
 	return tx.Commit()
-	_ = definition
 }
 
 func (r *Repository) Delete(ctx context.Context, docType, name string) error {
@@ -386,7 +385,7 @@ func (r *Repository) Delete(ctx context.Context, docType, name string) error {
 
 func (r *Repository) metadataDefinitions() []metadata.Definition {
 	items := []metadata.Definition{}
-	for _, published := range r.metadata.(interface{ ListPublished() []metadata.VersionedDefinition }).ListPublished() {
+	for _, published := range r.metadata.ListPublished() {
 		items = append(items, published.Definition)
 	}
 	return items
