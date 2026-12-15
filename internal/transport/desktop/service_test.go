@@ -43,7 +43,7 @@ func newTestDesktopService(
 		_ = sqlDB.Close()
 		t.Fatalf("create test schema: %v", err)
 	}
-	if _, err := sqlDB.ExecContext(ctx, `CREATE TABLE nodra_role_permissions (role_name TEXT NOT NULL, doctype TEXT NOT NULL, can_read BOOLEAN NOT NULL DEFAULT FALSE, can_create BOOLEAN NOT NULL DEFAULT FALSE, can_write BOOLEAN NOT NULL DEFAULT FALSE, can_delete BOOLEAN NOT NULL DEFAULT FALSE, can_submit BOOLEAN NOT NULL DEFAULT FALSE, can_cancel BOOLEAN NOT NULL DEFAULT FALSE, PRIMARY KEY(role_name, doctype))`); err != nil {
+	if _, err := sqlDB.ExecContext(ctx, `CREATE TABLE role_permissions (role_name TEXT NOT NULL, doctype TEXT NOT NULL, can_read BOOLEAN NOT NULL DEFAULT FALSE, can_create BOOLEAN NOT NULL DEFAULT FALSE, can_write BOOLEAN NOT NULL DEFAULT FALSE, can_delete BOOLEAN NOT NULL DEFAULT FALSE, can_submit BOOLEAN NOT NULL DEFAULT FALSE, can_cancel BOOLEAN NOT NULL DEFAULT FALSE, PRIMARY KEY(role_name, doctype))`); err != nil {
 		t.Fatalf("create permission test table: %v", err)
 	}
 
@@ -127,7 +127,7 @@ func newTestDesktopService(
 	}
 
 	if roleName == "Administrator" {
-		_, err := sqlDB.ExecContext(ctx, `INSERT INTO nodra_role_permissions (role_name, doctype, can_read, can_create, can_write, can_delete, can_submit, can_cancel) VALUES (?, ?, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE)`, roleName, "TestDocument")
+		_, err := sqlDB.ExecContext(ctx, `INSERT INTO role_permissions (role_name, doctype, can_read, can_create, can_write, can_delete, can_submit, can_cancel) VALUES (?, ?, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE)`, roleName, "TestDocument")
 		if err != nil { t.Fatalf("seed role permissions: %v", err) }
 	}
 
