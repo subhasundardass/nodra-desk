@@ -66,14 +66,15 @@ Avoid permission logic in React components, transport handlers, or DocType metad
 
 ## Database model direction
 
-Use normalized Ent entities and relations rather than a JSON permission array on Role:
+Use normalized permission tables rather than a JSON permission array on Role:
 
-- RolePermission: role, DocType, action flags
-- WorkflowPermission: role, DocType, transition/action
+- RolePermission: role name, DocType, explicit action flags
+- WorkflowPermission: role name, DocType, transition action
+- Permission migration markers: one-time compatibility seeding keys
 
-Add uniqueness constraints for the natural keys and indexes for the lookup paths used during authorization. Role assignment remains the existing User <-> Role relation.
+The permission repository owns persistence and transactional replacement. Natural keys prevent duplicate grants; the existing Ent Role table remains the source of valid role names and User <-> Role assignments.
 
-Existing permission JSON data must be migrated or deliberately seeded before it is removed. Existing installations must not silently lose access configuration.
+Legacy DocType permission definitions and workflow transition role lists are seeded once into the normalized tables. A migration marker prevents a later administrator revocation from being re-granted at the next startup. The legacy Role.permissions JSON column is retained untouched; it is not dropped or interpreted by the new evaluator until its historical value format is explicitly migrated.
 
 ## Administration UI
 
