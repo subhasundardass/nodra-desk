@@ -1,55 +1,65 @@
 package permissions
 
-import "strings"
+import (
+	"context"
+	"strings"
+)
 
-// Service evaluates permissions for application operations.
+// Service evaluates DocType and workflow permissions for application operations.
 type Service struct {
 	permissions []Permission
+	repository *SQLRepository
 }
 
-// NewService creates a permission service.
-func NewService(permissions []Permission) *Service {
-	return &Service{
-		permissions: append([]Permission(nil), permissions...),
-	}
+func NewService(records []Permission) *Service {
+	return &Service{permissions: append([]Permission(nil), records...)}
 }
 
-// Can checks whether a role can perform an operation on a resource.
+func NewSQLService(repository *SQLRepository) *Service {
+	return &Service{repository: repository}
+}
+
 func (s *Service) Can(role, resource, action string) bool {
-	if s == nil {
-		return false
-	}
-
-	role = strings.TrimSpace(role)
-	resource = strings.TrimSpace(resource)
-	action = strings.TrimSpace(action)
-
-	if role == "" || resource == "" || action == "" {
-		return false
-	}
-
-	for _, permission := range s.permissions {
-		if permission.Role != role || permission.Resource != resource {
-			continue
-		}
-
+	if s == nil { return false }
+	role, resource, action = strings.TrimSpace(role), strings.TrimSpace(resource), strings.TrimSpace(action)
+	if role == "" || resource == "" || action == "" { return false }
+	if s.repository != nil { return s.repository.Can(context.Background(), role, resource, action) }
+	for _, p := range s.permissions {
+		if p.Role != role || p.Resource != resource { continue }
 		switch action {
-		case "read":
-			return permission.Read
-		case "create":
-			return permission.Create
-		case "update":
-			return permission.Update
-		case "delete":
-			return permission.Delete
-		case "submit":
-			return permission.Submit
-		case "cancel":
-			return permission.Cancel
-		default:
-			return false
+		case "read": return p.Read
+		case "create": return p.Create
+		case "update", "write": return p.Update
+		case "delete": return p.Delete
+		case "submit": return p.Submit
+		case "cancel": return p.Cancel
+		default: return false
 		}
 	}
-
 	return false
+}
+
+func (s *Service) CanTransition(role, doctype, transition string) bool {
+	if s == nil || s.repository == nil { return false }
+	return s.repository.CanTransition(context.Background(), role, doctype, transition)
+}
+
+func (s *Service) RolePermissions(ctx context.Context, role string) ([]RolePermission, error) {
+	if s == nil || s.repository == nil { return nil, nil }
+	return s.repository.ListRolePermissions(ctx, role)
+}
+
+func (s *Service) SaveRolePermissions(ctx context.Context, role string, records []RolePermission) error {
+	if s == nil || s.repository == nil { return context.Canceled }
+	return s.repository.ReplaceRolePermissions(ctx, role, records)
+}
+
+func (s *Service) WorkflowPermissions(ctx context.Context, doctype string) ([]WorkflowPermission, error) {
+	if s == nil || s.repository == nil { return nil, nil }
+	return s.repository.ListWorkflowPermissions(ctx, doctype)
+}
+
+func (s *Service) SaveWorkflowPermissions(ctx context.Context, doctype string, records []WorkflowPermission) error {
+	if s == nil || s.repository == nil { return context.Canceled }
+	return s.repository.ReplaceWorkflowPermissions(ctx, doctype, records)
 }
