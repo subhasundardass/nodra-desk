@@ -19,7 +19,7 @@ func (r *Runtime) Delete(ctx context.Context, request Request) error {
 	if r.hooks != nil {
 		if err := r.hooks.Run("before_delete", &document); err != nil { return fmt.Errorf("before_delete hook: %w", err) }
 	}
-	if err := r.documents.Delete(ctx, request.Resource, documentName); err != nil { return err }
+	if err := r.documents.DeleteDraft(ctx, request.Resource, documentName, document.Revision); err != nil { return err }
 	if r.hooks != nil {
 		if err := r.hooks.Run("after_delete", &document); err != nil { return err }
 	}
