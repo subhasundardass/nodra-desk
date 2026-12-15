@@ -76,6 +76,12 @@ func newTestRuntime(
 				Fieldtype: "Select",
 				Options:  []string{"Draft", "Approved"},
 			},
+			{
+				Fieldname: "related",
+				Label:     "Related document",
+				Fieldtype: "Link",
+				Options:   "TestDocument",
+			},
 		},
 		Workflow: &metadata.Workflow{
 			StateField: "state",
@@ -708,4 +714,27 @@ func TestRuntimeDefaultsToDenyWithoutExplicitPermissionService(t *testing.T) {
 		Resource: "TestDocument", Method: "get", Role: "Administrator",
 	}, "read")
 	if err != ErrPermissionDenied { t.Fatalf("expected default deny, got %v", err) }
+}
+
+
+func TestRuntimeLinkValidationRequiresReadPermissionOnTarget(t *testing.T) {
+	runtime, repository := newTestRuntime(t)
+	ctx := context.Background()
+	target := documents.NewDocument("TestDocument", map[string]any{"title":"Private target"})
+	target.Name = "LINK-TARGET"
+	saveTestDocument(t, repository, target)
+	if _, err := repository.db.ExecContext(ctx,
+		"INSERT INTO role_permissions (role_name, doctype, can_read, can_create, can_write, can_delete, can_submit, can_cancel) VALUES (?, ?, FALSE, TRUE, FALSE, FALSE, FALSE, FALSE)",
+		"Creator", "TestDocument",
+	); err != nil { t.Fatal(err) }
+	err := runtime.Create(ctx, Request{
+		Resource:"TestDocument", Method:"create", Role:"Creator", Document:"LINK-SOURCE",
+		Values:map[string]any{"title":"Source","related":"LINK-TARGET"},
+	})
+	if !errors.Is(err, ErrPermissionDenied) {
+		t.Fatalf("expected linked target read permission denial, got %v", err)
+	}
+	if _, err := repository.Get(ctx, "TestDocument", "LINK-SOURCE"); !errors.Is(err, documents.ErrNotFound) {
+		t.Fatalf("source document should not have been created, got %v", err)
+	}
 }
