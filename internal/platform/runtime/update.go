@@ -22,11 +22,11 @@ func (r *Runtime) Update(ctx context.Context, request Request) error {
 	}
 	if document.Values == nil { document.Values = make(map[string]any) }
 	for field, value := range request.Values { document.Values[field] = value }
-	if err := r.validateDocument(ctx, document, request.Values); err != nil { return err }
+	if err := r.validateDocument(ctx, document, request.Values, request.Roles); err != nil { return err }
 	if r.hooks != nil {
 		if err := r.hooks.Run("before_update", &document); err != nil { return fmt.Errorf("before_update hook: %w", err) }
 	}
-	if err := r.validateDocument(ctx, document, nil); err != nil { return err }
+	if err := r.validateDocument(ctx, document, nil, request.Roles); err != nil { return err }
 	if err := r.documents.Update(ctx, document); err != nil { return err }
 	document.Revision++
 	if r.hooks != nil {
