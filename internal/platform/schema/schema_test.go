@@ -104,6 +104,19 @@ func TestMapperMapsDefinition(t *testing.T) {
 	}
 }
 
+func TestTableNameSeparatesSystemAndApplicationTables(t *testing.T) {
+	tests := map[string]string{
+		"NameSeries": "name_series",
+		"ReportDefinition": "report_definition",
+		"Customer": "tbl_customer",
+	}
+	for docType, want := range tests {
+		if got := TableName(docType); got != want {
+			t.Errorf("TableName(%q) = %q, want %q", docType, got, want)
+		}
+	}
+}
+
 func TestMapperDoesNotCreateDuplicateIndexes(t *testing.T) {
 	definition := metadata.Definition{
 		Name:       "Customer",
