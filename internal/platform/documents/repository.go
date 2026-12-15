@@ -50,8 +50,6 @@ func (r *Repository) List(ctx context.Context, docType string, options ListOptio
 	}
 	if len(options.Search) > 120 { return nil, 0, errors.New("search term is too long") }
 
-	predicates := []func() document.Predicate{}
-	_ = predicates
 	query := r.client.Document.Query().Where(document.DoctypeEQ(docType))
 	if options.Search != "" { query = query.Where(document.NameContains(options.Search)) }
 	if options.Owner != "" { query = query.Where(document.OwnerEQ(options.Owner)) }
