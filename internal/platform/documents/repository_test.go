@@ -51,6 +51,7 @@ func newRepositoryTest(t *testing.T, withChildren bool) (*Repository, *sql.DB) {
 			parent_field TEXT NOT NULL, idx INTEGER NOT NULL, f_sku TEXT, f_qty INTEGER
 		)`); err!=nil { t.Fatal(err) }
 	}
+	if _,err:=db.ExecContext(ctx, "CREATE TABLE tbl_naming_series (series TEXT PRIMARY KEY, current_value BIGINT NOT NULL)"); err!=nil { t.Fatal(err) }
 	repo:=NewRepository(db,testMetadata{definitions:definitions},schema.SQLiteDialect{})
 	return repo,db
 }
@@ -153,4 +154,38 @@ func TestRepositoryDeleteDraftRejectsStaleRevision(t *testing.T) {
 	if err := repo.DeleteDraft(ctx, "Invoice", doc.Name, latest.Revision); !errors.Is(err, ErrConflict) {
 		t.Fatalf("expected non-draft delete conflict, got %v", err)
 	}
+}
+
+
+func TestRepositoryAllocatesUniqueConcurrentNamingSeries(t *testing.T) {
+	ctx := context.Background()
+	repo, _ := newRepositoryTest(t, false)
+	definition := metadata.Definition{
+		Name: "Invoice", Module: "Accounts", NamingRule: "series", NamingSeries: "INV-#####",
+		Fields: []metadata.Field{{FieldID:"total", Fieldname:"total", Label:"Total", Fieldtype:"Currency"}},
+	}
+	repo.metadata = testMetadata{definitions: map[string]metadata.VersionedDefinition{
+		"Invoice": {Definition: metadata.Normalize(definition)},
+	}}
+	const count = 20
+	names := make(chan string, count)
+	errs := make(chan error, count)
+	for i := 0; i < count; i++ {
+		go func() {
+			name, err := repo.NextName(ctx, "Invoice")
+			if err != nil { errs <- err; return }
+			names <- name
+		}()
+	}
+	seen := make(map[string]bool, count)
+	for i := 0; i < count; i++ {
+		select {
+		case err := <-errs: t.Fatal(err)
+		case name := <-names:
+			if seen[name] { t.Fatalf("duplicate generated name %q", name) }
+			seen[name] = true
+		}
+	}
+	if len(seen) != count { t.Fatalf("expected %d unique names, got %d", count, len(seen)) }
+	if !seen["INV-00001"] || !seen["INV-00020"] { t.Fatalf("unexpected series range: %#v", seen) }
 }
