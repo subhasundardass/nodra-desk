@@ -42,7 +42,7 @@ function RootComponent() {
   const navigate = useNavigate();
   const activeNavigation = findActiveNavigation(pathname);
   const currentPage = activeNavigation?.label ?? "Nodra Desk";
-  const activeRoute: AppRoute | null = pathname === "/" || pathname === "/jobs" || pathname === "/form-components" || pathname === "/form" ? pathname : null;
+  const activeRoute: AppRoute | null = pathname === "/" || pathname === "/jobs" || pathname === "/form-components" || pathname === "/form" || pathname === "/role-permissions" || pathname === "/workflow-permissions" ? pathname : null;
   const [tabs, setTabs] = useState<WorkspaceTab[]>([]);
 
   useEffect(() => {
@@ -90,7 +90,7 @@ function RootComponent() {
               </span>
             </Link>
 
-            <TreeMenu items={navigationItems} selectedId={selectedId} defaultExpandedIds={["workspace", "operations"]} ariaLabel="Application navigation" />
+            <TreeMenu items={navigationItems} selectedId={selectedId} defaultExpandedIds={["workspace", "operations", "security"]} ariaLabel="Application navigation" />
 
             <div className="sidebar-bottom">
               <div className="workspace-card">
