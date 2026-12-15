@@ -233,7 +233,7 @@ func (r *Repository) readChildren(ctx context.Context, parentType string, parent
 		childDef, childFields, nested, err := r.definition(childType)
 		if err != nil { return err }
 		table, err := r.quote(schema.TableName(childType)); if err != nil { return err }
-		columns := []string{"name", "owner", "created_at", "updated_at", "revision", "docstatus"}
+		columns := []string{"id", "name", "owner", "created_at", "updated_at", "revision", "docstatus"}
 		for _, field := range childFields { columns = append(columns, field.column) }
 		quoted := make([]string, len(columns))
 		for i, column := range columns { quoted[i], err = r.quote(column); if err != nil { return err } }
@@ -246,8 +246,9 @@ func (r *Repository) readChildren(ctx context.Context, parentType string, parent
 			raw := make([]any, len(columns)); dest := make([]any, len(columns))
 			for i := range raw { dest[i] = &raw[i] }
 			if err := rows.Scan(dest...); err != nil { rows.Close(); return err }
-			item := map[string]any{"name": asString(raw[0])}
-			for i, field := range childFields { item[field.field.Fieldname] = decodeFieldValue(raw[6+i], field.field.Fieldtype) }
+			item := map[string]any{"name": asString(raw[1])}
+			for i, field := range childFields { item[field.field.Fieldname] = decodeFieldValue(raw[7+i], field.field.Fieldtype) }
+			if len(nested) > 0 { if err := r.readChildren(ctx, childType, asInt64(raw[0]), nested, item); err != nil { rows.Close(); return err } }
 			items = append(items, item)
 		}
 		if err := rows.Err(); err != nil { rows.Close(); return err }
@@ -360,7 +361,8 @@ func (r *Repository) Update(ctx context.Context, doc Document) error {
 }
 
 func (r *Repository) Delete(ctx context.Context, docType, name string) error {
-	_, _, children, err := r.definition(docType); if err != nil { return err }; _ = children
+	_, _, _, err := r.definition(docType)
+	if err != nil { return err }
 	table, err := r.quote(schema.TableName(docType)); if err != nil { return err }
 	nameCol, _ := r.quote("name")
 	tx, err := r.db.BeginTx(ctx, nil); if err != nil { return err }; defer tx.Rollback()
@@ -368,27 +370,33 @@ func (r *Repository) Delete(ctx context.Context, docType, name string) error {
 	if err := tx.QueryRowContext(ctx, "SELECT id FROM "+table+" WHERE "+nameCol+" = "+r.bind(1), name).Scan(&id); err != nil {
 		if errors.Is(err, sql.ErrNoRows) { return ErrNotFound }; return err
 	}
-	for _, relation := range []string{docType} {
-		_ = relation
-	}
-	for _, published := range r.metadataDefinitions() {
-		if !published.IsChild { continue }
-		childTable, qErr := r.quote(schema.TableName(published.Name)); if qErr != nil { return qErr }
-		parentTypeCol, _ := r.quote("parent_doctype"); parentIDCol, _ := r.quote("parent_id")
-		if _, err := tx.ExecContext(ctx, "DELETE FROM "+childTable+" WHERE "+parentTypeCol+" = "+r.bind(1)+" AND "+parentIDCol+" = "+r.bind(2), docType, id); err != nil { return err }
-	}
+	if err := r.deleteChildren(ctx, tx, docType, id); err != nil { return err }
 	result, err := tx.ExecContext(ctx, "DELETE FROM "+table+" WHERE "+nameCol+" = "+r.bind(1), name)
 	if err != nil { return fmt.Errorf("delete %s %q: %w", docType, name, err) }
 	affected, err := result.RowsAffected(); if err != nil { return err }; if affected == 0 { return ErrNotFound }
 	return tx.Commit()
 }
 
-func (r *Repository) metadataDefinitions() []metadata.Definition {
-	items := []metadata.Definition{}
-	for _, published := range r.metadata.ListPublished() {
-		items = append(items, published.Definition)
+func (r *Repository) deleteChildren(ctx context.Context, tx *sql.Tx, parentType string, parentID int64) error {
+	_, _, relations, err := r.definition(parentType)
+	if err != nil { return err }
+	for _, relation := range relations {
+		childType, ok := relation.field.Options.(string)
+		if !ok || strings.TrimSpace(childType) == "" { return fmt.Errorf("Table field %s has no child DocType", relation.field.Fieldname) }
+		table, err := r.quote(schema.TableName(childType)); if err != nil { return err }
+		parentTypeCol, _ := r.quote("parent_doctype"); parentIDCol, _ := r.quote("parent_id"); parentFieldCol, _ := r.quote("parent_field")
+		query := "SELECT id FROM "+table+" WHERE "+parentTypeCol+" = "+r.bind(1)+" AND "+parentIDCol+" = "+r.bind(2)+" AND "+parentFieldCol+" = "+r.bind(3)
+		rows, err := tx.QueryContext(ctx, query, parentType, parentID, relation.field.Fieldname)
+		if err != nil { return fmt.Errorf("find child rows for %s.%s: %w", parentType, relation.field.Fieldname, err) }
+		ids := []int64{}
+		for rows.Next() { var id int64; if err := rows.Scan(&id); err != nil { rows.Close(); return err }; ids = append(ids,id) }
+		if err := rows.Err(); err != nil { rows.Close(); return err }; rows.Close()
+		for _, id := range ids { if err := r.deleteChildren(ctx, tx, childType, id); err != nil { return err } }
+		if _, err := tx.ExecContext(ctx, "DELETE FROM "+table+" WHERE "+parentTypeCol+" = "+r.bind(1)+" AND "+parentIDCol+" = "+r.bind(2)+" AND "+parentFieldCol+" = "+r.bind(3), parentType, parentID, relation.field.Fieldname); err != nil {
+			return fmt.Errorf("delete child rows for %s.%s: %w", parentType, relation.field.Fieldname, err)
+		}
 	}
-	return items
+	return nil
 }
 
 func asString(value any) string {
