@@ -16,6 +16,12 @@ func NewService(repo *Repository) *Service {
 	return &Service{repo: repo}
 }
 
+// ListRoles returns the configured application roles.
+func (s *Service) ListRoles(ctx context.Context) ([]Role, error) {
+	if err := s.checkRepository(); err != nil { return nil, err }
+	return s.repo.ListRoles(ctx)
+}
+
 // Login authenticates a user and creates a database-backed session.
 func (s *Service) Login(ctx context.Context, request LoginRequest) (LoginResponse, error) {
 	if err := s.checkRepository(); err != nil {
