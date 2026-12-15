@@ -9,6 +9,7 @@ import (
 	platformauth "github.com/incurl/nodra-desk/internal/platform/auth"
 	"github.com/incurl/nodra-desk/internal/platform/metadata"
 	"github.com/incurl/nodra-desk/internal/platform/permissions"
+	platformquery "github.com/incurl/nodra-desk/internal/platform/query"
 	platformruntime "github.com/incurl/nodra-desk/internal/platform/runtime"
 )
 
