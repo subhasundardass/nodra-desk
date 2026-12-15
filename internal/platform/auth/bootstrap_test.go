@@ -80,14 +80,14 @@ func TestBootstrapAdministratorIsFirstRunOnly(t *testing.T) {
 	}
 }
 
-func TestBootstrapAdministratorRejectsShortPassword(t *testing.T) {
+func TestBootstrapAdministratorRejectsPasswordShorterThanEight(t *testing.T) {
 	ctx := context.Background()
 	client := newBootstrapTestClient(t)
 	if _, err := client.Role.Create().SetName("Administrator").Save(ctx); err != nil {
 		t.Fatal(err)
 	}
 
-	if err := BootstrapAdministrator(ctx, client, "admin@example.com", "short"); err == nil {
+	if err := BootstrapAdministrator(ctx, client, "admin@example.com", "1234567"); err == nil {
 		t.Fatal("expected short password to be rejected")
 	}
 }
