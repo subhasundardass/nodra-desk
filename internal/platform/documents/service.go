@@ -42,6 +42,15 @@ func (s *Service) Get(ctx context.Context, docType, name string) (Document, erro
 	return s.repo.Get(ctx, docType, name)
 }
 
+
+// List returns a bounded page of documents and the total number of matches.
+func (s *Service) List(ctx context.Context, docType string, options ListOptions) ([]Document, int, error) {
+	if s == nil || s.repo == nil {
+		return nil, 0, errors.New("document repository is required")
+	}
+	return s.repo.List(ctx, docType, options)
+}
+
 // Submit submits an existing document and persists its new status.
 func (s *Service) Submit(ctx context.Context, docType, name string) error {
 	if s == nil || s.repo == nil {
