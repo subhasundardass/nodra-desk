@@ -28,6 +28,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/meta/doctypes/{name}/migration-plan", s.planDocTypeMigration)
 
 	// Generic document routes.
+	mux.HandleFunc("GET /api/v1/documents/{doctype}", s.listDocuments)
 	mux.HandleFunc("GET /api/v1/documents/{doctype}/{name}", s.getDocument)
 	mux.HandleFunc("POST /api/v1/documents/{doctype}", s.createDocument)
 	mux.HandleFunc("PUT /api/v1/documents/{doctype}/{name}", s.updateDocument)
