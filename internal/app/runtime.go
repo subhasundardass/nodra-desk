@@ -38,6 +38,7 @@ func NewRuntime(
 
 	operations := []string{
 		"get",
+		"list",
 		"create",
 		"update",
 		"delete",
