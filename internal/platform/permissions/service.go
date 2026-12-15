@@ -1,7 +1,8 @@
 package permissions
 
 import (
-	"context"\n\t"errors"
+	"context"
+\t"errors"
 	"strings"
 )
 
