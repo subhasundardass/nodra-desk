@@ -87,6 +87,36 @@ func (r *Repository) bind(index int) string {
 	return "?"
 }
 
+// EnsureNamingSeriesTable creates the shared counter table used for atomic
+// naming-series allocation. It is framework infrastructure, not a DocType table.
+func (r *Repository) EnsureNamingSeriesTable(ctx context.Context) error {
+	if err := r.check(); err != nil { return err }
+	_, err := r.db.ExecContext(ctx, "CREATE TABLE IF NOT EXISTS tbl_naming_series (series TEXT PRIMARY KEY, current_value BIGINT NOT NULL)")
+	if err != nil { return fmt.Errorf("initialize naming series counters: %w", err) }
+	return nil
+}
+
+// NextName allocates the next identifier for a published series. The counter
+// increment is a single database upsert, safe across concurrent processes.
+func (r *Repository) NextName(ctx context.Context, docType string) (string, error) {
+	definition, _, _, err := r.definition(docType)
+	if err != nil { return "", err }
+	if definition.NamingRule != "series" || strings.Count(definition.NamingSeries, "#") == 0 {
+		return "", fmt.Errorf("DocType %q does not define series naming", docType)
+	}
+	if err := r.EnsureNamingSeriesTable(ctx); err != nil { return "", err }
+	pattern := definition.NamingSeries
+	var sequence int64
+	query := "INSERT INTO tbl_naming_series (series, current_value) VALUES ("+r.bind(1)+", 1) " +
+		"ON CONFLICT (series) DO UPDATE SET current_value = tbl_naming_series.current_value + 1 RETURNING current_value"
+	if err := r.db.QueryRowContext(ctx, query, pattern).Scan(&sequence); err != nil {
+		return "", fmt.Errorf("allocate naming series for %s: %w", docType, err)
+	}
+	width := strings.Count(pattern, "#")
+	number := fmt.Sprintf("%0*d", width, sequence)
+	return strings.ReplaceAll(pattern, strings.Repeat("#", width), number), nil
+}
+
 func (r *Repository) Create(ctx context.Context, doc Document) error {
 	if err := r.check(); err != nil { return err }
 	definition, fields, children, err := r.definition(doc.DocType)
