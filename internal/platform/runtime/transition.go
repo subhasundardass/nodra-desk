@@ -66,14 +66,14 @@ func (r *Runtime) Transition(ctx context.Context, request Request, action string
 	if document.Values == nil { document.Values = make(map[string]any) }
 	document.Values[workflow.StateField] = target
 	document.DocStatus = targetStatus
-	if err := r.validateDocument(ctx, document, nil, request.Roles); err != nil { return err }
+	if err := r.validateDocument(ctx, document, nil, requestRoles(request)); err != nil { return err }
 	if r.hooks != nil {
 		if err := r.hooks.Run("before_workflow_transition", &document); err != nil { return fmt.Errorf("before_workflow_transition hook: %w", err) }
 	}
 	if actual, _ := document.Values[workflow.StateField].(string); actual != target || document.DocStatus != targetStatus {
 		return fmt.Errorf("%w: workflow hook cannot change the transition target or status", ErrValidation)
 	}
-	if err := r.validateDocument(ctx, document, nil, request.Roles); err != nil { return err }
+	if err := r.validateDocument(ctx, document, nil, requestRoles(request)); err != nil { return err }
 	if err := r.documents.UpdateLifecycle(ctx, document); err != nil { return err }
 	document.Revision++
 	if r.hooks != nil {
