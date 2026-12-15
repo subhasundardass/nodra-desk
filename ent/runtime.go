@@ -9,7 +9,6 @@ import (
 	"github.com/incurl/nodra-desk/ent/artifact"
 	"github.com/incurl/nodra-desk/ent/doctype"
 	"github.com/incurl/nodra-desk/ent/doctyperevision"
-	"github.com/incurl/nodra-desk/ent/document"
 	"github.com/incurl/nodra-desk/ent/job"
 	"github.com/incurl/nodra-desk/ent/migration"
 	"github.com/incurl/nodra-desk/ent/role"
@@ -106,38 +105,6 @@ func init() {
 	doctyperevisionDescCreatedAt := doctyperevisionFields[4].Descriptor()
 	// doctyperevision.DefaultCreatedAt holds the default value on creation for the created_at field.
 	doctyperevision.DefaultCreatedAt = doctyperevisionDescCreatedAt.Default.(func() time.Time)
-	documentFields := schema.Document{}.Fields()
-	_ = documentFields
-	// documentDescName is the schema descriptor for name field.
-	documentDescName := documentFields[0].Descriptor()
-	// document.NameValidator is a validator for the "name" field. It is called by the builders before save.
-	document.NameValidator = documentDescName.Validators[0].(func(string) error)
-	// documentDescDoctype is the schema descriptor for doctype field.
-	documentDescDoctype := documentFields[1].Descriptor()
-	// document.DoctypeValidator is a validator for the "doctype" field. It is called by the builders before save.
-	document.DoctypeValidator = documentDescDoctype.Validators[0].(func(string) error)
-	// documentDescOwner is the schema descriptor for owner field.
-	documentDescOwner := documentFields[2].Descriptor()
-	// document.DefaultOwner holds the default value on creation for the owner field.
-	document.DefaultOwner = documentDescOwner.Default.(string)
-	// documentDescDocstatus is the schema descriptor for docstatus field.
-	documentDescDocstatus := documentFields[4].Descriptor()
-	// document.DefaultDocstatus holds the default value on creation for the docstatus field.
-	document.DefaultDocstatus = documentDescDocstatus.Default.(int)
-	// documentDescCreatedAt is the schema descriptor for created_at field.
-	documentDescCreatedAt := documentFields[5].Descriptor()
-	// document.DefaultCreatedAt holds the default value on creation for the created_at field.
-	document.DefaultCreatedAt = documentDescCreatedAt.Default.(func() time.Time)
-	// documentDescUpdatedAt is the schema descriptor for updated_at field.
-	documentDescUpdatedAt := documentFields[6].Descriptor()
-	// document.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	document.DefaultUpdatedAt = documentDescUpdatedAt.Default.(func() time.Time)
-	// document.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	document.UpdateDefaultUpdatedAt = documentDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// documentDescRevision is the schema descriptor for revision field.
-	documentDescRevision := documentFields[7].Descriptor()
-	// document.DefaultRevision holds the default value on creation for the revision field.
-	document.DefaultRevision = documentDescRevision.Default.(int)
 	jobFields := schema.Job{}.Fields()
 	_ = jobFields
 	// jobDescName is the schema descriptor for name field.
