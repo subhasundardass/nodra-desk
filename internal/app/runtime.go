@@ -125,9 +125,11 @@ func NewRuntime(
 
 	permissionService := permissions.NewSQLService(permissionRepository)
 
-	documentService := platformdocuments.NewService(
-		platformdocuments.NewRepository(client),
-	)
+	documentRepository := platformdocuments.NewRepository(db.SQLDB(), docTypeService, sqlDialect)
+	if err := documentRepository.MigrateLegacyDocuments(ctx); err != nil {
+		return nil, fmt.Errorf("migrate legacy business documents: %w", err)
+	}
+	documentService := platformdocuments.NewService(documentRepository)
 
 	hookRegistry := hooks.NewRegistry()
 
