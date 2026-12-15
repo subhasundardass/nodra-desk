@@ -18,9 +18,6 @@ type DocType func(*sql.Selector)
 // DocTypeRevision is the predicate function for doctyperevision builders.
 type DocTypeRevision func(*sql.Selector)
 
-// Document is the predicate function for document builders.
-type Document func(*sql.Selector)
-
 // Job is the predicate function for job builders.
 type Job func(*sql.Selector)
 

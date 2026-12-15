@@ -16,7 +16,6 @@ import (
 	"github.com/incurl/nodra-desk/ent/artifact"
 	"github.com/incurl/nodra-desk/ent/doctype"
 	"github.com/incurl/nodra-desk/ent/doctyperevision"
-	"github.com/incurl/nodra-desk/ent/document"
 	"github.com/incurl/nodra-desk/ent/job"
 	"github.com/incurl/nodra-desk/ent/migration"
 	"github.com/incurl/nodra-desk/ent/role"
@@ -86,7 +85,6 @@ func checkColumn(t, c string) error {
 			artifact.Table:        artifact.ValidColumn,
 			doctype.Table:         doctype.ValidColumn,
 			doctyperevision.Table: doctyperevision.ValidColumn,
-			document.Table:        document.ValidColumn,
 			job.Table:             job.ValidColumn,
 			migration.Table:       migration.ValidColumn,
 			role.Table:            role.ValidColumn,
