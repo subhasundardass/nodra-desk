@@ -35,7 +35,6 @@ func NewRuntime(
 	resourceRegistry := registry.NewRegistry()
 	methodRegistry := methods.NewRegistry()
 
-	permissionRecords := make([]permissions.Permission, 0)
 
 	operations := []string{
 		"get",
@@ -76,21 +75,9 @@ func NewRuntime(
 			return nil, fmt.Errorf("register resource %q: %w", definition.Name, err)
 		}
 
-		for _, permission := range definition.Permissions {
-			permissionRecords = append(permissionRecords, permissions.Permission{
-				Role:     permission.Role,
-				Resource: definition.Name,
-				Read:     permission.Read,
-				Create:   permission.Create,
-				Update:   permission.Write,
-				Delete:   permission.Delete,
-				Submit:   permission.Submit,
-				Cancel:   permission.Cancel,
-			})
-		}
 	}
 
-	permissionService := permissions.NewService(permissionRecords)
+	permissionService := permissions.NewSQLService(permissions.NewSQLRepository(db.SQLDB(), db.IsPostgres()))
 
 	documentService := platformdocuments.NewService(
 		platformdocuments.NewRepository(client),
