@@ -44,7 +44,6 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
-        working-directory: .
       - name: Install Wails system dependencies
         run: |
           sudo apt-get update
