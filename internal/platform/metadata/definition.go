@@ -333,6 +333,7 @@ func (d Definition) Validate() error {
 			add("workflow.states", "must define states with exactly one initial state")
 		}
 
+		transitionActions := make(map[string]bool)
 		for i, transition := range workflow.Transitions {
 			path := fmt.Sprintf("workflow.transitions[%d]", i)
 
@@ -342,7 +343,10 @@ func (d Definition) Validate() error {
 
 			if strings.TrimSpace(transition.Action) == "" {
 				add(path+".action", "is required")
+			} else if transitionActions[transition.Action] {
+				add(path+".action", "must be unique within a DocType")
 			}
+			transitionActions[transition.Action] = true
 
 		}
 	}
