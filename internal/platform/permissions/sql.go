@@ -25,15 +25,25 @@ type WorkflowPermission struct {
 	Transition string `json:"transition"`
 }
 
-type SQLRepository struct { db *sql.DB }
+type SQLRepository struct { db *sql.DB; postgres bool }
 
-func NewSQLRepository(db *sql.DB) *SQLRepository { return &SQLRepository{db: db} }
+func NewSQLRepository(db *sql.DB, postgres bool) *SQLRepository { return &SQLRepository{db: db, postgres: postgres} }
+
+func (r *SQLRepository) bind(query string) string {
+	if !r.postgres { return query }
+	var b strings.Builder
+	n := 1
+	for _, ch := range query {
+		if ch == '?' { fmt.Fprintf(&b, "$%d", n); n++ } else { b.WriteRune(ch) }
+	}
+	return b.String()
+}
 
 func (r *SQLRepository) Can(ctx context.Context, role, doctype, action string) bool {
 	if r == nil || r.db == nil { return false }
 	column := map[string]string{"read":"can_read","create":"can_create","update":"can_write","write":"can_write","delete":"can_delete","submit":"can_submit","cancel":"can_cancel"}[strings.ToLower(strings.TrimSpace(action))]
 	if column == "" { return false }
-	query := "SELECT "+column+" FROM nodra_role_permissions WHERE role_name = ? AND doctype = ?"
+	query := r.bind("SELECT "+column+" FROM nodra_role_permissions WHERE role_name = ? AND doctype = ?")
 	var allowed bool
 	if err := r.db.QueryRowContext(ctx, query, strings.TrimSpace(role), strings.TrimSpace(doctype)).Scan(&allowed); err != nil { return false }
 	return allowed
@@ -42,12 +52,12 @@ func (r *SQLRepository) Can(ctx context.Context, role, doctype, action string) b
 func (r *SQLRepository) CanTransition(ctx context.Context, role, doctype, transition string) bool {
 	if r == nil || r.db == nil { return false }
 	var exists bool
-	err := r.db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM nodra_workflow_permissions WHERE role_name = ? AND doctype = ? AND transition = ?)", strings.TrimSpace(role), strings.TrimSpace(doctype), strings.TrimSpace(transition)).Scan(&exists)
+	err := r.db.QueryRowContext(ctx, r.bind("SELECT EXISTS(SELECT 1 FROM nodra_workflow_permissions WHERE role_name = ? AND doctype = ? AND transition = ?)"), strings.TrimSpace(role), strings.TrimSpace(doctype), strings.TrimSpace(transition)).Scan(&exists)
 	return err == nil && exists
 }
 
 func (r *SQLRepository) ListRolePermissions(ctx context.Context, role string) ([]RolePermission, error) {
-	rows, err := r.db.QueryContext(ctx, "SELECT role_name, doctype, can_read, can_create, can_write, can_delete, can_submit, can_cancel FROM nodra_role_permissions WHERE role_name = ? ORDER BY doctype", strings.TrimSpace(role))
+	rows, err := r.db.QueryContext(ctx, r.bind("SELECT role_name, doctype, can_read, can_create, can_write, can_delete, can_submit, can_cancel FROM nodra_role_permissions WHERE role_name = ? ORDER BY doctype"), strings.TrimSpace(role))
 	if err != nil { return nil, err }
 	defer rows.Close()
 	result := make([]RolePermission, 0)
@@ -64,8 +74,8 @@ func (r *SQLRepository) ReplaceRolePermissions(ctx context.Context, role string,
 	if role == "" { return errors.New("role is required") }
 	tx, err := r.db.BeginTx(ctx, nil); if err != nil { return err }
 	defer tx.Rollback()
-	if _, err := tx.ExecContext(ctx, "DELETE FROM nodra_role_permissions WHERE role_name = ?", role); err != nil { return err }
-	stmt, err := tx.PrepareContext(ctx, "INSERT INTO nodra_role_permissions (role_name, doctype, can_read, can_create, can_write, can_delete, can_submit, can_cancel) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+	if _, err := tx.ExecContext(ctx, r.bind("DELETE FROM nodra_role_permissions WHERE role_name = ?"), role); err != nil { return err }
+	stmt, err := tx.PrepareContext(ctx, r.bind("INSERT INTO nodra_role_permissions (role_name, doctype, can_read, can_create, can_write, can_delete, can_submit, can_cancel) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"))
 	if err != nil { return err }; defer stmt.Close()
 	seen := make(map[string]bool)
 	for _, p := range records {
@@ -78,7 +88,7 @@ func (r *SQLRepository) ReplaceRolePermissions(ctx context.Context, role string,
 }
 
 func (r *SQLRepository) ListWorkflowPermissions(ctx context.Context, doctype string) ([]WorkflowPermission, error) {
-	rows, err := r.db.QueryContext(ctx, "SELECT role_name, doctype, transition FROM nodra_workflow_permissions WHERE doctype = ? ORDER BY transition, role_name", strings.TrimSpace(doctype))
+	rows, err := r.db.QueryContext(ctx, r.bind("SELECT role_name, doctype, transition FROM nodra_workflow_permissions WHERE doctype = ? ORDER BY transition, role_name"), strings.TrimSpace(doctype))
 	if err != nil { return nil, err }; defer rows.Close()
 	result := make([]WorkflowPermission, 0)
 	for rows.Next() { var p WorkflowPermission; if err := rows.Scan(&p.Role, &p.DocType, &p.Transition); err != nil { return nil, err }; result = append(result, p) }
@@ -88,8 +98,8 @@ func (r *SQLRepository) ListWorkflowPermissions(ctx context.Context, doctype str
 func (r *SQLRepository) ReplaceWorkflowPermissions(ctx context.Context, doctype string, records []WorkflowPermission) error {
 	doctype = strings.TrimSpace(doctype); if doctype == "" { return errors.New("doctype is required") }
 	tx, err := r.db.BeginTx(ctx, nil); if err != nil { return err }; defer tx.Rollback()
-	if _, err := tx.ExecContext(ctx, "DELETE FROM nodra_workflow_permissions WHERE doctype = ?", doctype); err != nil { return err }
-	stmt, err := tx.PrepareContext(ctx, "INSERT INTO nodra_workflow_permissions (role_name, doctype, transition) VALUES (?, ?, ?)")
+	if _, err := tx.ExecContext(ctx, r.bind("DELETE FROM nodra_workflow_permissions WHERE doctype = ?"), doctype); err != nil { return err }
+	stmt, err := tx.PrepareContext(ctx, r.bind("INSERT INTO nodra_workflow_permissions (role_name, doctype, transition) VALUES (?, ?, ?)"))
 	if err != nil { return err }; defer stmt.Close()
 	seen := make(map[string]bool)
 	for _, p := range records {
