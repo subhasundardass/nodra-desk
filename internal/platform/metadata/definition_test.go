@@ -151,6 +151,16 @@ func TestServicePlansAgainstPublishedRevision(t *testing.T) {
 
 	repo := NewRepository(client)
 
+	// Publishing is an explicit application action; NewService must not seed
+	// the bundled example into a fresh application's metadata catalog.
+	definition, err := loadExampleDefinition()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.Publish(ctx, definition); err != nil {
+		t.Fatal(err)
+	}
+
 	service, err := NewService(ctx, repo)
 	if err != nil {
 		t.Fatal(err)
