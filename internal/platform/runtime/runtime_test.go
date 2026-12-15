@@ -759,7 +759,7 @@ func TestRuntimeQueryUsesReadPermissionAndMetadata(t *testing.T) {
 		saveTestDocument(t, repository, doc)
 	}
 	result, err := runtime.Query(context.Background(), Request{
-		Resource:"TestDocument", Method:"TestDocument.query", Role:"Administrator",
+		Resource:"TestDocument", Method:"query", Role:"Administrator",
 	}, platformquery.Request{
 		Fields: []string{"name", "title"},
 		Filters: []platformquery.Filter{{Field:"title", Operator:platformquery.OpStartsWith, Value:"Al"}},
@@ -773,7 +773,7 @@ func TestRuntimeQueryUsesReadPermissionAndMetadata(t *testing.T) {
 func TestRuntimeQueryDeniesWithoutReadPermission(t *testing.T) {
 	runtime, _ := newTestRuntime(t)
 	_, err := runtime.Query(context.Background(), Request{
-		Resource:"TestDocument", Method:"TestDocument.query", Role:"Guest",
+		Resource:"TestDocument", Method:"query", Role:"Guest",
 	}, platformquery.Request{Fields:[]string{"name"}})
 	if err != ErrPermissionDenied { t.Fatalf("expected permission denied, got %v", err) }
 }
