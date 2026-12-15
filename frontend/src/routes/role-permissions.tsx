@@ -5,6 +5,7 @@ import { Save, ShieldCheck } from "lucide-react";
 
 import { getRolePermissions, listPermissionRoles, listPublishedDocTypes, saveRolePermissions, type RolePermission } from "../api";
 import { Button } from "../components/ui/button";
+import { Input } from "../components/ui/input";
 import { WorkspaceHeader, WorkspaceSection } from "../components/ui/workspace";
 
 export const Route = createFileRoute("/role-permissions")({ component: RolePermissionsPage });
@@ -18,6 +19,8 @@ function RolePermissionsPage() {
   const [role, setRole] = useState("Administrator");
   const [draft, setDraft] = useState<Record<string, RolePermission>>({});
   const [dirty, setDirty] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [moduleFilter, setModuleFilter] = useState("");
   const client = useQueryClient();
   const roles = useQuery({ queryKey: ["security-roles"], queryFn: listPermissionRoles });
   const doctypes = useQuery({ queryKey: ["security-doctypes"], queryFn: listPublishedDocTypes });
@@ -47,7 +50,19 @@ function RolePermissionsPage() {
     setDirty(false);
   }, [role, doctypes.data, saved.data]);
 
-  const rows = useMemo(() => Object.values(draft).sort((a, b) => a.doctype.localeCompare(b.doctype)), [draft]);
+  const modules = useMemo(() => [...new Set((doctypes.data ?? []).map((item) => item.definition.module).filter(Boolean))].sort(), [doctypes.data]);
+  const rows = useMemo(() => Object.values(draft)
+    .filter((permission) => {
+      const module = doctypes.data?.find((item) => item.definition.name === permission.doctype)?.definition.module ?? "";
+      const matchesModule = !moduleFilter || module === moduleFilter;
+      const matchesSearch = !searchTerm.trim() || permission.doctype.toLowerCase().includes(searchTerm.trim().toLowerCase()) || module.toLowerCase().includes(searchTerm.trim().toLowerCase());
+      return matchesModule && matchesSearch;
+    })
+    .sort((a, b) => {
+      const moduleA = doctypes.data?.find((item) => item.definition.name === a.doctype)?.definition.module ?? "";
+      const moduleB = doctypes.data?.find((item) => item.definition.name === b.doctype)?.definition.module ?? "";
+      return moduleA.localeCompare(moduleB) || a.doctype.localeCompare(b.doctype);
+    }), [draft, doctypes.data, moduleFilter, searchTerm]);
   const save = useMutation({
     mutationFn: () => saveRolePermissions(role.trim(), rows),
     onSuccess: async () => {
@@ -82,6 +97,11 @@ function RolePermissionsPage() {
           <select id="permission-role" value={role} onChange={(event) => setRole(event.target.value)}>
             <option value="">Select a role</option>
             {roles.data?.map((item) => <option key={item} value={item}>{item}</option>)}
+          </select>
+          <Input aria-label="Search DocTypes" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Search DocTypes…" />
+          <select aria-label="Filter by module" value={moduleFilter} onChange={(event) => setModuleFilter(event.target.value)}>
+            <option value="">All modules</option>
+            {modules.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
           <span className={dirty ? "security-dirty" : "security-clean"}>{dirty ? "Unsaved changes" : "All changes saved"}</span>
         </div>
