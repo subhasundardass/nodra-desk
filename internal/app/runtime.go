@@ -34,7 +34,7 @@ func NewRuntime(
 
 	resourceRegistry := registry.NewRegistry()
 	methodRegistry := methods.NewRegistry()
-
+	permissionRepository := permissions.NewSQLRepository(db.SQLDB(), db.IsPostgres())
 
 	operations := []string{
 		"get",
@@ -48,6 +48,19 @@ func NewRuntime(
 
 	for _, published := range docTypeService.ListPublished() {
 		definition := published.Definition
+
+		if !definition.IsChild && !definition.IsVirtual && len(definition.Permissions) > 0 {
+			legacy := make([]permissions.RolePermission, 0, len(definition.Permissions))
+			for _, p := range definition.Permissions {
+				legacy = append(legacy, permissions.RolePermission{
+					Role: p.Role, DocType: definition.Name, Read: p.Read, Create: p.Create,
+					Write: p.Write, Delete: p.Delete, Submit: p.Submit, Cancel: p.Cancel,
+				})
+			}
+			if err := permissionRepository.SeedLegacyRolePermissions(ctx, definition.Name, legacy); err != nil {
+				return nil, fmt.Errorf("migrate legacy permissions for %s: %w", definition.Name, err)
+			}
+		}
 
 		if definition.IsChild || definition.IsVirtual {
 			continue
@@ -78,7 +91,7 @@ func NewRuntime(
 
 	}
 
-	permissionService := permissions.NewSQLService(permissions.NewSQLRepository(db.SQLDB(), db.IsPostgres()))
+	permissionService := permissions.NewSQLService(permissionRepository)
 
 	documentService := platformdocuments.NewService(
 		platformdocuments.NewRepository(client),
