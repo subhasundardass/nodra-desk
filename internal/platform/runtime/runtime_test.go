@@ -14,6 +14,7 @@ import (
 	"github.com/incurl/nodra-desk/internal/platform/methods"
 	"github.com/incurl/nodra-desk/internal/platform/permissions"
 	platformregistry "github.com/incurl/nodra-desk/internal/platform/registry"
+	platformschema "github.com/incurl/nodra-desk/internal/platform/schema"
 	_ "modernc.org/sqlite"
 )
 
@@ -152,7 +153,10 @@ func newTestRuntime(
 		t.Fatalf("register custom method: %v", err)
 	}
 
-	documentRepository := documents.NewRepository(client)
+	sqlDialect, err := platformschema.NewDialect(platformschema.DialectSQLite)
+	if err != nil { t.Fatalf("create SQL dialect: %v", err) }
+	if err := platformschema.EnsurePublishedTables(ctx, sqlDB, sqlDialect, metadataService.ListPublished()); err != nil { t.Fatalf("create DocType tables: %v", err) }
+	documentRepository := documents.NewRepository(sqlDB, metadataService, sqlDialect)
 	documentService := documents.NewService(documentRepository)
 	hookRegistry := hooks.NewRegistry()
 

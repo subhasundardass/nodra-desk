@@ -432,15 +432,17 @@ func (r *Repository) MigrateLegacyDocuments(ctx context.Context) error {
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil { return fmt.Errorf("begin legacy document migration: %w", err) }
 	defer tx.Rollback()
-	rows, err := tx.QueryContext(ctx, "SELECT name, doctype, owner, values, docstatus, created_at, updated_at, revision FROM documents ORDER BY id")
+	valuesColumn, _ := r.quote("values")
+	rows, err := tx.QueryContext(ctx, "SELECT name, doctype, owner, "+valuesColumn+", docstatus, created_at, updated_at, revision FROM documents ORDER BY id")
 	if err != nil { return fmt.Errorf("read legacy documents: %w", err) }
 	legacy := make([]legacyDocument, 0)
 	for rows.Next() {
 		var item legacyDocument
-		var rawValues any
-		if err := rows.Scan(&item.name, &item.docType, &item.owner, &rawValues, &item.docStatus, &item.createdAt, &item.updatedAt, &item.revision); err != nil {
+		var rawValues, rawCreatedAt, rawUpdatedAt any
+		if err := rows.Scan(&item.name, &item.docType, &item.owner, &rawValues, &item.docStatus, &rawCreatedAt, &rawUpdatedAt, &item.revision); err != nil {
 			rows.Close(); return fmt.Errorf("scan legacy document: %w", err)
 		}
+		item.createdAt, item.updatedAt = asTime(rawCreatedAt), asTime(rawUpdatedAt)
 		item.values = map[string]any{}
 		if rawValues != nil {
 			var data []byte
