@@ -49,7 +49,7 @@ func NewRuntime(
 	for _, published := range docTypeService.ListPublished() {
 		definition := published.Definition
 
-		if !definition.IsChild && !definition.IsVirtual && len(definition.Permissions) > 0 {
+		if !definition.IsChild && !definition.IsVirtual {
 			legacy := make([]permissions.RolePermission, 0, len(definition.Permissions))
 			for _, p := range definition.Permissions {
 				legacy = append(legacy, permissions.RolePermission{
