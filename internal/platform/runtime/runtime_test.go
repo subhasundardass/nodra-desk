@@ -3,6 +3,7 @@ package runtime
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"testing"
 
 	"entgo.io/ent/dialect"
@@ -19,9 +20,9 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-func newTestRuntime(
+func newTestRuntimeWithDB(
 	t *testing.T,
-) (*Runtime, *documents.Repository) {
+) (*Runtime, *documents.Repository, *sql.DB) {
 	t.Helper()
 
 	ctx := context.Background()
@@ -184,7 +185,12 @@ func newTestRuntime(
 	)
 	runtime.SetQueryExecutor(queryExecutor)
 
-	return runtime, documentRepository
+	return runtime, documentRepository, sqlDB
+}
+
+func newTestRuntime(t *testing.T) (*Runtime, *documents.Repository) {
+	runtime, repository, _ := newTestRuntimeWithDB(t)
+	return runtime, repository
 }
 
 func TestRuntimeCallGetMethodRequiresDocument(t *testing.T) {
@@ -727,12 +733,12 @@ func TestRuntimeDefaultsToDenyWithoutExplicitPermissionService(t *testing.T) {
 
 
 func TestRuntimeLinkValidationRequiresReadPermissionOnTarget(t *testing.T) {
-	runtime, repository := newTestRuntime(t)
+	runtime, repository, sqlDB := newTestRuntimeWithDB(t)
 	ctx := context.Background()
 	target := documents.NewDocument("TestDocument", map[string]any{"title":"Private target"})
 	target.Name = "LINK-TARGET"
 	saveTestDocument(t, repository, target)
-	if _, err := repository.db.ExecContext(ctx,
+	if _, err := sqlDB.ExecContext(ctx,
 		"INSERT INTO role_permissions (role_name, doctype, can_read, can_create, can_write, can_delete, can_submit, can_cancel) VALUES (?, ?, FALSE, TRUE, FALSE, FALSE, FALSE, FALSE)",
 		"Creator", "TestDocument",
 	); err != nil { t.Fatal(err) }
