@@ -12,6 +12,7 @@ import (
 	platformauth "github.com/incurl/nodra-desk/internal/platform/auth"
 	"github.com/incurl/nodra-desk/internal/platform/metadata"
 	"github.com/incurl/nodra-desk/internal/platform/methods"
+	"github.com/incurl/nodra-desk/internal/platform/permissions"
 	platformregistry "github.com/incurl/nodra-desk/internal/platform/registry"
 	platformruntime "github.com/incurl/nodra-desk/internal/platform/runtime"
 	_ "modernc.org/sqlite"
@@ -41,6 +42,9 @@ func newTestDesktopService(
 		_ = client.Close()
 		_ = sqlDB.Close()
 		t.Fatalf("create test schema: %v", err)
+	}
+	if _, err := sqlDB.ExecContext(ctx, `CREATE TABLE nodra_role_permissions (role_name TEXT NOT NULL, doctype TEXT NOT NULL, can_read BOOLEAN NOT NULL DEFAULT FALSE, can_create BOOLEAN NOT NULL DEFAULT FALSE, can_write BOOLEAN NOT NULL DEFAULT FALSE, can_delete BOOLEAN NOT NULL DEFAULT FALSE, can_submit BOOLEAN NOT NULL DEFAULT FALSE, can_cancel BOOLEAN NOT NULL DEFAULT FALSE, PRIMARY KEY(role_name, doctype))`); err != nil {
+		t.Fatalf("create permission test table: %v", err)
 	}
 
 	t.Cleanup(func() {
@@ -87,17 +91,6 @@ func newTestDesktopService(
 	definition := metadata.Normalize(metadata.Definition{
 		Name:   "TestDocument",
 		Module: "Testing",
-		Permissions: []metadata.Permission{
-			{
-				Role:   "Administrator",
-				Read:   true,
-				Create: true,
-				Write:  true,
-				Delete: true,
-				Submit: true,
-				Cancel: true,
-			},
-		},
 	})
 
 	metadataRepository := metadata.NewRepository(client)
@@ -133,11 +126,16 @@ func newTestDesktopService(
 		t.Fatalf("register custom method: %v", err)
 	}
 
+	if roleName == "Administrator" {
+		_, err := sqlDB.ExecContext(ctx, `INSERT INTO nodra_role_permissions (role_name, doctype, can_read, can_create, can_write, can_delete, can_submit, can_cancel) VALUES (?, ?, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE)`, roleName, "TestDocument")
+		if err != nil { t.Fatalf("seed role permissions: %v", err) }
+	}
+
 	runtimeService := platformruntime.New(
 		resources,
 		methodRegistry,
 		metadataService,
-		nil,
+		permissions.NewSQLService(permissions.NewSQLRepository(sqlDB, false)),
 		nil,
 		nil,
 	)
