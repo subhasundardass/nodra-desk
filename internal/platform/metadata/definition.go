@@ -14,39 +14,8 @@ var (
 	namePattern         = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{0,62}$`)
 	fieldNamePattern    = regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`)
 	fieldIDPattern      = regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`)
-	namingSeriesPattern = regexp.MustCompile(`^[A-Za-z0-9#_-]+package metadata
-
-import (
-	"crypto/sha256"
-	"encoding/hex"
-	"encoding/json"
-	"fmt"
-	"regexp"
-	"sort"
-	"strings"
-)
-
-var (
-	namePattern         = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{0,62}$`)
-	fieldNamePattern    = regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`)
-	fieldIDPattern      = regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`)
-	)\n\ttransitionIDPattern = regexp.MustCompile(`^tr_[a-f0-9]{16}package metadata
-
-import (
-	"crypto/sha256"
-	"encoding/hex"
-	"encoding/json"
-	"fmt"
-	"regexp"
-	"sort"
-	"strings"
-)
-
-var (
-	namePattern         = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{0,62}$`)
-	fieldNamePattern    = regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`)
-	fieldIDPattern      = regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`)
-	)
+	namingSeriesPattern = regexp.MustCompile(`^[A-Za-z0-9#_-]+$`)
+	transitionIDPattern = regexp.MustCompile(`^tr_[a-f0-9]{16}$`)
 )
 
 // Definition is the versionable metadata contract for a DocType.
