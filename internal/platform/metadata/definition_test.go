@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"database/sql"
 	"encoding/json"
+	"os"
 	"strings"
 	"testing"
 
@@ -212,4 +213,20 @@ func TestChecksumRemainsCompatibleWithPublishedDefinitionsWithoutTransitionIDs(t
 	if got != want {
 		t.Fatalf("Checksum() = %s, want legacy-compatible checksum %s", got, want)
 	}
+}
+
+// loadExampleDefinition loads the bundled example as a test fixture only.
+// It deliberately does not publish the definition to the metadata repository.
+func loadExampleDefinition() (Definition, error) {
+	body, err := os.ReadFile("examples/SalesInvoice.json")
+	if err != nil {
+		return Definition{}, err
+	}
+
+	var definition Definition
+	if err := json.Unmarshal(body, &definition); err != nil {
+		return Definition{}, err
+	}
+
+	return Normalize(definition), nil
 }
