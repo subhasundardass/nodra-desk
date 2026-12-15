@@ -101,6 +101,28 @@ func (s *Service) Update(ctx context.Context, document Document) error {
 	return s.repo.Update(ctx, document)
 }
 
+// UpdateLifecycle persists a trusted lifecycle or workflow operation. It protects
+// storage-owned identity fields while allowing the caller to change DocStatus.
+// The repository's revision compare-and-swap rejects stale lifecycle writes.
+func (s *Service) UpdateLifecycle(ctx context.Context, document Document) error {
+	if s == nil || s.repo == nil {
+		return errors.New("document repository is required")
+	}
+	if err := ValidateDocument(document); err != nil {
+		return err
+	}
+	if document.Name == "" {
+		return errors.New("document name is required for lifecycle update")
+	}
+	current, err := s.repo.Get(ctx, document.DocType, document.Name)
+	if err != nil {
+		return err
+	}
+	document.Owner = current.Owner
+	document.CreatedAt = current.CreatedAt
+	return s.repo.Update(ctx, document)
+}
+
 // Delete removes a document.
 func (s *Service) Delete(ctx context.Context, docType, name string) error {
 	if s == nil || s.repo == nil {
