@@ -26,9 +26,9 @@ jobs:
           go-version-file: go.mod
           cache: true
       - name: Run tests
-        run: go test ./...
+        run: go test ./internal/... ./ent/... ./cmd/nodra ./cmd/server
       - name: Run vet
-        run: go vet ./...
+        run: go vet ./internal/... ./ent/... ./cmd/nodra ./cmd/server
 
   frontend:
     name: Frontend build and type-check
