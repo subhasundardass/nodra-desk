@@ -262,13 +262,22 @@ func mapFieldType(fieldType string) (DataType, error) {
 // physicalTableName returns the stable physical table name for a DocType.
 func TableName(docType string) string {
 	// These are framework-owned infrastructure tables, not application
-	// DocTypes. Keep their stable physical names outside the tbl_* namespace.
-	switch strings.ToLower(docType) {
-	case "nameseries", "name_series":
+	// DocTypes. Normalize separators so both "NameSeries" and "Name Series"
+	// resolve to the same canonical physical table.
+	normalized := strings.ToLower(strings.TrimSpace(docType))
+	var key strings.Builder
+	for _, r := range normalized {
+		if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' {
+			key.WriteRune(r)
+		}
+	}
+
+	switch key.String() {
+	case "nameseries":
 		return "name_series"
-	case "reportdefinition", "report_definition":
+	case "reportdefinition":
 		return "report_definition"
-	case "reportdefination", "report_defination":
+	case "reportdefination":
 		return "report_defination"
 	default:
 		return "tbl_" + strings.ToLower(docType)
