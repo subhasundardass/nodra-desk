@@ -40,7 +40,7 @@ func newDBStatusCommand() *cobra.Command {
 
 type databaseMigrationSummary struct {
 	DocTypes, TablesCreated, TablesExtended int
-	ColumnsAdded, ColumnsAltered int
+	ColumnsAdded, ColumnsAltered, ColumnsRemovalPending int
 	IndexesCreated, IndexesUpdated, IndexesRemoved int
 	AlreadyCurrent, Skipped, Failed int
 }
@@ -88,6 +88,8 @@ func newDBMigrateCommand() *cobra.Command {
 					summary.Skipped++
 					cmd.Printf("[SKIPPED] %s: breaking or unsupported schema changes require manual review\n", preview.DocType)
 					for _, operation := range operations {
+						if operation.Kind == "alter_column" { summary.ColumnsAltered++ }
+						if operation.Kind == "drop_column" { summary.ColumnsRemovalPending++ }
 						cmd.Printf("          - %s %s: %s\n", operation.Kind, operation.Column+operation.Index, operation.Reason)
 					}
 					continue
@@ -125,7 +127,11 @@ func newDBMigrateCommand() *cobra.Command {
 				}
 			}
 			writeDatabaseMigrationSummary(cmd, summary)
-			if summary.Skipped > 0 { return fmt.Errorf("%d DocType(s) require manual migration review", summary.Skipped) }
+			if summary.Skipped > 0 {
+				cmd.Printf("\nMigration finished with %d DocType(s) requiring manual review. No unsupported or destructive changes were applied.\n", summary.Skipped)
+				return fmt.Errorf("%d DocType(s) require manual migration review", summary.Skipped)
+			}
+			cmd.Printf("\nMigration completed successfully.\n")
 			return nil
 		},
 	}
@@ -140,7 +146,8 @@ func writeDatabaseMigrationSummary(cmd *cobra.Command, summary databaseMigration
 	_, _ = fmt.Fprintf(writer, "Tables created\t%d\n", summary.TablesCreated)
 	_, _ = fmt.Fprintf(writer, "Tables extended\t%d\n", summary.TablesExtended)
 	_, _ = fmt.Fprintf(writer, "Columns added\t%d\n", summary.ColumnsAdded)
-	_, _ = fmt.Fprintf(writer, "Columns altered\t%d\n", summary.ColumnsAltered)
+	_, _ = fmt.Fprintf(writer, "Columns altered / requiring review\t%d\n", summary.ColumnsAltered)
+	_, _ = fmt.Fprintf(writer, "Columns pending removal\t%d\n", summary.ColumnsRemovalPending)
 	_, _ = fmt.Fprintf(writer, "Indexes created\t%d\n", summary.IndexesCreated)
 	_, _ = fmt.Fprintf(writer, "Indexes updated\t%d\n", summary.IndexesUpdated)
 	_, _ = fmt.Fprintf(writer, "Indexes removed\t%d\n", summary.IndexesRemoved)
