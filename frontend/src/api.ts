@@ -127,7 +127,7 @@ export type DocTypeInfo = {
   definition: {
     name: string;
     module: string;
-    workflow?: { state_field: string; transitions: { from: string; action: string; to: string }[] };
+    workflow?: { state_field: string; transitions: { id: string; from: string; action: string; to: string }[] };
   };
 };
 
