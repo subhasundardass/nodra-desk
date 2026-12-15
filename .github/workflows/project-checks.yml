@@ -39,6 +39,25 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+        working-directory: .
+      - name: Install Wails system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes pkg-config libgtk-4-dev libwebkitgtk-6.0-dev
+        working-directory: .
+      - name: Install Wails CLI
+        run: |
+          go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+        working-directory: .
+      - name: Generate desktop bindings
+        run: wails3 generate bindings -ts -f "-tags desktop" ./cmd/desktop
+        working-directory: .
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
