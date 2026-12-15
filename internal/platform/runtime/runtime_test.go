@@ -107,6 +107,7 @@ func newTestRuntime(
 	if err := resources.Register(platformregistry.Resource{
 		Name: "TestDocument",
 		Methods: []string{
+			"list",
 			"create",
 			"get",
 			"update",
@@ -123,6 +124,7 @@ func newTestRuntime(
 	methodRegistry := methods.NewRegistry()
 
 	for _, methodName := range []string{
+		"list",
 		"create",
 		"get",
 		"update",
