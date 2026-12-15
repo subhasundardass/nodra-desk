@@ -12,24 +12,32 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as FormComponentsRouteImport } from './routes/form-components'
 import { Route as FormRouteImport } from './routes/form'
-import { Route as JobsRouteImport } from './routes/jobs'\nimport { Route as RolePermissionsRouteImport } from './routes/role-permissions'\nimport { Route as WorkflowPermissionsRouteImport } from './routes/workflow-permissions'
+import { Route as JobsRouteImport } from './routes/jobs'
+import { Route as RolePermissionsRouteImport } from './routes/role-permissions'
+import { Route as WorkflowPermissionsRouteImport } from './routes/workflow-permissions'
 
 const IndexRoute = IndexRouteImport.update({ id: '/', path: '/', getParentRoute: () => rootRouteImport } as any)
 const FormComponentsRoute = FormComponentsRouteImport.update({ id: '/form-components', path: '/form-components', getParentRoute: () => rootRouteImport } as any)
 const FormRoute = FormRouteImport.update({ id: '/form', path: '/form', getParentRoute: () => rootRouteImport } as any)
-const JobsRoute = JobsRouteImport.update({ id: '/jobs', path: '/jobs', getParentRoute: () => rootRouteImport } as any)\nconst RolePermissionsRoute = RolePermissionsRouteImport.update({ id: '/role-permissions', path: '/role-permissions', getParentRoute: () => rootRouteImport } as any)\nconst WorkflowPermissionsRoute = WorkflowPermissionsRouteImport.update({ id: '/workflow-permissions', path: '/workflow-permissions', getParentRoute: () => rootRouteImport } as any)
+const JobsRoute = JobsRouteImport.update({ id: '/jobs', path: '/jobs', getParentRoute: () => rootRouteImport } as any)
+const RolePermissionsRoute = RolePermissionsRouteImport.update({ id: '/role-permissions', path: '/role-permissions', getParentRoute: () => rootRouteImport } as any)
+const WorkflowPermissionsRoute = WorkflowPermissionsRouteImport.update({ id: '/workflow-permissions', path: '/workflow-permissions', getParentRoute: () => rootRouteImport } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/form-components': typeof FormComponentsRoute
   '/form': typeof FormRoute
   '/jobs': typeof JobsRoute
+  '/role-permissions': typeof RolePermissionsRoute
+  '/workflow-permissions': typeof WorkflowPermissionsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/form-components': typeof FormComponentsRoute
   '/form': typeof FormRoute
   '/jobs': typeof JobsRoute
+  '/role-permissions': typeof RolePermissionsRoute
+  '/workflow-permissions': typeof WorkflowPermissionsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -37,6 +45,8 @@ export interface FileRoutesById {
   '/form-components': typeof FormComponentsRoute
   '/form': typeof FormRoute
   '/jobs': typeof JobsRoute
+  '/role-permissions': typeof RolePermissionsRoute
+  '/workflow-permissions': typeof WorkflowPermissionsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -51,13 +61,19 @@ export interface RootRouteChildren {
   FormComponentsRoute: typeof FormComponentsRoute
   FormRoute: typeof FormRoute
   JobsRoute: typeof JobsRoute
+  RolePermissionsRoute: typeof RolePermissionsRoute
+  WorkflowPermissionsRoute: typeof WorkflowPermissionsRoute
 }
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
     '/': { id: '/'; path: '/'; fullPath: '/'; preLoaderRoute: typeof IndexRouteImport; parentRoute: typeof rootRouteImport }
     '/form-components': { id: '/form-components'; path: '/form-components'; fullPath: '/form-components'; preLoaderRoute: typeof FormComponentsRouteImport; parentRoute: typeof rootRouteImport }
     '/form': { id: '/form'; path: '/form'; fullPath: '/form'; preLoaderRoute: typeof FormRouteImport; parentRoute: typeof rootRouteImport }
-    '/jobs': { id: '/jobs'; path: '/jobs'; fullPath: '/jobs'; preLoaderRoute: typeof JobsRouteImport; parentRoute: typeof rootRouteImport }\n    '/role-permissions': { id: '/role-permissions'; path: '/role-permissions'; fullPath: '/role-permissions'; preLoaderRoute: typeof RolePermissionsRouteImport; parentRoute: typeof rootRouteImport }\n    '/workflow-permissions': { id: '/workflow-permissions'; path: '/workflow-permissions'; fullPath: '/workflow-permissions'; preLoaderRoute: typeof WorkflowPermissionsRouteImport; parentRoute: typeof rootRouteImport }
+    '/jobs': { id: '/jobs'; path: '/jobs'; fullPath: '/jobs'; preLoaderRoute: typeof JobsRouteImport; parentRoute: typeof rootRouteImport }
+    '/role-permissions': { id: '/role-permissions'; path: '/role-permissions'; fullPath: '/role-permissions'; preLoaderRoute: typeof RolePermissionsRouteImport; parentRoute: typeof rootRouteImport }
+    '/workflow-permissions': { id: '/workflow-permissions'; path: '/workflow-permissions'; fullPath: '/workflow-permissions'; preLoaderRoute: typeof WorkflowPermissionsRouteImport; parentRoute: typeof rootRouteImport }
+    '/role-permissions': { id: '/role-permissions'; path: '/role-permissions'; fullPath: '/role-permissions'; preLoaderRoute: typeof RolePermissionsRouteImport; parentRoute: typeof rootRouteImport }
+    '/workflow-permissions': { id: '/workflow-permissions'; path: '/workflow-permissions'; fullPath: '/workflow-permissions'; preLoaderRoute: typeof WorkflowPermissionsRouteImport; parentRoute: typeof rootRouteImport }
   }
 }
 const rootRouteChildren: RootRouteChildren = {
@@ -65,5 +81,7 @@ const rootRouteChildren: RootRouteChildren = {
   FormComponentsRoute,
   FormRoute,
   JobsRoute,
+  RolePermissionsRoute,
+  WorkflowPermissionsRoute,
 }
 export const routeTree = rootRouteImport._addFileChildren(rootRouteChildren)._addFileTypes<FileRouteTypes>()
