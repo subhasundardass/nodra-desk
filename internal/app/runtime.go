@@ -43,6 +43,7 @@ func NewRuntime(
 		"delete",
 		"submit",
 		"cancel",
+		"transition",
 	}
 
 	for _, published := range docTypeService.ListPublished() {
