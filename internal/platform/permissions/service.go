@@ -2,7 +2,7 @@ package permissions
 
 import (
 	"context"
-\t"errors"
+	"errors"
 	"strings"
 )
 
@@ -61,6 +61,6 @@ func (s *Service) WorkflowPermissions(ctx context.Context, doctype string) ([]Wo
 }
 
 func (s *Service) SaveWorkflowPermissions(ctx context.Context, doctype string, records []WorkflowPermission) error {
-	if s == nil || s.repository == nil { return context.Canceled }
+	if s == nil || s.repository == nil { return errors.New("database-backed permission service is required") }
 	return s.repository.ReplaceWorkflowPermissions(ctx, doctype, records)
 }
