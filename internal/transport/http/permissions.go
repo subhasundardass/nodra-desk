@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/incurl/nodra-desk/internal/platform/permissions"
-	platformruntime "github.com/incurl/nodra-desk/internal/platform/runtime"
 )
 
 type rolePermissionsPayload struct { Permissions []permissions.RolePermission `json:"permissions"` }
@@ -79,4 +78,3 @@ func (s *Server) transitionDocument(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-var _ = platformruntime.ErrPermissionDenied
