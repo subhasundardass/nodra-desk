@@ -10,7 +10,7 @@ import (
 // Transition applies one metadata-defined workflow transition after checking
 // the exact role + DocType + action grant stored in the permission repository.
 func (r *Runtime) Transition(ctx context.Context, request Request, action string) error {
-	if r == nil || r.documents == nil || r.metadata == nil || r.permissions == nil {
+	if r == nil || r.documents == nil || r.metadata == nil || r.permissions == nil || r.resources == nil || r.methods == nil {
 		return errors.New("runtime workflow dependencies are required")
 	}
 	doctype := strings.TrimSpace(request.Resource)
@@ -65,8 +65,8 @@ func (r *Runtime) Transition(ctx context.Context, request Request, action string
 	if r.hooks != nil {
 		if err := r.hooks.Run("before_workflow_transition", &document); err != nil { return fmt.Errorf("before_workflow_transition hook: %w", err) }
 	}
-	if actual, _ := document.Values[workflow.StateField].(string); actual != target {
-		return fmt.Errorf("%w: workflow hook cannot change the transition target", ErrValidation)
+	if actual, _ := document.Values[workflow.StateField].(string); actual != target || document.DocStatus != targetStatus {
+		return fmt.Errorf("%w: workflow hook cannot change the transition target or status", ErrValidation)
 	}
 	if err := r.validateDocument(ctx, document, nil); err != nil { return err }
 	if err := r.documents.Update(ctx, document); err != nil { return err }
