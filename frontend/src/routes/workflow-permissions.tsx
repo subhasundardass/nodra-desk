@@ -26,7 +26,7 @@ function WorkflowPermissionsPage() {
   });
 
   useEffect(() => {
-    if (roles.data?.length && !roles.data.includes(role)) setRole(roles.data[0]);
+    if (roles.data?.length && !roles.data.includes(role)) setRole(roles.data[0] ?? "");
   }, [roles.data, role]);
 
   useEffect(() => {
@@ -85,7 +85,7 @@ function WorkflowPermissionsPage() {
           <span className={dirty ? "security-dirty" : "security-clean"}>{dirty ? "Unsaved changes" : "All changes saved"}</span>
         </div>
         {roles.isLoading || doctypes.isLoading || saved.isLoading ? <p className="security-empty">Loading workflow…</p> : null}
-        {doctypes.isError || saved.isError ? <p className="security-error">{doctypes.error?.message ?? saved.error?.message}</p> : null}
+        {roles.isError || doctypes.isError || saved.isError ? <p className="security-error">{roles.error?.message ?? doctypes.error?.message ?? saved.error?.message}</p> : null}
         {workflow && transitions.length ? (
           <div className="security-table-wrap">
             <table className="security-table workflow-security-table">
