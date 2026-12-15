@@ -61,6 +61,7 @@ func (s *Server) listDocuments(w http.ResponseWriter, r *http.Request) {
 	}
 	limit, err := queryInt(r, "limit", 50)
 	if err != nil { writeJSON(w, http.StatusBadRequest, map[string]string{"error":"invalid limit"}); return }
+	if limit == 0 { limit = 50 }
 	offset, err := queryInt(r, "offset", 0)
 	if err != nil { writeJSON(w, http.StatusBadRequest, map[string]string{"error":"invalid offset"}); return }
 	descending := false
