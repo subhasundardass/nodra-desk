@@ -16,6 +16,20 @@ func TestRepositoryReportOwnershipAndSharing(t *testing.T) {
 	defer db.Close()
 	repository, err := NewRepository(db, false)
 	if err != nil { t.Fatal(err) }
+	var canonicalCount int
+	if err := db.QueryRow("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='report_definition'").Scan(&canonicalCount); err != nil {
+		t.Fatal(err)
+	}
+	if canonicalCount != 1 {
+		t.Fatalf("expected system table report_definition, found %d", canonicalCount)
+	}
+	var prefixedCount int
+	if err := db.QueryRow("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='tbl_report_definition'").Scan(&prefixedCount); err != nil {
+		t.Fatal(err)
+	}
+	if prefixedCount != 0 {
+		t.Fatal("report repository created a prefixed system table")
+	}
 	ctx := context.Background()
 	definition := Definition{
 		Name: "sales-by-customer", Title: "Sales by Customer", DocType: "SalesInvoice",
