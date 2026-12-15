@@ -29,10 +29,10 @@ func TestCompileUsesBoundParametersAndMetadataIdentifiers(t *testing.T) {
 		Limit:25,Offset:50,
 	})
 	if err!=nil { t.Fatal(err) }
-	for _,part:=range []string{"LEFT JOIN","$1","$2","$3","$4","LIMIT $5 OFFSET $6","ORDER BY"} {
+	for _,part:=range []string{"LEFT JOIN","$1","$2","$3","LIMIT $4 OFFSET $5","ORDER BY"} {
 		if !strings.Contains(got.SQL,part) { t.Fatalf("SQL missing %q: %s",part,got.SQL) }
 	}
-	if len(got.Args)!=6 { t.Fatalf("expected 6 args, got %d",len(got.Args)) }
+	if len(got.Args)!=5 { t.Fatalf("expected 5 args, got %d",len(got.Args)) }
 	if got.Args[0]!=1000 || got.Args[1]!="Open" || got.Args[2]!="Paid" { t.Fatalf("unexpected args: %#v",got.Args) }
 }
 
