@@ -52,6 +52,9 @@ func (c *Compiler) compile(def metadata.Definition, related map[string]metadata.
 	if request.Limit == 0 {
 		request.Limit = 50
 	}
+	if len(request.Fields) > 100 || len(request.Sort) > 10 || len(request.Filters) > 100 {
+		return Compiled{}, fmt.Errorf("%w: query exceeds field, sort, or filter limits", ErrInvalidQuery)
+	}
 	if request.Limit > 0 && request.Limit < 1 {
 		return Compiled{}, fmt.Errorf("%w: invalid limit", ErrInvalidQuery)
 	}
@@ -89,8 +92,9 @@ func (c *Compiler) compile(def metadata.Definition, related map[string]metadata.
 	}
 
 	where := make([]string, 0, len(request.Filters))
+	budget := 100
 	for _, filter := range request.Filters {
-		clause, err := s.compileFilter(filter)
+		clause, err := s.compileFilter(filter, 0, &budget)
 		if err != nil { return Compiled{}, err }
 		if clause != "" { where = append(where, clause) }
 	}
@@ -167,7 +171,10 @@ func (s *compileState) resolve(path string) (string, error) {
 	return alias+"."+quoteIdentifier("f_"+field.FieldID), nil
 }
 
-func (s *compileState) compileFilter(f Filter) (string, error) {
+func (s *compileState) compileFilter(f Filter, depth int, budget *int) (string, error) {
+	if depth > 8 { return "", fmt.Errorf("%w: filter nesting exceeds 8 levels", ErrInvalidQuery) }
+	*budget = *budget - 1
+	if *budget < 0 { return "", fmt.Errorf("%w: filter contains too many conditions", ErrInvalidQuery) }
 	if len(f.And) > 0 || len(f.Or) > 0 {
 		if f.Field != "" || f.Operator != "" { return "", fmt.Errorf("%w: group filter cannot also define a field", ErrInvalidQuery) }
 		var clauses []string
@@ -177,7 +184,7 @@ func (s *compileState) compileFilter(f Filter) (string, error) {
 			logic, children = " OR ", f.Or
 		}
 		for _, child := range children {
-			clause, err := s.compileFilter(child)
+			clause, err := s.compileFilter(child, depth+1, budget)
 			if err != nil { return "", err }
 			if clause != "" { clauses = append(clauses, clause) }
 		}
@@ -189,7 +196,7 @@ func (s *compileState) compileFilter(f Filter) (string, error) {
 	if err != nil { return "", err }
 	switch f.Operator {
 	case OpEqual, OpNotEqual, OpGreater, OpGreaterEq, OpLess, OpLessEq:
-		if f.Value == nil { return "", fmt.Errorf("%w: operator %q requires a value", ErrInvalidQuery, f.Operator) }
+		if f.Value == nil || !scalarValue(f.Value) { return "", fmt.Errorf("%w: operator %q requires a scalar value", ErrInvalidQuery, f.Operator) }
 		op := map[Operator]string{OpEqual:"=", OpNotEqual:"<>", OpGreater:">", OpGreaterEq:">=", OpLess:"<", OpLessEq:"<="}[f.Operator]
 		return column+" "+op+" "+s.bind(f.Value), nil
 	case OpContains, OpStartsWith, OpEndsWith:
@@ -197,16 +204,16 @@ func (s *compileState) compileFilter(f Filter) (string, error) {
 		if !ok { return "", fmt.Errorf("%w: text operator requires a string", ErrInvalidQuery) }
 		value = strings.ReplaceAll(strings.ReplaceAll(strings.ReplaceAll(value, "\\", "\\\\"), "%", "\\%"), "_", "\\_")
 		switch f.Operator { case OpContains: value="%"+value+"%"; case OpStartsWith: value=value+"%"; case OpEndsWith: value="%"+value }
-		return "LOWER("+column+") LIKE LOWER("+s.bind(value)+") ESCAPE '\\\\'", nil
+		return "LOWER("+column+") LIKE LOWER("+s.bind(value)+") ESCAPE '\\'", nil
 	case OpIn, OpNotIn:
 		if len(f.Values)==0 || len(f.Values)>200 { return "", fmt.Errorf("%w: IN requires 1 to 200 values", ErrInvalidQuery) }
-		marks:=make([]string,len(f.Values)); for i,v:=range f.Values { if v==nil { return "", fmt.Errorf("%w: IN values cannot be null",ErrInvalidQuery) }; marks[i]=s.bind(v) }
+		marks:=make([]string,len(f.Values)); for i,v:=range f.Values { if v==nil || !scalarValue(v) { return "", fmt.Errorf("%w: IN values must be scalar and non-null",ErrInvalidQuery) }; marks[i]=s.bind(v) }
 		op:=" IN "; if f.Operator==OpNotIn { op=" NOT IN " }
 		return column+op+"("+strings.Join(marks,", ")+")",nil
 	case OpIsNull: return column+" IS NULL",nil
 	case OpNotNull: return column+" IS NOT NULL",nil
 	case OpBetween:
-		if len(f.Values)!=2 || f.Values[0]==nil || f.Values[1]==nil { return "",fmt.Errorf("%w: BETWEEN requires exactly two values",ErrInvalidQuery) }
+		if len(f.Values)!=2 || f.Values[0]==nil || f.Values[1]==nil || !scalarValue(f.Values[0]) || !scalarValue(f.Values[1]) { return "",fmt.Errorf("%w: BETWEEN requires exactly two values",ErrInvalidQuery) }
 		return column+" BETWEEN "+s.bind(f.Values[0])+" AND "+s.bind(f.Values[1]),nil
 	default: return "",fmt.Errorf("%w: unknown filter operator %q",ErrUnsupported,f.Operator)
 	}
@@ -216,6 +223,15 @@ func (s *compileState) bind(value any) string {
 	s.args=append(s.args,value)
 	if s.compiler.dialect==Postgres { return fmt.Sprintf("$%d",len(s.args)) }
 	return "?"
+}
+
+func scalarValue(value any) bool {
+	switch value.(type) {
+	case string, bool, int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, float32, float64:
+		return true
+	default:
+		return false
+	}
 }
 
 func findField(def metadata.Definition, name string) (metadata.Field,bool) {
