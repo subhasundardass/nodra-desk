@@ -3,6 +3,7 @@ package runtime
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"testing"
 
 	"entgo.io/ent/dialect"
@@ -46,6 +47,7 @@ func newTestRuntime(
 		`CREATE TABLE role_permissions (role_name TEXT NOT NULL, doctype TEXT NOT NULL, can_read BOOLEAN NOT NULL DEFAULT FALSE, can_create BOOLEAN NOT NULL DEFAULT FALSE, can_write BOOLEAN NOT NULL DEFAULT FALSE, can_delete BOOLEAN NOT NULL DEFAULT FALSE, can_submit BOOLEAN NOT NULL DEFAULT FALSE, can_cancel BOOLEAN NOT NULL DEFAULT FALSE, PRIMARY KEY(role_name, doctype))`,
 		`CREATE TABLE workflow_permissions (role_name TEXT NOT NULL, doctype TEXT NOT NULL, transition TEXT NOT NULL, PRIMARY KEY(role_name, doctype, transition))`,
 		`INSERT INTO role_permissions (role_name, doctype, can_read, can_create, can_write, can_delete, can_submit, can_cancel) VALUES ('Administrator', 'TestDocument', TRUE, TRUE, TRUE, TRUE, TRUE, TRUE)`,
+		`INSERT INTO role_permissions (role_name, doctype, can_read, can_create, can_write, can_delete, can_submit, can_cancel) VALUES ('Creator', 'TestDocument', FALSE, TRUE, FALSE, FALSE, FALSE, FALSE)`,
 	} {
 		if _, err := sqlDB.ExecContext(ctx, statement); err != nil { t.Fatalf("prepare permission test data: %v", err) }
 	}
@@ -723,10 +725,6 @@ func TestRuntimeLinkValidationRequiresReadPermissionOnTarget(t *testing.T) {
 	target := documents.NewDocument("TestDocument", map[string]any{"title":"Private target"})
 	target.Name = "LINK-TARGET"
 	saveTestDocument(t, repository, target)
-	if _, err := repository.db.ExecContext(ctx,
-		"INSERT INTO role_permissions (role_name, doctype, can_read, can_create, can_write, can_delete, can_submit, can_cancel) VALUES (?, ?, FALSE, TRUE, FALSE, FALSE, FALSE, FALSE)",
-		"Creator", "TestDocument",
-	); err != nil { t.Fatal(err) }
 	err := runtime.Create(ctx, Request{
 		Resource:"TestDocument", Method:"create", Role:"Creator", Document:"LINK-SOURCE",
 		Values:map[string]any{"title":"Source","related":"LINK-TARGET"},
