@@ -170,7 +170,7 @@ NODRA_DESK_CONFIG=config.yaml go run ./cmd/nodra admin create
 ```
 
 The command asks for an email address and prompts for the password twice.
-Password input is hidden and passwords must contain at least 12 characters.
+Password input is hidden and passwords must contain at least 8 characters.
 The password is hashed with Argon2id before it is stored. The password is not
 accepted as a command-line argument.
 
