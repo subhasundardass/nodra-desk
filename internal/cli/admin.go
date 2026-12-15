@@ -73,7 +73,7 @@ func runCreateAdministrator(cmd *cobra.Command, _ []string) error {
 		return errors.New("enter a valid email address")
 	}
 
-	fmt.Fprint(cmd.OutOrStdout(), "Password (minimum 12 characters): ")
+	fmt.Fprint(cmd.OutOrStdout(), "Password (minimum 8 characters): ")
 	password, err := term.ReadPassword(int(os.Stdin.Fd()))
 	fmt.Fprintln(cmd.OutOrStdout())
 	if err != nil {
