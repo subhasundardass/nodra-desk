@@ -35,6 +35,18 @@ func TestGenerateDocTypeCreatesValidDefinition(t *testing.T) {
 	}
 }
 
+func TestGenerateDocTypeRejectsInvalidDefinitionWithHelpfulError(t *testing.T) {
+	cmd := NewRootCommand()
+	cmd.SetArgs([]string{"generate", "doctype", "Invalid-Name"})
+	cmd.SetOut(&bytes.Buffer{})
+	cmd.SetErr(&bytes.Buffer{})
+	err := cmd.Execute()
+	if err == nil { t.Fatal("expected invalid DocType name to be rejected") }
+	if !strings.Contains(err.Error(), "cannot generate DocType") || !strings.Contains(err.Error(), "name: must start with a letter") {
+		t.Fatalf("expected an actionable validation error, got: %v", err)
+	}
+}
+
 func TestGenerateDocTypeSupportsChild(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "SalesInvoiceItem.json")
