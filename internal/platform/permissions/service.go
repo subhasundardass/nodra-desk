@@ -20,6 +20,10 @@ func NewSQLService(repository *SQLRepository) *Service {
 	return &Service{repository: repository}
 }
 
+func (s *Service) RoleExists(ctx context.Context, role string) bool {
+	return s != nil && s.repository != nil && s.repository.RoleExists(ctx, role)
+}
+
 func (s *Service) Can(role, resource, action string) bool {
 	if s == nil { return false }
 	role, resource, action = strings.TrimSpace(role), strings.TrimSpace(resource), strings.TrimSpace(action)
