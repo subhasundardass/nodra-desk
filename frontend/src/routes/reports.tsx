@@ -19,6 +19,7 @@ import {
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { WorkspaceHeader, WorkspaceSection } from "../components/ui/workspace";
+import { Toolbar, type ToolbarAction } from "../components/ui/toolbar";
 
 export const Route = createFileRoute("/reports")({ component: ReportsPage });
 
@@ -295,8 +296,18 @@ function ReportsPage() {
       <WorkspaceHeader
         eyebrow="DATA / REPORTING"
         title="Report Builder"
-        description="Build reusable reports from published DocTypes. Nested filter groups, multi-column sorting and exports use the same permission-checked Query Engine."
-        actions={<Button onClick={resetDraft}><Plus size={14} /> New report</Button>}
+        description="Build reusable reports from published DocTypes. Configure columns, filters, grouping and sorting, then preview or export results."
+        actions={
+          <Toolbar
+            actions={[
+              { id: "new", label: "New", icon: Plus, group: "view", onClick: resetDraft },
+              { id: "preview", label: run.isPending ? "Running…" : "Preview", icon: Play, group: "common", onClick: () => run.mutate(0), enabled: !!doctype && !run.isPending },
+              { id: "export", label: exporting ? "Exporting…" : "Export CSV", icon: Download, group: "common", onClick: () => void exportReport(), enabled: !!doctype && !exporting },
+              { id: "save", label: save.isPending ? "Saving…" : "Save", icon: Save, group: "document", onClick: () => save.mutate(), enabled: !!name.trim() && !!title.trim() && !!doctype && (!!fields.length || !!aggregateField) && !save.isPending },
+              { id: "delete", label: "Delete", icon: Trash2, group: "document", onClick: () => remove.mutate(), visible: !!selectedName, enabled: !!selectedName && !remove.isPending },
+            ] satisfies ToolbarAction[]}
+          />
+        }
       />
 
       <div className="reports-layout">
@@ -324,18 +335,7 @@ function ReportsPage() {
               <h2>{selectedName ? "Edit report" : "Create report"}</h2>
               <p>Choose a data source, columns, conditions, grouping and sort priority.</p>
             </div>
-            <div className="reports-actions">
-              <Button variant="outline" onClick={() => run.mutate(0)} disabled={!doctype || run.isPending}>
-                <Play size={14} /> {run.isPending ? "Running…" : "Preview"}
-              </Button>
-              <Button variant="outline" onClick={() => void exportReport()} disabled={!doctype || exporting}>
-                <Download size={14} /> {exporting ? "Exporting…" : "Export CSV"}
-              </Button>
-              <Button onClick={() => save.mutate()} disabled={!name.trim() || !title.trim() || !doctype || (!fields.length && !aggregateField) || save.isPending}>
-                <Save size={14} /> {save.isPending ? "Saving…" : "Save"}
-              </Button>
-              {selectedName ? <Button variant="outline" onClick={() => remove.mutate()} disabled={remove.isPending}><Trash2 size={14} /></Button> : null}
-            </div>
+
           </div>
 
           <div className="reports-form-grid">
