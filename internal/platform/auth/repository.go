@@ -8,6 +8,7 @@ import (
 
 	"github.com/incurl/nodra-desk/ent"
 	"github.com/incurl/nodra-desk/ent/session"
+	"github.com/incurl/nodra-desk/ent/role"
 	"github.com/incurl/nodra-desk/ent/user"
 )
 
@@ -44,6 +45,15 @@ type Repository struct {
 
 func NewRepository(client *ent.Client) *Repository {
 	return &Repository{client: client}
+}
+
+func (r *Repository) ListRoles(ctx context.Context) ([]Role, error) {
+	if r == nil || r.client == nil { return nil, errors.New("authentication database is not configured") }
+	records, err := r.client.Role.Query().Order(ent.Asc(role.FieldName)).All(ctx)
+	if err != nil { return nil, fmt.Errorf("list roles: %w", err) }
+	result := make([]Role, 0, len(records))
+	for _, record := range records { result = append(result, Role{Name: record.Name, Permissions: record.Permissions}) }
+	return result, nil
 }
 
 func (r *Repository) FindUserByID(
