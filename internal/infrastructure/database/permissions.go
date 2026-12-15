@@ -25,6 +25,9 @@ func initializePermissionSchema(ctx context.Context, db *sql.DB) error {
 			transition TEXT NOT NULL,
 			PRIMARY KEY (role_name, doctype, transition)
 		)`,
+		`CREATE TABLE IF NOT EXISTS nodra_permission_migrations (
+			migration_key TEXT PRIMARY KEY
+		)`,
 		`CREATE INDEX IF NOT EXISTS nodra_workflow_permissions_doctype_idx ON nodra_workflow_permissions (doctype, transition)`,
 	}
 	for _, statement := range statements {
