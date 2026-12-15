@@ -62,6 +62,20 @@ func NewRuntime(
 			}
 		}
 
+		if !definition.IsChild && !definition.IsVirtual && definition.Workflow != nil {
+			legacyWorkflow := make([]permissions.WorkflowPermission, 0)
+			for _, transition := range definition.Workflow.Transitions {
+				for _, role := range transition.Roles {
+					legacyWorkflow = append(legacyWorkflow, permissions.WorkflowPermission{
+						Role: role, DocType: definition.Name, Transition: transition.Action,
+					})
+				}
+			}
+			if err := permissionRepository.SeedLegacyWorkflowPermissions(ctx, definition.Name, legacyWorkflow); err != nil {
+				return nil, fmt.Errorf("migrate legacy workflow permissions for %s: %w", definition.Name, err)
+			}
+		}
+
 		if definition.IsChild || definition.IsVirtual {
 			continue
 		}
