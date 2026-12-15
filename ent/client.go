@@ -193,7 +193,6 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Artifact:        NewArtifactClient(cfg),
 		DocType:         NewDocTypeClient(cfg),
 		DocTypeRevision: NewDocTypeRevisionClient(cfg),
-		Document:        NewDocumentClient(cfg),
 		Job:             NewJobClient(cfg),
 		Migration:       NewMigrationClient(cfg),
 		Role:            NewRoleClient(cfg),
