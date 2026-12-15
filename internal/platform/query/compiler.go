@@ -121,7 +121,7 @@ func (c *Compiler) compile(def metadata.Definition, related map[string]metadata.
 		for _, item := range request.Sort {
 			if seenSort[item.Field] { return Compiled{}, fmt.Errorf("%w: duplicate sort field %q", ErrInvalidQuery, item.Field) }
 			var expr string
-			if len(groupExpressions) > 0 {
+			if len(request.Aggregates) > 0 {
 				isGroupField := false
 				for _, groupField := range request.GroupBy { if groupField == item.Field { isGroupField = true; break } }
 				if isGroupField {
@@ -135,7 +135,7 @@ func (c *Compiler) compile(def metadata.Definition, related map[string]metadata.
 						if candidate == "" { candidate = strings.ToLower(aggregate.Function)+"_"+strings.ReplaceAll(aggregate.Field, ".", "_"); if aggregate.Field == "*" { candidate = "count_all" } }
 						if candidate == item.Field { alias = candidate; break }
 					}
-					if alias == "" { return Compiled{}, fmt.Errorf("%w: grouped reports can only sort by group fields or aggregate aliases", ErrInvalidQuery) }
+					if alias == "" { return Compiled{}, fmt.Errorf("%w: aggregate reports can only sort by group fields or aggregate aliases", ErrInvalidQuery) }
 					expr = quoteIdentifier(alias)
 				}
 			} else {
@@ -151,14 +151,14 @@ func (c *Compiler) compile(def metadata.Definition, related map[string]metadata.
 		if len(order) == 0 {
 			if len(groupExpressions) > 0 {
 				order = append(order, groupExpressions...)
-			} else {
+			} else if len(request.Aggregates) == 0 {
 				order = append(order, "t0."+quoteIdentifier("name")+" ASC")
 			}
 		} else if len(groupExpressions) > 0 {
 			for i, groupField := range request.GroupBy {
 				if !seenSort[groupField] { order = append(order, groupExpressions[i]+" ASC") }
 			}
-		} else if !seenSort["name"] {
+		} else if len(request.Aggregates) == 0 && !seenSort["name"] {
 			// Stable tie-breaking prevents records with equal sort values from
 			// moving unpredictably between offset-based pages.
 			order = append(order, "t0."+quoteIdentifier("name")+" ASC")
@@ -177,8 +177,10 @@ func (c *Compiler) compile(def metadata.Definition, related map[string]metadata.
 	if count && len(groupExpressions) > 0 { return Compiled{SQL: "SELECT COUNT(*) FROM ("+b.String()+") AS grouped_count", Args: s.args}, nil }
 
 	if !count {
-		b.WriteString(" ORDER BY ")
-		b.WriteString(strings.Join(order, ", "))
+		if len(order) > 0 {
+			b.WriteString(" ORDER BY ")
+			b.WriteString(strings.Join(order, ", "))
+		}
 		b.WriteString(" LIMIT ")
 		b.WriteString(s.bind(request.Limit))
 		b.WriteString(" OFFSET ")

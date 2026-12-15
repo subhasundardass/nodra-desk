@@ -170,3 +170,24 @@ func TestCompileGroupedSortSupportsDefaultCountAllAlias(t *testing.T) {
 		t.Fatalf("default COUNT(*) alias should be stable and sortable: %s", got.SQL)
 	}
 }
+
+func TestCompileUngroupedAggregateSortUsesOnlyAggregateAlias(t *testing.T) {
+	def, related := testDefinitions()
+	compiler, _ := NewCompiler(SQLite)
+	request := Request{Aggregates: []Aggregate{{Field: "amount", Function: "SUM", Alias: "total_amount"}}}
+	got, err := compiler.Compile(def, related, request)
+	if err != nil { t.Fatal(err) }
+	if strings.Contains(got.SQL, "ORDER BY") {
+		t.Fatalf("single-row aggregate should not sort by a document field: %s", got.SQL)
+	}
+	request.Sort = []Sort{{Field: "total_amount", Desc: true}}
+	got, err = compiler.Compile(def, related, request)
+	if err != nil { t.Fatal(err) }
+	if !strings.Contains(got.SQL, "ORDER BY \"total_amount\" DESC") {
+		t.Fatalf("aggregate alias sort missing: %s", got.SQL)
+	}
+	request.Sort = []Sort{{Field: "amount", Desc: true}}
+	if _, err := compiler.Compile(def, related, request); err == nil {
+		t.Fatal("expected rejection of raw document field sort for an aggregate query")
+	}
+}
