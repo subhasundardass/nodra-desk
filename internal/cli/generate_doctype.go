@@ -32,7 +32,9 @@ func newGenerateDocTypeCommand() *cobra.Command {
 					Required: true, InListView: true,
 				}},
 			})
-			if err := definition.Validate(); err != nil { return err }
+			if err := definition.Validate(); err != nil {
+				return fmt.Errorf("cannot generate DocType %q: %w", definition.Name, err)
+			}
 			path := output
 			if path == "" {
 				path = filepath.Join("doctypes", slugifyModule(module), definition.Name, "doctype.json")
@@ -57,7 +59,7 @@ func newGenerateDocTypeCommand() *cobra.Command {
 				_ = os.Remove(path)
 				return fmt.Errorf("close DocType definition: %w", err)
 			}
-			cmd.Printf("Created DocType %s: %s\n", definition.Name, path)
+			cmd.Printf("Created and validated DocType %s: %s\n", definition.Name, path)
 			return nil
 		},
 	}
