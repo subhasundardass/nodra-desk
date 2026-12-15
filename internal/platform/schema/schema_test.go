@@ -108,6 +108,8 @@ func TestMapperMapsDefinition(t *testing.T) {
 func TestTableNameSeparatesSystemAndApplicationTables(t *testing.T) {
 	tests := map[string]string{
 		"NameSeries":       "name_series",
+		"Name Series":      "name_series",
+		"name-series":      "name_series",
 		"ReportDefinition": "report_definition",
 		"ReportDefination": "report_defination",
 		"Customer":         "tbl_customer",
