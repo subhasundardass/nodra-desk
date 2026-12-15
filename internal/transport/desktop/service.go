@@ -2,7 +2,7 @@ package desktop
 
 import (
 	"context"
-	"errors"
+	"errors"\n\t"strings"
 
 	"github.com/incurl/nodra-desk/internal/modules/jobs"
 	platformauth "github.com/incurl/nodra-desk/internal/platform/auth"\n\t"github.com/incurl/nodra-desk/internal/platform/metadata"\n\t"github.com/incurl/nodra-desk/internal/platform/permissions"
@@ -95,7 +95,7 @@ func (s *Service) permissionAdmin(ctx context.Context, token string) ([]string, 
 	admin := false
 	for _, role := range user.Roles {
 		roles = append(roles, role.Name)
-		if role.Name == "Administrator" || role.Name == "System Manager" { admin = true }
+		if strings.EqualFold(role.Name, "Administrator") || strings.EqualFold(role.Name, "System Manager") { admin = true }
 	}
 	if !admin { return nil, errors.New("administrator role required") }
 	if s.runtime == nil { return nil, errors.New("runtime is required") }
