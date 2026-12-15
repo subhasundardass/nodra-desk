@@ -41,6 +41,14 @@ func newTestRuntime(
 		_ = sqlDB.Close()
 		t.Fatalf("create test schema: %v", err)
 	}
+	for _, statement := range []string{
+		`CREATE TABLE nodra_role_permissions (role_name TEXT NOT NULL, doctype TEXT NOT NULL, can_read BOOLEAN NOT NULL DEFAULT FALSE, can_create BOOLEAN NOT NULL DEFAULT FALSE, can_write BOOLEAN NOT NULL DEFAULT FALSE, can_delete BOOLEAN NOT NULL DEFAULT FALSE, can_submit BOOLEAN NOT NULL DEFAULT FALSE, can_cancel BOOLEAN NOT NULL DEFAULT FALSE, PRIMARY KEY(role_name, doctype))`,
+		`CREATE TABLE nodra_workflow_permissions (role_name TEXT NOT NULL, doctype TEXT NOT NULL, transition TEXT NOT NULL, PRIMARY KEY(role_name, doctype, transition))`,
+		`INSERT INTO nodra_role_permissions (role_name, doctype, can_read, can_create, can_write, can_delete, can_submit, can_cancel) VALUES ('Administrator', 'TestDocument', TRUE, TRUE, TRUE, TRUE, TRUE, TRUE)`,
+		`INSERT INTO nodra_workflow_permissions (role_name, doctype, transition) VALUES ('Administrator', 'TestDocument', 'approve')`,
+	} {
+		if _, err := sqlDB.ExecContext(ctx, statement); err != nil { t.Fatalf("prepare permission test data: %v", err) }
+	}
 
 	t.Cleanup(func() {
 		_ = client.Close()
@@ -62,16 +70,21 @@ func newTestRuntime(
 				Label:     "Description",
 				Fieldtype: "Data",
 			},
-		},
-		Permissions: []metadata.Permission{
 			{
-				Role:   "Administrator",
-				Read:   true,
-				Write:  true,
-				Create: true,
-				Delete: true,
-				Submit: true,
-				Cancel: true,
+				Fieldname: "state",
+				Label:     "State",
+				Fieldtype: "Select",
+				Options:  []string{"Draft", "Approved"},
+			},
+		},
+		Workflow: &metadata.Workflow{
+			StateField: "state",
+			States: []metadata.WorkflowState{
+				{State: "Draft", DocStatus: 0, IsInitial: true},
+				{State: "Approved", DocStatus: 51},
+			},
+			Transitions: []metadata.WorkflowTransition{
+				{From: "Draft", Action: "approve", To: "Approved"},
 			},
 		},
 	})
@@ -98,6 +111,7 @@ func newTestRuntime(
 			"delete",
 			"submit",
 			"cancel",
+			"transition",
 			"TestDocument.custom",
 		},
 	}); err != nil {
@@ -113,6 +127,7 @@ func newTestRuntime(
 		"delete",
 		"submit",
 		"cancel",
+		"transition",
 	} {
 		if err := methodRegistry.Register(methods.Method{
 			Name:     methodName,
@@ -141,10 +156,7 @@ func newTestRuntime(
 		resources,
 		methodRegistry,
 		metadataService,
-		permissions.NewService([]permissions.Permission{{
-			Role: "Administrator", Resource: "TestDocument",
-			Read: true, Create: true, Update: true, Delete: true, Submit: true, Cancel: true,
-		}}),
+		permissions.NewSQLService(permissions.NewSQLRepository(sqlDB, false)),
 		documentService,
 		hookRegistry,
 	)
@@ -655,4 +667,28 @@ func TestRuntimeCancelRunsHooks(t *testing.T) {
 	if !beforeCalled || !afterCalled {
 		t.Fatal("cancel hooks were not both called")
 	}
+}
+
+func TestRuntimeWorkflowTransitionRequiresExactGrantAndPersistsState(t *testing.T) {
+	runtime, repository := newTestRuntime(t)
+	document := documents.NewDocument("TestDocument", map[string]any{"title":"Needs approval", "state":"Draft"})
+	document.Name = "TEST-WORKFLOW"
+	saveTestDocument(t, repository, document)
+
+	request := Request{Resource:"TestDocument", Method:"transition", Role:"Administrator", Document:"TEST-WORKFLOW"}
+	if err := runtime.Transition(context.Background(), request, "approve"); err != nil { t.Fatalf("approve document: %v", err) }
+	updated := getTestDocument(t, repository, "TEST-WORKFLOW")
+	if updated.Values["state"] != "Approved" { t.Fatalf("expected Approved state, got %v", updated.Values["state"]) }
+	if updated.DocStatus != documents.DocStatusSubmitted { t.Fatalf("expected submitted DocStatus, got %d", updated.DocStatus) }
+}
+
+func TestRuntimeWorkflowTransitionDeniedWithoutGrant(t *testing.T) {
+	runtime, repository := newTestRuntime(t)
+	document := documents.NewDocument("TestDocument", map[string]any{"title":"Needs approval", "state":"Draft"})
+	document.Name = "TEST-WORKFLOW-DENIED"
+	saveTestDocument(t, repository, document)
+
+	request := Request{Resource:"TestDocument", Method:"transition", Role:"Guest", Document:"TEST-WORKFLOW-DENIED"}
+	if err := runtime.Transition(context.Background(), request, "approve"); err != ErrPermissionDenied { t.Fatalf("expected permission denied, got %v", err) }
+	if getTestDocument(t, repository, "TEST-WORKFLOW-DENIED").Values["state"] != "Draft" { t.Fatal("denied transition changed the document") }
 }
