@@ -60,10 +60,10 @@ func (r *Repository) List(ctx context.Context, docType string, options ListOptio
 
 	listQuery := query.Clone().Limit(options.Limit).Offset(options.Offset)
 	desc := entsql.OrderAsc()
-	if options.Descending { desc = entsql.OrderDesc() }
+	if options.Descending || options.SortBy == "" { desc = entsql.OrderDesc() }
 	switch options.SortBy {
 	case "", "updated_at":
-		listQuery = listQuery.Order(document.ByUpdatedAt(entsql.OrderDesc()))
+		listQuery = listQuery.Order(document.ByUpdatedAt(desc))
 	case "name":
 		listQuery = listQuery.Order(document.ByName(desc))
 	case "created_at":
