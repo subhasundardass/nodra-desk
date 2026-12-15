@@ -12,8 +12,7 @@ func TestCLISubcommandsAreRegistered(t *testing.T) {
 		want []string
 	}{
 		{[]string{"generate", "doctype", "--help"}, []string{"Create a starter doctype.json file", "--module", "--child", "--output"}},
-		{[]string{"doctype", "validate", "--help"}, []string{"Load a doctype.json file and validate it"}},
-		{[]string{"doctype", "publish", "--help"}, []string{"immutable metadata revision", "--config"}},
+		{[]string{"doctype", "publish", "--help"}, []string{"Validate and publish", "immutable metadata revision", "--config"}},
 		{[]string{"doctype", "list", "--help"}, []string{"published in the application's configured database", "--format"}},
 		{[]string{"db", "status", "--help"}, []string{"accepts connections without running schema migrations", "--config"}},
 		{[]string{"db", "migrate", "--help"}, []string{"Synchronize all published DocType tables", "--config"}},
