@@ -5,10 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"github.com/incurl/nodra-desk/internal/platform/metadata"
 )
 
 // Transition applies one metadata-defined workflow transition after checking
-// the exact role + DocType + action grant stored in the permission repository.
+// the exact role + DocType + transition grant stored in the permission repository.
 func (r *Runtime) Transition(ctx context.Context, request Request, action string) error {
 	if r == nil || r.documents == nil || r.metadata == nil || r.permissions == nil || r.resources == nil || r.methods == nil {
 		return errors.New("runtime workflow dependencies are required")
