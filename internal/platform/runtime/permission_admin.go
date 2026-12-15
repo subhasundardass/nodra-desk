@@ -39,13 +39,13 @@ func (r *Runtime) SaveWorkflowPermissions(ctx context.Context, doctype string, r
 	published, err := r.metadata.GetPublished(doctype)
 	if err != nil { return err }
 	if published.Definition.Workflow == nil { return fmt.Errorf("DocType %q has no workflow", doctype) }
-	actions := make(map[string]bool)
-	for _, transition := range published.Definition.Workflow.Transitions { actions[transition.Action] = true }
+	transitionIDs := make(map[string]bool)
+	for _, transition := range published.Definition.Workflow.Transitions { transitionIDs[transition.ID] = true }
 	for i := range records {
 		records[i].DocType = doctype
 		records[i].Role = strings.TrimSpace(records[i].Role)
 		if !r.permissions.RoleExists(ctx, records[i].Role) { return fmt.Errorf("workflow permission %d references unknown role %q", i, records[i].Role) }
-		if !actions[strings.TrimSpace(records[i].Transition)] { return fmt.Errorf("workflow permission %d references unknown transition %q", i, records[i].Transition) }
+		if !transitionIDs[strings.TrimSpace(records[i].Transition)] { return fmt.Errorf("workflow permission %d references unknown transition ID %q", i, records[i].Transition) }
 	}
 	return r.permissions.SaveWorkflowPermissions(ctx, doctype, records)
 }
