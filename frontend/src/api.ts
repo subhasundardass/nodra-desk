@@ -198,3 +198,12 @@ export async function saveWorkflowPermissions(doctype: string, permissions: Work
     method: "PUT", body: JSON.stringify({ permissions }),
   });
 }
+
+export async function listPermissionRoles(): Promise<string[]> {
+  if (isDesktop()) {
+    const service = await desktopService();
+    return service.GetPermissionRoles(sessionToken()) as Promise<string[]>;
+  }
+  const result = await adminJSON<{ roles: string[] }>("/api/v1/admin/permissions/roles");
+  return result.roles ?? [];
+}
