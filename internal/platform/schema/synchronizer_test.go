@@ -87,6 +87,25 @@ func TestEnsurePublishedTablesSkipsVirtualAndSingleDocTypes(t *testing.T) {
 }
 
 
+func TestMigrateSystemTableNamesRemovesPrefixAndPreservesRows(t *testing.T) {
+	ctx := context.Background()
+	db, err := sql.Open("sqlite", "file:"+t.Name()+"?mode=memory&cache=shared")
+	if err != nil { t.Fatal(err) }
+	defer db.Close()
+	for _, table := range []string{"tbl_name_series", "tbl_report_defination"} {
+		if _, err := db.Exec("CREATE TABLE "+table+" (id INTEGER PRIMARY KEY, value TEXT NOT NULL)"); err != nil { t.Fatal(err) }
+		if _, err := db.Exec("INSERT INTO "+table+" (id,value) VALUES (1,'preserve-me')"); err != nil { t.Fatal(err) }
+	}
+	renamed, err := MigrateSystemTableNames(ctx, db, SQLiteDialect{})
+	if err != nil { t.Fatalf("migrate system table names: %v", err) }
+	if renamed != 2 { t.Fatalf("renamed = %d, want 2", renamed) }
+	for _, table := range []string{"name_series", "report_defination"} {
+		var value string
+		if err := db.QueryRow("SELECT value FROM "+table+" WHERE id=1").Scan(&value); err != nil { t.Fatal(err) }
+		if value != "preserve-me" { t.Fatalf("data in %s was not preserved", table) }
+	}
+}
+
 func TestMigrateLegacyTableNamesRenamesAndPreservesRows(t *testing.T) {
 	ctx := context.Background()
 	db, err := sql.Open("sqlite", "file:"+t.Name()+"?mode=memory&cache=shared")
