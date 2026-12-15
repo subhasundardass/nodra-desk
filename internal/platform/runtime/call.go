@@ -37,6 +37,9 @@ func (r *Runtime) Call(
 	case "get":
 		return r.Get(ctx, request)
 
+	case "list":
+		return r.List(ctx, request)
+
 	case "create":
 		return nil, r.Create(ctx, request)
 
