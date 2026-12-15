@@ -31,7 +31,7 @@ function RolePermissionsPage() {
   });
 
   useEffect(() => {
-    if (roles.data?.length && !roles.data.includes(role)) setRole(roles.data[0] ?? "");
+    if (roles.data && !roles.data.includes(role)) setRole(roles.data[0] ?? "");
   }, [roles.data, role]);
 
   useEffect(() => {
@@ -87,7 +87,7 @@ function RolePermissionsPage() {
         title="Role Permissions"
         description="Grant explicit DocType actions to a role. Unchecked actions remain denied."
         actions={
-          <Button onClick={() => save.mutate()} disabled={!dirty || save.isPending || !role.trim()}>
+          <Button onClick={() => save.mutate()} disabled={!dirty || save.isPending || !role.trim() || roles.isLoading || roles.isError}>
             <Save size={14} /> {save.isPending ? "Saving…" : "Save changes"}
           </Button>
         }
