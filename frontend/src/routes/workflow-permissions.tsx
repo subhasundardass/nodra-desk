@@ -3,9 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Save, Workflow } from "lucide-react";
 
-import { getWorkflowPermissions, listPublishedDocTypes, saveWorkflowPermissions, type WorkflowPermission } from "../api";
+import { getWorkflowPermissions, listPermissionRoles, listPublishedDocTypes, saveWorkflowPermissions, type WorkflowPermission } from "../api";
 import { Button } from "../components/ui/button";
-import { Input } from "../components/ui/input";
 import { WorkspaceHeader, WorkspaceSection } from "../components/ui/workspace";
 
 export const Route = createFileRoute("/workflow-permissions")({ component: WorkflowPermissionsPage });
@@ -16,6 +15,7 @@ function WorkflowPermissionsPage() {
   const [role, setRole] = useState("Administrator");
   const [draft, setDraft] = useState<WorkflowPermission[]>([]);
   const [dirty, setDirty] = useState(false);
+  const roles = useQuery({ queryKey: ["security-roles"], queryFn: listPermissionRoles });
   const doctypes = useQuery({ queryKey: ["security-doctypes"], queryFn: listPublishedDocTypes });
   const selected = doctypes.data?.find((item) => item.definition.name === doctype);
   const workflow = selected?.definition.workflow;
@@ -24,6 +24,10 @@ function WorkflowPermissionsPage() {
     queryFn: () => getWorkflowPermissions(doctype),
     enabled: !!doctype,
   });
+
+  useEffect(() => {
+    if (roles.data?.length && !roles.data.includes(role)) setRole(roles.data[0]);
+  }, [roles.data, role]);
 
   useEffect(() => {
     if (!doctype && doctypes.data?.length) {
@@ -74,10 +78,13 @@ function WorkflowPermissionsPage() {
             {doctypes.data?.filter((item) => item.definition.workflow).map((item) => <option key={item.definition.name} value={item.definition.name}>{item.definition.name}</option>)}
           </select>
           <label htmlFor="workflow-role">Role</label>
-          <Input id="workflow-role" value={role} onChange={(event) => { setRole(event.target.value); setDirty(true); }} placeholder="Enter exact role name" />
+          <select id="workflow-role" value={role} onChange={(event) => setRole(event.target.value)}>
+            <option value="">Select a role</option>
+            {roles.data?.map((item) => <option key={item} value={item}>{item}</option>)}
+          </select>
           <span className={dirty ? "security-dirty" : "security-clean"}>{dirty ? "Unsaved changes" : "All changes saved"}</span>
         </div>
-        {doctypes.isLoading || saved.isLoading ? <p className="security-empty">Loading workflow…</p> : null}
+        {roles.isLoading || doctypes.isLoading || saved.isLoading ? <p className="security-empty">Loading workflow…</p> : null}
         {doctypes.isError || saved.isError ? <p className="security-error">{doctypes.error?.message ?? saved.error?.message}</p> : null}
         {workflow && transitions.length ? (
           <div className="security-table-wrap">
@@ -88,7 +95,7 @@ function WorkflowPermissionsPage() {
                   const assigned = draft.some((item) => item.role === role.trim() && item.transition === transition.action);
                   return <tr key={`${transition.from}-${transition.action}-${index}`}>
                     <td>{transition.from}</td><td><strong>{transition.action}</strong></td><td>{transition.to}</td>
-                    <td><input type="checkbox" aria-label={`Allow ${role} to ${transition.action}`} checked={assigned} onChange={(event) => toggle(transition.action, event.target.checked)} disabled={!role.trim()} /></td>
+                    <td><input type="checkbox" aria-label={`Allow ${role} to ${transition.action}`} checked={assigned} onChange={(event) => toggle(transition.action, event.target.checked)} disabled={!role} /></td>
                   </tr>;
                 })}
               </tbody>
