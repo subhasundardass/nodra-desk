@@ -135,7 +135,9 @@ func (c *Compiler) compile(def metadata.Definition, related map[string]metadata.
 			if item.Desc { direction = "DESC" }
 			order = append(order, expr+" "+direction)
 		}
-		if len(order) == 0 { order = append(order, "t0."+quoteIdentifier("name")+" ASC") }
+		if len(order) == 0 {
+			if len(groupExpressions) > 0 { order = append(order, groupExpressions...) } else { order = append(order, "t0."+quoteIdentifier("name")+" ASC") }
+		}
 		b.WriteString(" ORDER BY ")
 		b.WriteString(strings.Join(order, ", "))
 		b.WriteString(" LIMIT ")
