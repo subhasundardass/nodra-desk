@@ -16,7 +16,7 @@ func TestRuntimeListUsesReadPermissionAndPagination(t *testing.T) {
 	}
 	items, total, err := rt.List(context.Background(), Request{
 		Resource: "TestDocument",
-		Method: "TestDocument.list",
+		Method: "list",
 		Role: "Administrator",
 		ListOptions: documents.ListOptions{Limit: 1, SortBy: "name"},
 	})
