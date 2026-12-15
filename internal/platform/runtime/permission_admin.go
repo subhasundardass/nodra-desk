@@ -30,11 +30,12 @@ func (r *Runtime) SaveRolePermissions(ctx context.Context, role string, records 
 
 func (r *Runtime) WorkflowPermissions(ctx context.Context, doctype string) ([]permissions.WorkflowPermission, error) {
 	if r == nil || r.permissions == nil { return nil, errors.New("permission service is required") }
-	return r.permissions.WorkflowPermissions(ctx, doctype)
+	return r.permissions.WorkflowPermissions(ctx, strings.TrimSpace(doctype))
 }
 
 func (r *Runtime) SaveWorkflowPermissions(ctx context.Context, doctype string, records []permissions.WorkflowPermission) error {
 	if r == nil || r.metadata == nil || r.permissions == nil { return errors.New("permission dependencies are required") }
+	doctype = strings.TrimSpace(doctype)
 	published, err := r.metadata.GetPublished(doctype)
 	if err != nil { return err }
 	if published.Definition.Workflow == nil { return fmt.Errorf("DocType %q has no workflow", doctype) }
