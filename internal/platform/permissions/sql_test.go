@@ -43,3 +43,27 @@ func TestSQLRepositoryWorkflowPermissionsAreSeparate(t *testing.T) {
 	if !repo.CanTransition(ctx, "Manager", "Invoice", "approve") { t.Fatal("workflow grant was not persisted") }
 	if repo.Can(ctx, "Manager", "Invoice", "write") { t.Fatal("workflow grant must not imply write") }
 }
+
+func TestSQLRepositoryLegacySeedDoesNotOverwriteConfiguredGrants(t *testing.T) {
+	repo := newPermissionTestRepository(t)
+	ctx := context.Background()
+	legacy := []RolePermission{{Role:"Clerk", DocType:"Invoice", Read:true}}
+	if err := repo.SeedLegacyRolePermissions(ctx, "Invoice", legacy); err != nil { t.Fatal(err) }
+	if err := repo.ReplaceRolePermissions(ctx, "Clerk", []RolePermission{{Role:"Clerk", DocType:"Invoice", Read:false, Write:true}}); err != nil { t.Fatal(err) }
+	if err := repo.SeedLegacyRolePermissions(ctx, "Invoice", legacy); err != nil { t.Fatal(err) }
+	if repo.Can(ctx, "Clerk", "Invoice", "read") { t.Fatal("legacy seed overwrote an administrator's explicit deny") }
+	if !repo.Can(ctx, "Clerk", "Invoice", "write") { t.Fatal("explicit write grant was lost") }
+}
+
+func TestSQLRepositoryRolePermissionReplacementRollsBackOnDuplicate(t *testing.T) {
+	repo := newPermissionTestRepository(t)
+	ctx := context.Background()
+	initial := []RolePermission{{Role:"Clerk", DocType:"Invoice", Read:true}}
+	if err := repo.ReplaceRolePermissions(ctx, "Clerk", initial); err != nil { t.Fatal(err) }
+	err := repo.ReplaceRolePermissions(ctx, "Clerk", []RolePermission{
+		{Role:"Clerk", DocType:"Invoice", Read:false},
+		{Role:"Clerk", DocType:"Invoice", Write:true},
+	})
+	if err == nil { t.Fatal("expected duplicate DocType error") }
+	if !repo.Can(ctx, "Clerk", "Invoice", "read") { t.Fatal("failed replacement should preserve the previous permission set") }
+}
