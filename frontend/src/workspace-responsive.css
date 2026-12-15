@@ -1,0 +1,123 @@
+/* Responsive document workspace rules.
+   The form layout responds to the width it actually receives after navigation
+   and page gutters, rather than guessing from the physical device size. */
+.page-content {
+  container-name: page-workspace;
+  container-type: inline-size;
+}
+
+/* Keep the activity column only while the form retains a useful working width.
+   940px accommodates a ~680px form, 240px activity rail and the layout gap. */
+@container page-workspace (max-width: 940px) {
+  .workspace-form-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "header"
+      "main";
+  }
+
+  .workspace-activity-panel {
+    display: none;
+  }
+}
+
+/* The navigation becomes an icon rail before it competes with document content. */
+@media (max-width: 1200px) and (min-width: 761px) {
+  .app-shell .sidebar {
+    width: 52px;
+    padding-right: 5px;
+    padding-left: 5px;
+    overflow: hidden;
+  }
+
+  .app-shell .sidebar .brand {
+    justify-content: center;
+    padding-right: 0;
+    padding-left: 0;
+  }
+
+  .app-shell .sidebar .brand-copy,
+  .app-shell .sidebar .tree-menu-label,
+  .app-shell .sidebar .tree-menu-children,
+  .app-shell .sidebar .sidebar-bottom {
+    display: none;
+  }
+
+  .app-shell .sidebar .tree-menu {
+    overflow: visible;
+  }
+
+  .app-shell .sidebar .tree-menu-item {
+    justify-content: center;
+    gap: 0;
+    padding: 0;
+  }
+
+  .app-shell .sidebar .tree-menu-icon {
+    width: 17px;
+    height: 17px;
+  }
+
+  .app-shell .app-main {
+    margin-left: 52px;
+  }
+
+  .app-shell.sidebar-collapsed .sidebar {
+    width: 52px;
+  }
+
+  .app-shell.sidebar-collapsed .app-main {
+    margin-left: 52px;
+  }
+}
+
+/* On phones, retain the existing full-width compact navigation above the page.
+   Activity is already removed by the workspace container rule. */
+@media (max-width: 760px) {
+  .app-shell .sidebar {
+    width: 100%;
+    overflow: visible;
+  }
+
+  .app-shell .sidebar .brand-copy,
+  .app-shell .sidebar .tree-menu-label,
+  .app-shell .sidebar .sidebar-bottom {
+    display: flex;
+  }
+
+  .app-shell .sidebar .tree-menu-children {
+    display: block;
+  }
+
+  .app-shell .app-main {
+    margin-left: 0;
+  }
+
+  .workspace-form-layout {
+    gap: 10px;
+  }
+
+  .workspace-form-main {
+    gap: 10px;
+  }
+}
+
+/* Avoid horizontal overflow in compact document headers and action groups. */
+@media (max-width: 600px) {
+  .workspace-form-header,
+  .workspace-form-main,
+  .workspace-form-layout {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .workspace-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .workspace-header-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
