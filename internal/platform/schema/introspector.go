@@ -186,6 +186,15 @@ func (i *SQLIntrospector) inspectSQLiteTable(
 		return TableSchema{}, fmt.Errorf("inspect SQLite indexes: %w", err)
 	}
 
+	// Read and close the index-list cursor before querying index details.
+	// SQLite connections are commonly configured with one open connection;
+	// issuing inspectSQLiteIndex queries while this cursor is open can then
+	// wait forever for the only connection to become available.
+	type sqliteIndexInfo struct {
+		name   string
+		unique bool
+	}
+	var indexes []sqliteIndexInfo
 	for indexRows.Next() {
 		var (
 			sequence int
@@ -207,26 +216,25 @@ func (i *SQLIntrospector) inspectSQLiteTable(
 		}
 
 		// Partial indexes are not represented by IndexSchema.
-		if partial != 0 {
-			continue
+		if partial == 0 {
+			indexes = append(indexes, sqliteIndexInfo{name: name, unique: unique > 0})
 		}
-
-		index, err := i.inspectSQLiteIndex(ctx, name, unique > 0)
-		if err != nil {
-			indexRows.Close()
-			return TableSchema{}, err
-		}
-
-		result.Indexes = append(result.Indexes, index)
 	}
 
 	if err := indexRows.Err(); err != nil {
 		indexRows.Close()
 		return TableSchema{}, fmt.Errorf("iterate SQLite indexes: %w", err)
 	}
-
 	if err := indexRows.Close(); err != nil {
 		return TableSchema{}, fmt.Errorf("close SQLite index rows: %w", err)
+	}
+
+	for _, info := range indexes {
+		index, err := i.inspectSQLiteIndex(ctx, info.name, info.unique)
+		if err != nil {
+			return TableSchema{}, err
+		}
+		result.Indexes = append(result.Indexes, index)
 	}
 
 	return result, nil
