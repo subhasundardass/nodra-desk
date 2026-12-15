@@ -123,6 +123,14 @@ func (s *Service) UpdateLifecycle(ctx context.Context, document Document) error 
 	return s.repo.Update(ctx, document)
 }
 
+// DeleteDraft removes a draft only when its stored revision matches.
+func (s *Service) DeleteDraft(ctx context.Context, docType, name string, revision int) error {
+	if s == nil || s.repo == nil {
+		return errors.New("document repository is required")
+	}
+	return s.repo.DeleteDraft(ctx, docType, name, revision)
+}
+
 // Delete removes a document.
 func (s *Service) Delete(ctx context.Context, docType, name string) error {
 	if s == nil || s.repo == nil {
