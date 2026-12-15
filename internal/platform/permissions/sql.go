@@ -120,3 +120,13 @@ func (r *SQLRepository) SeedLegacyRolePermissions(ctx context.Context, doctype s
 	}
 	return nil
 }
+
+func (r *SQLRepository) SeedLegacyWorkflowPermissions(ctx context.Context, doctype string, records []WorkflowPermission) error {
+	if r == nil || r.db == nil { return errors.New("permission database is required") }
+	query := r.bind("INSERT INTO nodra_workflow_permissions (role_name, doctype, transition) VALUES (?, ?, ?) ON CONFLICT (role_name, doctype, transition) DO NOTHING")
+	for _, p := range records {
+		if strings.TrimSpace(p.Role) == "" || strings.TrimSpace(p.Transition) == "" { continue }
+		if _, err := r.db.ExecContext(ctx, query, strings.TrimSpace(p.Role), strings.TrimSpace(doctype), strings.TrimSpace(p.Transition)); err != nil { return err }
+	}
+	return nil
+}
