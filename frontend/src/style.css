@@ -1050,3 +1050,43 @@ input[type="number"],
     display: none;
   }
 }
+
+
+/* Report Builder */
+.reports-layout { display: grid; grid-template-columns: minmax(220px, 260px) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.reports-sidebar, .reports-editor, .reports-results { min-width: 0; }
+.reports-sidebar-heading, .reports-editor-heading, .reports-section-title, .reports-results-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.reports-sidebar-heading h2, .reports-editor-heading h2, .reports-results-heading h2 { margin: 0; font-size: 1rem; font-weight: 650; color: #172033; }
+.reports-sidebar-heading > span, .reports-results-heading > span { color: #64748b; font-size: .75rem; }
+.reports-list { display: grid; gap: .35rem; margin-top: .9rem; }
+.report-list-item { display: grid; gap: .2rem; width: 100%; border: 1px solid transparent; border-radius: .55rem; padding: .65rem .7rem; text-align: left; background: transparent; }
+.report-list-item:hover, .report-list-item.active { background: #f1f5f9; border-color: #dbe3ed; }
+.report-list-item strong { color: #1e293b; font-size: .82rem; font-weight: 600; }
+.report-list-item span, .reports-muted { color: #64748b; font-size: .75rem; }
+.reports-editor-heading { align-items: flex-start; }
+.reports-editor-heading p, .reports-results-heading p { margin: .25rem 0 0; color: #64748b; font-size: .78rem; }
+.reports-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+.reports-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; margin-top: 1.25rem; }
+.reports-form-grid label, .reports-aggregate-row label { display: grid; gap: .35rem; color: #475569; font-size: .75rem; font-weight: 600; }
+.reports-form-grid select, .reports-filter-row select, .reports-aggregate-row select { min-width: 0; height: 2.35rem; border: 1px solid #cbd5e1; border-radius: .45rem; padding: 0 .6rem; background: white; color: #1e293b; font-size: .8rem; }
+.reports-builder-section { margin-top: 1.3rem; padding-top: 1rem; border-top: 1px solid #e2e8f0; }
+.reports-builder-section h3 { margin: 0 0 .7rem; color: #334155; font-size: .82rem; font-weight: 650; }
+.reports-field-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: .45rem; }
+.reports-check { display: flex; min-width: 0; align-items: center; gap: .45rem; border: 1px solid #e2e8f0; border-radius: .45rem; padding: .45rem .55rem; color: #334155; font-size: .76rem; }
+.reports-check input, .reports-shared input { accent-color: #2563eb; }
+.reports-check span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reports-check small { margin-left: auto; color: #94a3b8; font-size: .65rem; }
+.reports-filter-row { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(120px, .8fr) minmax(120px, 1fr) auto; gap: .5rem; margin-top: .5rem; align-items: center; }
+.reports-remove-filter { color: #64748b; font-size: .72rem; }
+.reports-remove-filter:hover { color: #b91c1c; }
+.reports-aggregate-row { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(110px, .7fr) auto; align-items: end; gap: .75rem; }
+.reports-shared { display: flex !important; align-items: center; gap: .4rem !important; padding-bottom: .55rem; white-space: nowrap; }
+.reports-results { margin-top: 1rem; }
+.reports-table-wrap { overflow: auto; margin-top: .8rem; border: 1px solid #e2e8f0; border-radius: .55rem; }
+.reports-table { width: 100%; border-collapse: collapse; font-size: .78rem; white-space: nowrap; }
+.reports-table th, .reports-table td { padding: .6rem .75rem; border-bottom: 1px solid #e2e8f0; text-align: left; }
+.reports-table th { background: #f8fafc; color: #475569; font-weight: 650; text-transform: capitalize; }
+.reports-table td { color: #334155; }
+.reports-error { color: #b91c1c; font-size: .78rem; margin-top: .75rem; }
+@media (max-width: 900px) { .reports-layout { grid-template-columns: 1fr; } .reports-sidebar { order: 2; } }
+@media (max-width: 620px) { .reports-form-grid { grid-template-columns: 1fr; } .reports-filter-row { grid-template-columns: 1fr 1fr; } .reports-aggregate-row { grid-template-columns: 1fr 1fr; } .reports-shared { grid-column: 1 / -1; } .reports-editor-heading { flex-direction: column; } }

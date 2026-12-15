@@ -114,7 +114,9 @@ func (s *Service) permissionAdmin(ctx context.Context, token string) ([]string, 
 }
 
 func (s *Service) GetPublishedDocTypes(ctx context.Context, token string) ([]metadata.VersionedDefinition, error) {
-	if _, err := s.permissionAdmin(ctx, token); err != nil { return nil, err }
+	if s.auth == nil { return nil, errors.New("authentication service is required") }
+	if _, err := s.auth.Authenticate(ctx, token); err != nil { return nil, err }
+	if s.runtime == nil { return nil, errors.New("runtime is required") }
 	return s.runtime.PublishedDocTypes(), nil
 }
 
@@ -157,4 +159,14 @@ func (s *Service) GetPermissionRoles(ctx context.Context, token string) ([]strin
 	names := make([]string, 0, len(roles))
 	for _, role := range roles { names = append(names, role.Name) }
 	return names, nil
+}
+
+func (s *Service) RunQuery(ctx context.Context, token, doctype string, request platformquery.Request) (platformquery.Result, error) {
+	if s.auth == nil { return platformquery.Result{}, errors.New("authentication service is required") }
+	user, err := s.auth.Authenticate(ctx, token)
+	if err != nil { return platformquery.Result{}, err }
+	roles := make([]string, 0, len(user.Roles))
+	for _, role := range user.Roles { roles = append(roles, role.Name) }
+	if s.runtime == nil { return platformquery.Result{}, errors.New("runtime is required") }
+	return s.runtime.Query(ctx, platformruntime.Request{Resource:doctype, Method:doctype+".query", Roles:roles}, request)
 }

@@ -1,6 +1,6 @@
-import { BriefcaseBusiness, ClipboardList, FileInput, FileText, House, Layers3, ShieldCheck, Workflow, type LucideIcon } from "lucide-react";
+import { BriefcaseBusiness, ChartNoAxesCombined, ClipboardList, FileInput, FileText, House, Layers3, ShieldCheck, Workflow, type LucideIcon } from "lucide-react";
 
-export type AppRoute = "/" | "/jobs" | "/form-components" | "/form" | "/role-permissions" | "/workflow-permissions";
+export type AppRoute = "/" | "/jobs" | "/form-components" | "/form" | "/role-permissions" | "/workflow-permissions" | "/reports";
 
 export interface NavigationDefinition {
   id: string;
@@ -36,6 +36,7 @@ export const navigationDefinition: NavigationDefinition[] = [
     icon: ClipboardList,
     children: [
       { id: "background-jobs", label: "Background jobs", icon: Layers3, to: "/jobs" },
+      { id: "reports", label: "Reports", icon: ChartNoAxesCombined, to: "/reports" },
     ],
   },
 ];
