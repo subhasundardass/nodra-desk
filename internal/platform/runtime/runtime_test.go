@@ -692,3 +692,12 @@ func TestRuntimeWorkflowTransitionDeniedWithoutGrant(t *testing.T) {
 	if err := runtime.Transition(context.Background(), request, "approve"); err != ErrPermissionDenied { t.Fatalf("expected permission denied, got %v", err) }
 	if getTestDocument(t, repository, "TEST-WORKFLOW-DENIED").Values["state"] != "Draft" { t.Fatal("denied transition changed the document") }
 }
+
+func TestRuntimeDefaultsToDenyWithoutExplicitPermissionService(t *testing.T) {
+	configured, _ := newTestRuntime(t)
+	runtime := New(configured.resources, configured.methods, configured.metadata, nil, configured.documents, configured.hooks)
+	err := runtime.Validate(Request{
+		Resource: "TestDocument", Method: "get", Role: "Administrator",
+	}, "read")
+	if err != ErrPermissionDenied { t.Fatalf("expected default deny, got %v", err) }
+}
