@@ -92,10 +92,10 @@ function WorkflowPermissionsPage() {
               <thead><tr><th>From state</th><th>Action</th><th>To state</th><th>Allow role</th></tr></thead>
               <tbody>
                 {transitions.map((transition, index) => {
-                  const assigned = draft.some((item) => item.role === role.trim() && item.transition === transition.action);
+                  const assigned = draft.some((item) => item.role === role.trim() && item.transition === transition.id);
                   return <tr key={`${transition.from}-${transition.action}-${index}`}>
                     <td>{transition.from}</td><td><strong>{transition.action}</strong></td><td>{transition.to}</td>
-                    <td><input type="checkbox" aria-label={`Allow ${role} to ${transition.action}`} checked={assigned} onChange={(event) => toggle(transition.action, event.target.checked)} disabled={!role} /></td>
+                    <td><input type="checkbox" aria-label={`Allow ${role} to ${transition.action}`} checked={assigned} onChange={(event) => toggle(transition.id, event.target.checked)} disabled={!role} /></td>
                   </tr>;
                 })}
               </tbody>
