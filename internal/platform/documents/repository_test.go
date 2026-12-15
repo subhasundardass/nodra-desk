@@ -129,3 +129,28 @@ func TestRepositoryMigratesLegacyDocumentsAndDropsSource(t *testing.T) {
 	if err:=db.QueryRowContext(ctx,"SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='documents')").Scan(&exists); err!=nil { t.Fatal(err) }
 	if exists { t.Fatal("legacy documents table should be dropped after verification") }
 }
+
+func TestRepositoryDeleteDraftRejectsStaleRevision(t *testing.T) {
+	ctx := context.Background()
+	repo, db := newRepositoryTest(t, false)
+	doc := NewDocument("Invoice", map[string]any{"total": 10})
+	doc.Name = "INV-DELETE-CAS"
+	if err := repo.Create(ctx, doc); err != nil { t.Fatal(err) }
+	stale, err := repo.Get(ctx, "Invoice", doc.Name)
+	if err != nil { t.Fatal(err) }
+	current, err := repo.Get(ctx, "Invoice", doc.Name)
+	if err != nil { t.Fatal(err) }
+	current.Values["total"] = 20
+	if err := repo.Update(ctx, current); err != nil { t.Fatal(err) }
+	if err := repo.DeleteDraft(ctx, "Invoice", doc.Name, stale.Revision); !errors.Is(err, ErrConflict) {
+		t.Fatalf("expected stale delete conflict, got %v", err)
+	}
+	if _, err := repo.Get(ctx, "Invoice", doc.Name); err != nil { t.Fatalf("stale delete removed document: %v", err) }
+	// A lifecycle change must also prevent a draft-only delete.
+	if _, err := db.ExecContext(ctx, "UPDATE tbl_invoice SET docstatus = 1, revision = revision + 1 WHERE name = ?", doc.Name); err != nil { t.Fatal(err) }
+	latest, err := repo.Get(ctx, "Invoice", doc.Name)
+	if err != nil { t.Fatal(err) }
+	if err := repo.DeleteDraft(ctx, "Invoice", doc.Name, latest.Revision); !errors.Is(err, ErrConflict) {
+		t.Fatalf("expected non-draft delete conflict, got %v", err)
+	}
+}
