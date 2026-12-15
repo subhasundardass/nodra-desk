@@ -1,9 +1,11 @@
 package cli
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"text/tabwriter"
+	"time"
 
 	"github.com/incurl/nodra-desk/internal/platform/migrations"
 	"github.com/spf13/cobra"
@@ -37,8 +39,9 @@ func newDBStatusCommand() *cobra.Command {
 }
 
 type databaseMigrationSummary struct {
-	DocTypes, Columns, Indexes, TablesCreated, ColumnsAdded int
-	IndexesAdded, IndexesUpdated, IndexesRemoved, DocTypesUpdated int
+	DocTypes, TablesCreated, TablesExtended int
+	ColumnsAdded, ColumnsAltered int
+	IndexesCreated, IndexesUpdated, IndexesRemoved int
 	AlreadyCurrent, Skipped, Failed int
 }
 
@@ -49,23 +52,28 @@ func newDBMigrateCommand() *cobra.Command {
 		Long: "Synchronize all published DocType tables, columns, and indexes with their metadata definitions. Safe supported changes are applied automatically. Breaking or unsupported changes are reported and left untouched.",
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			cfg, db, err := openConfiguredDatabase(cmd.Context(), configPath)
-			if err != nil { return err }
+			cmd.Printf("Nodra database migration\n========================\n")
+			migrationCtx, cancel := context.WithTimeout(cmd.Context(), 2*time.Minute)
+			defer cancel()
+			cmd.Printf("[1/4] Connecting to database...\n")
+			cfg, db, err := openConfiguredDatabase(migrationCtx, configPath)
+			if err != nil { return fmt.Errorf("database connection failed: %w", err) }
 			defer db.Close()
-			if err := db.Client().Schema.Create(cmd.Context()); err != nil {
-				return fmt.Errorf("synchronize framework database schema: %w", err)
+			cmd.Printf("[2/4] Preparing Nodra system tables...\n")
+			if err := db.Client().Schema.Create(migrationCtx); err != nil {
+				return fmt.Errorf("could not prepare Nodra system tables: %w; check database permissions and connectivity", err)
 			}
-			items, err := newMetadataRepository(db).ListPublished(cmd.Context())
+			cmd.Printf("[3/4] Loading published DocTypes...\n")
+			items, err := newMetadataRepository(db).ListPublished(migrationCtx)
 			if err != nil { return fmt.Errorf("list published DocTypes: %w", err) }
 			service, err := newMigrationService(cfg, db)
 			if err != nil { return err }
 			plans := make([]migrations.MigrationPreview, 0, len(items))
 			summary := databaseMigrationSummary{DocTypes: len(items)}
+			cmd.Printf("[4/4] Planning and applying DocType schemas...\n")
 			for _, item := range items {
-				preview, err := service.Preview(cmd.Context(), item.Definition)
+				preview, err := service.Preview(migrationCtx, item.Definition)
 				if err != nil { return fmt.Errorf("plan DocType %q: %w", item.Definition.Name, err) }
-				summary.Columns += len(preview.DesiredSchema.Table.Columns)
-				summary.Indexes += len(preview.DesiredSchema.Table.Indexes)
 				plans = append(plans, preview)
 			}
 			cmd.Printf("Starting database migration...\n\n")
@@ -84,7 +92,7 @@ func newDBMigrateCommand() *cobra.Command {
 					}
 					continue
 				}
-				if err := service.Execute(cmd.Context(), preview, migrations.MigrationApproval{Approved: true}); err != nil {
+				if err := service.Execute(migrationCtx, preview, migrations.MigrationApproval{Approved: true}); err != nil {
 					summary.Failed++
 					writeDatabaseMigrationSummary(cmd, summary)
 					return fmt.Errorf("migrate DocType %q: %w", preview.DocType, err)
@@ -95,7 +103,7 @@ func newDBMigrateCommand() *cobra.Command {
 					if len(preview.DesiredSchema.Table.Columns) > 0 { summary.ColumnsAdded += len(preview.DesiredSchema.Table.Columns)-1 }
 					cmd.Printf("[CREATED] %s (table %s)\n", preview.DocType, preview.Plan.Table)
 				} else {
-					summary.DocTypesUpdated++
+					summary.TablesExtended++
 					cmd.Printf("[UPDATED] %s\n", preview.DocType)
 				}
 				dropped, created := map[string]bool{}, map[string]bool{}
@@ -103,15 +111,17 @@ func newDBMigrateCommand() *cobra.Command {
 					switch operation.Kind {
 					case "add_column":
 						if !createdTable { summary.ColumnsAdded++ }
+					case "alter_column":
+						summary.ColumnsAltered++
 					case "create_index":
 						created[operation.Index] = true
-						summary.IndexesAdded++
+						summary.IndexesCreated++
 					case "drop_index":
 						dropped[operation.Index] = true
 					}
 				}
 				for name := range dropped {
-					if created[name] { summary.IndexesUpdated++; summary.IndexesAdded-- } else { summary.IndexesRemoved++ }
+					if created[name] { summary.IndexesUpdated++; summary.IndexesCreated-- } else { summary.IndexesRemoved++ }
 				}
 			}
 			writeDatabaseMigrationSummary(cmd, summary)
@@ -124,17 +134,16 @@ func newDBMigrateCommand() *cobra.Command {
 }
 
 func writeDatabaseMigrationSummary(cmd *cobra.Command, summary databaseMigrationSummary) {
-	cmd.Printf("\nMigration summary\n")
+	cmd.Printf("\nMigration summary\n-----------------\n")
 	writer := tabwriter.NewWriter(cmd.OutOrStdout(), 0, 4, 2, ' ', 0)
 	_, _ = fmt.Fprintf(writer, "Published DocTypes\t%d\n", summary.DocTypes)
-	_, _ = fmt.Fprintf(writer, "Total columns (including system)\t%d\n", summary.Columns)
-	_, _ = fmt.Fprintf(writer, "Total DocType indexes\t%d\n", summary.Indexes)
-	_, _ = fmt.Fprintf(writer, "New DocTypes / tables\t%d\n", summary.TablesCreated)
-	_, _ = fmt.Fprintf(writer, "New columns\t%d\n", summary.ColumnsAdded)
-	_, _ = fmt.Fprintf(writer, "New indexes\t%d\n", summary.IndexesAdded)
-	_, _ = fmt.Fprintf(writer, "Updated indexes\t%d\n", summary.IndexesUpdated)
-	_, _ = fmt.Fprintf(writer, "Removed indexes\t%d\n", summary.IndexesRemoved)
-	_, _ = fmt.Fprintf(writer, "Updated DocTypes\t%d\n", summary.DocTypesUpdated)
+	_, _ = fmt.Fprintf(writer, "Tables created\t%d\n", summary.TablesCreated)
+	_, _ = fmt.Fprintf(writer, "Tables extended\t%d\n", summary.TablesExtended)
+	_, _ = fmt.Fprintf(writer, "Columns added\t%d\n", summary.ColumnsAdded)
+	_, _ = fmt.Fprintf(writer, "Columns altered\t%d\n", summary.ColumnsAltered)
+	_, _ = fmt.Fprintf(writer, "Indexes created\t%d\n", summary.IndexesCreated)
+	_, _ = fmt.Fprintf(writer, "Indexes updated\t%d\n", summary.IndexesUpdated)
+	_, _ = fmt.Fprintf(writer, "Indexes removed\t%d\n", summary.IndexesRemoved)
 	_, _ = fmt.Fprintf(writer, "Already up to date\t%d\n", summary.AlreadyCurrent)
 	_, _ = fmt.Fprintf(writer, "Skipped for review\t%d\n", summary.Skipped)
 	_, _ = fmt.Fprintf(writer, "Failed\t%d\n", summary.Failed)
