@@ -69,7 +69,7 @@ Avoid permission logic in React components, transport handlers, or DocType metad
 Use normalized permission tables rather than a JSON permission array on Role:
 
 - RolePermission: role name, DocType, explicit action flags
-- WorkflowPermission: role name, DocType, transition action
+- WorkflowPermission: role name, DocType, stable transition ID (generated from the transition definition)
 - Permission migration markers: one-time compatibility seeding keys
 
 The permission repository owns persistence and transactional replacement. Natural keys prevent duplicate grants; the existing Ent Role table remains the source of valid role names and User <-> Role assignments.
