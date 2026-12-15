@@ -200,6 +200,7 @@ func (s *compileState) compileFilter(f Filter, depth int, budget *int) (string, 
 		op := map[Operator]string{OpEqual:"=", OpNotEqual:"<>", OpGreater:">", OpGreaterEq:">=", OpLess:"<", OpLessEq:"<="}[f.Operator]
 		return column+" "+op+" "+s.bind(f.Value), nil
 	case OpContains, OpStartsWith, OpEndsWith:
+		if !s.isTextField(f.Field) { return "", fmt.Errorf("%w: text matching is not supported for field %q", ErrInvalidQuery, f.Field) }
 		value, ok := f.Value.(string)
 		if !ok { return "", fmt.Errorf("%w: text operator requires a string", ErrInvalidQuery) }
 		value = strings.ReplaceAll(strings.ReplaceAll(strings.ReplaceAll(value, "\\", "\\\\"), "%", "\\%"), "_", "\\_")
@@ -223,6 +224,40 @@ func (s *compileState) bind(value any) string {
 	s.args=append(s.args,value)
 	if s.compiler.dialect==Postgres { return fmt.Sprintf("$%d",len(s.args)) }
 	return "?"
+}
+
+
+func (s *compileState) isTextField(path string) bool {
+	parts := strings.Split(path, ".")
+	var def metadata.Definition
+	fieldName := path
+	if len(parts) == 1 {
+		def = s.base
+	} else if len(parts) == 2 {
+		link, ok := findField(s.base, parts[0])
+		if !ok || link.Fieldtype != "Link" { return false }
+		target, ok := link.Options.(string)
+		if !ok { return false }
+		def, ok = s.related[target]
+		if !ok { return false }
+		fieldName = parts[1]
+	} else {
+		return false
+	}
+	switch fieldName {
+	case "name", "owner":
+		return true
+	case "created_at", "updated_at", "revision", "docstatus":
+		return false
+	}
+	field, ok := findField(def, fieldName)
+	if !ok { return false }
+	switch field.Fieldtype {
+	case "Data", "SmallText", "Text", "Link", "Select":
+		return true
+	default:
+		return false
+	}
 }
 
 func scalarValue(value any) bool {
