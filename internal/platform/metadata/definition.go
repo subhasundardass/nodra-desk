@@ -14,7 +14,39 @@ var (
 	namePattern         = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{0,62}$`)
 	fieldNamePattern    = regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`)
 	fieldIDPattern      = regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`)
-	namingSeriesPattern = regexp.MustCompile(`^[A-Za-z0-9#_-]+$`)
+	namingSeriesPattern = regexp.MustCompile(`^[A-Za-z0-9#_-]+package metadata
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"regexp"
+	"sort"
+	"strings"
+)
+
+var (
+	namePattern         = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{0,62}$`)
+	fieldNamePattern    = regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`)
+	fieldIDPattern      = regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`)
+	)\n\ttransitionIDPattern = regexp.MustCompile(`^tr_[a-f0-9]{16}package metadata
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"regexp"
+	"sort"
+	"strings"
+)
+
+var (
+	namePattern         = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{0,62}$`)
+	fieldNamePattern    = regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`)
+	fieldIDPattern      = regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`)
+	)
 )
 
 // Definition is the versionable metadata contract for a DocType.
@@ -69,6 +101,7 @@ type WorkflowState struct {
 
 // WorkflowTransition defines an allowed state transition. Authorization is stored separately.
 type WorkflowTransition struct {
+	ID     string   `json:"id,omitempty"`
 	From   string   `json:"from"`
 	Action string   `json:"action"`
 	To     string   `json:"to"`
@@ -141,6 +174,10 @@ func Normalize(def Definition) Definition {
 			workflow.Transitions[i].From = strings.TrimSpace(workflow.Transitions[i].From)
 			workflow.Transitions[i].Action = strings.TrimSpace(workflow.Transitions[i].Action)
 			workflow.Transitions[i].To = strings.TrimSpace(workflow.Transitions[i].To)
+			if workflow.Transitions[i].ID == "" {
+				sum := sha256.Sum256([]byte(def.Name + "\x00" + workflow.Transitions[i].From + "\x00" + workflow.Transitions[i].Action + "\x00" + workflow.Transitions[i].To))
+				workflow.Transitions[i].ID = "tr_" + hex.EncodeToString(sum[:8])
+			}
 			workflow.Transitions[i].Roles = append(
 				[]string(nil),
 				workflow.Transitions[i].Roles...,
@@ -336,7 +373,7 @@ func (d Definition) Validate() error {
 			add("workflow.states", "must define states with exactly one initial state")
 		}
 
-		transitionActions := make(map[string]bool)
+		transitionIDs := make(map[string]bool)
 		for i, transition := range workflow.Transitions {
 			path := fmt.Sprintf("workflow.transitions[%d]", i)
 
@@ -346,10 +383,11 @@ func (d Definition) Validate() error {
 
 			if strings.TrimSpace(transition.Action) == "" {
 				add(path+".action", "is required")
-			} else if transitionActions[transition.Action] {
-				add(path+".action", "must be unique within a DocType")
 			}
-			transitionActions[transition.Action] = true
+			if !transitionIDPattern.MatchString(transition.ID) || transitionIDs[transition.ID] {
+				add(path+".id", "must be a unique generated transition identifier")
+			}
+			transitionIDs[transition.ID] = true
 
 		}
 	}
