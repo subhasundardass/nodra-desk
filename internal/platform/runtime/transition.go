@@ -44,16 +44,28 @@ func (r *Runtime) Transition(ctx context.Context, request Request, action string
 	if err != nil { return err }
 	current, _ := document.Values[workflow.StateField].(string)
 	var target string
+	var targetStatus int
 	for _, transition := range workflow.Transitions {
-		if transition.From == current && transition.Action == action { target = transition.To; break }
+		if transition.From == current && transition.Action == action {
+			target = transition.To
+			break
+		}
 	}
 	if target == "" { return fmt.Errorf("%w: transition %q is not available from state %q", ErrInvalidRequest, action, current) }
+	for _, state := range workflow.States {
+		if state.State == target { targetStatus = state.DocStatus; break }
+	}
 	if document.Values == nil { document.Values = make(map[string]any) }
 	document.Values[workflow.StateField] = target
+	document.DocStatus = targetStatus
 	if err := r.validateDocument(ctx, document, nil); err != nil { return err }
 	if r.hooks != nil {
 		if err := r.hooks.Run("before_workflow_transition", &document); err != nil { return fmt.Errorf("before_workflow_transition hook: %w", err) }
 	}
+	if actual, _ := document.Values[workflow.StateField].(string); actual != target {
+		return fmt.Errorf("%w: workflow hook cannot change the transition target", ErrValidation)
+	}
+	if err := r.validateDocument(ctx, document, nil); err != nil { return err }
 	if err := r.documents.Update(ctx, document); err != nil { return err }
 	if r.hooks != nil {
 		if err := r.hooks.Run("after_workflow_transition", &document); err != nil { return err }
