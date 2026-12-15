@@ -424,8 +424,13 @@ func TestPlannerCreatesNewTable(t *testing.T) {
 	if !foundCreateTable {
 		t.Error("expected create-table operation")
 	}
-	if !foundAddColumn {
-		t.Error("expected add-column operation")
+	if foundAddColumn {
+		t.Error("new tables should be created with all columns in one operation")
+	}
+	for _, operation := range plan.Operations {
+		if operation.Kind == OperationCreateTable && operation.TableDef == nil {
+			t.Error("create-table operation should carry the complete table definition")
+		}
 	}
 	if !foundCreateIndex {
 		t.Error("expected create-index operation")
