@@ -801,7 +801,7 @@ func TestRuntimeExportCSVUsesReadPermissionAndSanitizesCells(t *testing.T) {
 	})
 	if err != nil { t.Fatal(err) }
 	if truncated { t.Fatal("two-row export must not be truncated") }
-	if !strings.HasPrefix(content, "\\uFEFF") { t.Fatalf("CSV should include a UTF-8 BOM: %q", content[:min(len(content), 12)]) }
+	if !strings.HasPrefix(content, "\uFEFF") { t.Fatalf("CSV should include a UTF-8 BOM: %q", content[:min(len(content), 12)]) }
 	if !strings.Contains(content, "'=HYPERLINK") { t.Fatalf("formula-like cell was not neutralized: %s", content) }
 	if !strings.Contains(content, "DOC-2") { t.Fatalf("expected all records in export: %s", content) }
 }
