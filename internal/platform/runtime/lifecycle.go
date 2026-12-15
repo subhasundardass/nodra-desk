@@ -50,7 +50,7 @@ func (r *Runtime) Submit(ctx context.Context, request Request) error {
 	}
 
 	// Persist both hook changes and the new document status.
-	if err := r.documents.Update(ctx, document); err != nil {
+	if err := r.documents.UpdateLifecycle(ctx, document); err != nil {
 		return err
 	}
 
@@ -106,7 +106,7 @@ func (r *Runtime) Cancel(ctx context.Context, request Request) error {
 	}
 
 	// Persist both hook changes and the new document status.
-	if err := r.documents.Update(ctx, document); err != nil {
+	if err := r.documents.UpdateLifecycle(ctx, document); err != nil {
 		return err
 	}
 
