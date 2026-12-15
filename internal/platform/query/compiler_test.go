@@ -59,3 +59,42 @@ func TestCompileNestedFiltersAndCount(t *testing.T) {
 	if !strings.Contains(got.SQL,"COUNT(*)") || !strings.Contains(got.SQL," OR ") { t.Fatalf("unexpected count query: %s",got.SQL) }
 	if len(got.Args)!=3 { t.Fatalf("expected 3 args, got %d",len(got.Args)) }
 }
+
+func TestCompileGroupedAggregatesAndGroupCount(t *testing.T) {
+	def, related := testDefinitions()
+	compiler, _ := NewCompiler(SQLite)
+	request := Request{
+		GroupBy: []string{"status"},
+		Aggregates: []Aggregate{
+			{Field: "amount", Function: "SUM", Alias: "total_amount"},
+			{Field: "*", Function: "COUNT", Alias: "invoice_count"},
+		},
+		Filters: []Filter{{Field: "amount", Operator: OpGreater, Value: 0}},
+	}
+	got, err := compiler.Compile(def, related, request)
+	if err != nil { t.Fatal(err) }
+	for _, part := range []string{"GROUP BY", "SUM(", "COUNT(*)", "total_amount", "invoice_count"} {
+		if !strings.Contains(got.SQL, part) { t.Fatalf("SQL missing %q: %s", part, got.SQL) }
+	}
+	count, err := compiler.CompileCount(def, related, request)
+	if err != nil { t.Fatal(err) }
+	if !strings.Contains(count.SQL, "SELECT COUNT(*) FROM (SELECT 1") || !strings.Contains(count.SQL, "GROUP BY") {
+		t.Fatalf("group count must count result groups: %s", count.SQL)
+	}
+	if len(count.Args) != 1 || count.Args[0] != 0 { t.Fatalf("unexpected count args: %#v", count.Args) }
+}
+
+func TestCompileRejectsInvalidAggregate(t *testing.T) {
+	def, related := testDefinitions()
+	compiler, _ := NewCompiler(SQLite)
+	for _, request := range []Request{
+		{Aggregates: []Aggregate{{Field: "status", Function: "SUM"}}},
+		{Aggregates: []Aggregate{{Field: "amount", Function: "MEDIAN"}}},
+		{GroupBy: []string{"status"}},
+		{Fields: []string{"name"}, Aggregates: []Aggregate{{Field: "*", Function: "COUNT"}}},
+	} {
+		if _, err := compiler.Compile(def, related, request); err == nil {
+			t.Fatalf("expected invalid aggregate query: %#v", request)
+		}
+	}
+}
