@@ -365,19 +365,55 @@ func (r *Repository) Update(ctx context.Context, doc Document) error {
 }
 
 func (r *Repository) Delete(ctx context.Context, docType, name string) error {
+	return r.delete(ctx, docType, name, nil, nil)
+}
+
+// DeleteDraft deletes a draft only if the stored revision still matches the
+// revision read by the caller. The revision and docstatus predicates are
+// enforced by the DELETE itself, closing the read/check/delete race.
+func (r *Repository) DeleteDraft(ctx context.Context, docType, name string, revision int) error {
+	if revision < 1 {
+		return errors.New("document revision must be at least 1")
+	}
+	draft := 0
+	return r.delete(ctx, docType, name, &revision, &draft)
+}
+
+func (r *Repository) delete(ctx context.Context, docType, name string, revision, status *int) error {
 	_, _, _, err := r.definition(docType)
 	if err != nil { return err }
 	table, err := r.quote(schema.TableName(docType)); if err != nil { return err }
 	nameCol, _ := r.quote("name")
+	revisionCol, _ := r.quote("revision")
+	statusCol, _ := r.quote("docstatus")
 	tx, err := r.db.BeginTx(ctx, nil); if err != nil { return err }; defer tx.Rollback()
 	var id int64
 	if err := tx.QueryRowContext(ctx, "SELECT id FROM "+table+" WHERE "+nameCol+" = "+r.bind(1), name).Scan(&id); err != nil {
 		if errors.Is(err, sql.ErrNoRows) { return ErrNotFound }; return err
 	}
 	if err := r.deleteChildren(ctx, tx, docType, id); err != nil { return err }
-	result, err := tx.ExecContext(ctx, "DELETE FROM "+table+" WHERE "+nameCol+" = "+r.bind(1), name)
+	query := "DELETE FROM "+table+" WHERE "+nameCol+" = "+r.bind(1)
+	args := []any{name}
+	if revision != nil {
+		args = append(args, *revision)
+		query += " AND "+revisionCol+" = "+r.bind(len(args))
+	}
+	if status != nil {
+		args = append(args, *status)
+		query += " AND "+statusCol+" = "+r.bind(len(args))
+	}
+	result, err := tx.ExecContext(ctx, query, args...)
 	if err != nil { return fmt.Errorf("delete %s %q: %w", docType, name, err) }
-	affected, err := result.RowsAffected(); if err != nil { return err }; if affected == 0 { return ErrNotFound }
+	affected, err := result.RowsAffected(); if err != nil { return err }
+	if affected == 0 {
+		if revision != nil || status != nil {
+			var exists bool
+			if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM "+table+" WHERE "+nameCol+" = "+r.bind(1)+")", name).Scan(&exists); err != nil { return err }
+			if !exists { return ErrNotFound }
+			return ErrConflict
+		}
+		return ErrNotFound
+	}
 	return tx.Commit()
 }
 
