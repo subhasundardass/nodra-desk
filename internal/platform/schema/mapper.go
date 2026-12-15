@@ -268,6 +268,8 @@ func TableName(docType string) string {
 		return "name_series"
 	case "reportdefinition", "report_definition":
 		return "report_definition"
+	case "reportdefination", "report_defination":
+		return "report_defination"
 	default:
 		return "tbl_" + strings.ToLower(docType)
 	}
