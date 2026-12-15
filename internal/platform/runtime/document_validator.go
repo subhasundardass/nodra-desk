@@ -274,6 +274,16 @@ func (r *Runtime) validateChildTable(
 
 		rowPath := fmt.Sprintf("%s[%d]", path, index)
 
+		// Child row names are framework identity, not DocType fields. They
+		// are checked against the current parent's rows by the repository.
+		delete(rowValues, "name")
+		if _, exists := rowValues["owner"]; exists {
+			return fmt.Errorf("%s.owner: child ownership is managed by the framework", rowPath)
+		}
+		if _, exists := rowValues["docstatus"]; exists {
+			return fmt.Errorf("%s.docstatus: child lifecycle status is managed by the framework", rowPath)
+		}
+
 		if err := r.validateValues(
 			ctx,
 			target,
