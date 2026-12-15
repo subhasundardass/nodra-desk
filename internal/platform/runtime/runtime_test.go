@@ -12,6 +12,7 @@ import (
 	"github.com/incurl/nodra-desk/internal/platform/hooks"
 	"github.com/incurl/nodra-desk/internal/platform/metadata"
 	"github.com/incurl/nodra-desk/internal/platform/methods"
+	"github.com/incurl/nodra-desk/internal/platform/permissions"
 	platformregistry "github.com/incurl/nodra-desk/internal/platform/registry"
 	_ "modernc.org/sqlite"
 )
@@ -140,7 +141,10 @@ func newTestRuntime(
 		resources,
 		methodRegistry,
 		metadataService,
-		nil,
+		permissions.NewService([]permissions.Permission{{
+			Role: "Administrator", Resource: "TestDocument",
+			Read: true, Create: true, Update: true, Delete: true, Submit: true, Cancel: true,
+		}}),
 		documentService,
 		hookRegistry,
 	)
