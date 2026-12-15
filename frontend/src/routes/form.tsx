@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { FieldRenderer, type DocField, type TableColumn } from "../components/fields";
 import { InlineFormField } from "../components/ui/inline-form-field";
-import { WorkspaceHeader, WorkspaceSection } from "../components/ui/workspace";
+import { WorkspaceFormLayout, WorkspaceHeader, WorkspaceSection } from "../components/ui/workspace";
 import { Toolbar, type ToolbarAction } from "../components/ui/toolbar";
 import { Check, RotateCcw, Save, X } from "lucide-react";
 
@@ -65,6 +65,7 @@ function InlineDocumentFormPage() {
   ];
 
   return (
+    <WorkspaceFormLayout>
     <div className="workspace-page inline-document-page">
       <WorkspaceHeader
         eyebrow="WORKSPACE / DOCUMENTS"
@@ -133,5 +134,6 @@ function InlineDocumentFormPage() {
         <span>Inline field layout</span>
       </div>
     </div>
+    </WorkspaceFormLayout>
   );
 }
