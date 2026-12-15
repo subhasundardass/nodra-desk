@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/incurl/nodra-desk/internal/platform/migrations"
+	"github.com/incurl/nodra-desk/internal/platform/schema"
 	"github.com/spf13/cobra"
 )
 
@@ -39,7 +40,7 @@ func newDBStatusCommand() *cobra.Command {
 }
 
 type databaseMigrationSummary struct {
-	DocTypes, TablesCreated, TablesExtended int
+	DocTypes, TablesCreated, TablesExtended, SystemTablesRenamed int
 	ColumnsAdded, ColumnsAltered, ColumnsRemovalPending int
 	IndexesCreated, IndexesUpdated, IndexesRemoved int
 	AlreadyCurrent, Skipped, Failed int
@@ -66,10 +67,14 @@ func newDBMigrateCommand() *cobra.Command {
 			cmd.Printf("[3/4] Loading published DocTypes...\n")
 			items, err := newMetadataRepository(db).ListPublished(migrationCtx)
 			if err != nil { return fmt.Errorf("list published DocTypes: %w", err) }
+			dialect, err := schema.NewDialect(schema.Dialect(cfg.Database.Driver))
+			if err != nil { return fmt.Errorf("configure database dialect: %w", err) }
+			renamed, err := schema.MigrateSystemTableNames(migrationCtx, db.SQLDB(), dialect)
+			if err != nil { return fmt.Errorf("migrate Nodra system table names: %w", err) }
 			service, err := newMigrationService(cfg, db)
 			if err != nil { return err }
 			plans := make([]migrations.MigrationPreview, 0, len(items))
-			summary := databaseMigrationSummary{DocTypes: len(items)}
+			summary := databaseMigrationSummary{DocTypes: len(items), SystemTablesRenamed: renamed}
 			cmd.Printf("[4/4] Planning and applying DocType schemas...\n")
 			for _, item := range items {
 				preview, err := service.Preview(migrationCtx, item.Definition)
@@ -143,6 +148,7 @@ func writeDatabaseMigrationSummary(cmd *cobra.Command, summary databaseMigration
 	cmd.Printf("\nMigration summary\n-----------------\n")
 	writer := tabwriter.NewWriter(cmd.OutOrStdout(), 0, 4, 2, ' ', 0)
 	_, _ = fmt.Fprintf(writer, "Published DocTypes\t%d\n", summary.DocTypes)
+	_, _ = fmt.Fprintf(writer, "System tables renamed\t%d\n", summary.SystemTablesRenamed)
 	_, _ = fmt.Fprintf(writer, "Tables created\t%d\n", summary.TablesCreated)
 	_, _ = fmt.Fprintf(writer, "Tables extended\t%d\n", summary.TablesExtended)
 	_, _ = fmt.Fprintf(writer, "Columns added\t%d\n", summary.ColumnsAdded)
