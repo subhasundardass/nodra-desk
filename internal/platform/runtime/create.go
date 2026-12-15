@@ -15,16 +15,21 @@ func (r *Runtime) Create(ctx context.Context, request Request) error {
 		return errors.New("runtime document service is required")
 	}
 
-	if strings.TrimSpace(request.Document) == "" {
-		return errors.New("document name is required")
-	}
-
 	if err := r.Validate(request, "create"); err != nil {
 		return err
 	}
 
 	document := documents.NewDocument(request.Resource, request.Values)
 	document.Name = strings.TrimSpace(request.Document)
+	if document.Name == "" {
+		published, err := r.metadata.GetPublished(request.Resource)
+		if err != nil { return err }
+		if published.Definition.NamingRule != "series" {
+			return errors.New("document name is required when no series naming rule is configured")
+		}
+		document.Name, err = r.documents.NextName(ctx, request.Resource)
+		if err != nil { return err }
+	}
 
 	// Validate caller-supplied values, including read-only restrictions.
 	if err := r.validateDocument(ctx, document, request.Values); err != nil {
