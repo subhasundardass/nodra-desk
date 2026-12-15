@@ -79,6 +79,8 @@ func MigrateSystemTableNames(ctx context.Context, db *sql.DB, dialect SQLDialect
 	}
 	pairs := [][2]string{
 		{"tbl_name_series", "name_series"},
+		{"tbl_nameseries", "name_series"},
+		{"tbl_name series", "name_series"},
 		{"tbl_report_defination", "report_defination"},
 		{"tbl_report_definition", "report_definition"},
 	}
