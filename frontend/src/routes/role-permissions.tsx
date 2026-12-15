@@ -50,6 +50,7 @@ function RolePermissionsPage() {
     setDirty(false);
   }, [role, doctypes.data, saved.data]);
 
+  const allRows = useMemo(() => Object.values(draft).sort((a, b) => a.doctype.localeCompare(b.doctype)), [draft]);
   const modules = useMemo(() => [...new Set((doctypes.data ?? []).map((item) => item.definition.module).filter(Boolean))].sort(), [doctypes.data]);
   const rows = useMemo(() => Object.values(draft)
     .filter((permission) => {
@@ -64,7 +65,7 @@ function RolePermissionsPage() {
       return moduleA.localeCompare(moduleB) || a.doctype.localeCompare(b.doctype);
     }), [draft, doctypes.data, moduleFilter, searchTerm]);
   const save = useMutation({
-    mutationFn: () => saveRolePermissions(role.trim(), rows),
+    mutationFn: () => saveRolePermissions(role.trim(), allRows),
     onSuccess: async () => {
       setDirty(false);
       await client.invalidateQueries({ queryKey: ["role-permissions", role] });
