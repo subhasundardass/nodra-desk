@@ -1052,6 +1052,7 @@ input[type="number"],
 }
 
 
+<<<<<<< HEAD
 /* Report Builder — shared compact ERP workspace styling. */
 .reports-page { display: flex; min-width: 0; flex-direction: column; gap: 12px; }
 .reports-layout { display: grid; min-width: 0; grid-template-columns: minmax(210px, 245px) minmax(0, 1fr); align-items: start; gap: 12px; }
@@ -1065,6 +1066,19 @@ input[type="number"],
 .report-list-item.active { border-color: #d5e5f5; color: #004578; background: #e5f1fb; }
 .report-list-item strong { overflow: hidden; color: inherit; font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .report-list-item span, .reports-muted { color: #666; font-size: 11px; line-height: 1.45; }
+=======
+/* Report Builder */
+.reports-layout { display: grid; grid-template-columns: minmax(220px, 260px) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.reports-sidebar, .reports-editor, .reports-results { min-width: 0; padding: 10px; }
+.reports-sidebar-heading, .reports-editor-heading, .reports-section-title, .reports-results-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.reports-sidebar-heading h2, .reports-editor-heading h2, .reports-results-heading h2 { margin: 0; font-size: 1rem; font-weight: 650; color: #172033; }
+.reports-sidebar-heading > span, .reports-results-heading > span { color: #64748b; font-size: .75rem; }
+.reports-list { display: grid; gap: .35rem; margin-top: .9rem; }
+.report-list-item { display: grid; gap: .2rem; width: 100%; border: 1px solid transparent; border-radius: .55rem; padding: .65rem .7rem; text-align: left; background: transparent; }
+.report-list-item:hover, .report-list-item.active { background: #f1f5f9; border-color: #dbe3ed; }
+.report-list-item strong { color: #1e293b; font-size: .82rem; font-weight: 600; }
+.report-list-item span, .reports-muted { color: #64748b; font-size: .75rem; }
+>>>>>>> e825796 (Update Report Style)
 .reports-editor-heading { align-items: flex-start; }
 .reports-editor-heading > div:first-child { min-width: 0; }
 .reports-editor-heading p, .reports-results-heading p { margin: 3px 0 0; color: #666; font-size: 11px; }
