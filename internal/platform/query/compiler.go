@@ -56,9 +56,6 @@ func (c *Compiler) compile(def metadata.Definition, related map[string]metadata.
 	if len(request.Fields) > 100 || len(request.Sort) > 10 || len(request.Filters) > 100 || len(request.GroupBy) > 20 || len(request.Aggregates) > 20 {
 		return Compiled{}, fmt.Errorf("%w: query exceeds field, sort, or filter limits", ErrInvalidQuery)
 	}
-	if request.Limit > 0 && request.Limit < 1 {
-		return Compiled{}, fmt.Errorf("%w: invalid limit", ErrInvalidQuery)
-	}
 
 	s := &compileState{compiler:c, joins:map[string]string{}, base:def, related:related}
 	table := platformschema.TableName(def.Name)
@@ -86,7 +83,7 @@ func (c *Compiler) compile(def metadata.Definition, related map[string]metadata.
 		for _, aggregate := range request.Aggregates {
 			expr, err := s.compileAggregate(aggregate); if err != nil { return Compiled{}, err }
 			alias := aggregate.Alias
-			if alias == "" { alias = strings.ToLower(aggregate.Function)+"_"+strings.ReplaceAll(aggregate.Field, ".", "_") }
+			if alias == "" { alias = strings.ToLower(aggregate.Function)+"_"+strings.ReplaceAll(aggregate.Field, ".", "_"); if aggregate.Field == "*" { alias = "count_all" } }
 			if !identifierPattern.MatchString(alias) { return Compiled{}, fmt.Errorf("%w: invalid aggregate alias %q", ErrInvalidQuery, alias) }
 			selected = append(selected, expr+" AS "+quoteAlias(alias))
 		}
@@ -116,6 +113,58 @@ func (c *Compiler) compile(def metadata.Definition, related map[string]metadata.
 		if clause != "" { where = append(where, clause) }
 	}
 
+	// Resolve sort expressions before rendering JOIN clauses. A sort on a
+	// related field may introduce a Link join that must be present in FROM.
+	order := make([]string, 0, len(request.Sort)+1)
+	if !count {
+		seenSort := make(map[string]bool, len(request.Sort)+1)
+		for _, item := range request.Sort {
+			if seenSort[item.Field] { return Compiled{}, fmt.Errorf("%w: duplicate sort field %q", ErrInvalidQuery, item.Field) }
+			var expr string
+			if len(groupExpressions) > 0 {
+				isGroupField := false
+				for _, groupField := range request.GroupBy { if groupField == item.Field { isGroupField = true; break } }
+				if isGroupField {
+					var err error
+					expr, err = s.resolve(item.Field)
+					if err != nil { return Compiled{}, err }
+				} else {
+					alias := ""
+					for _, aggregate := range request.Aggregates {
+						candidate := aggregate.Alias
+						if candidate == "" { candidate = strings.ToLower(aggregate.Function)+"_"+strings.ReplaceAll(aggregate.Field, ".", "_"); if aggregate.Field == "*" { candidate = "count_all" } }
+						if candidate == item.Field { alias = candidate; break }
+					}
+					if alias == "" { return Compiled{}, fmt.Errorf("%w: grouped reports can only sort by group fields or aggregate aliases", ErrInvalidQuery) }
+					expr = quoteIdentifier(alias)
+				}
+			} else {
+				var err error
+				expr, err = s.resolve(item.Field)
+				if err != nil { return Compiled{}, err }
+			}
+			direction := "ASC"
+			if item.Desc { direction = "DESC" }
+			order = append(order, expr+" "+direction)
+			seenSort[item.Field] = true
+		}
+		if len(order) == 0 {
+			if len(groupExpressions) > 0 {
+				order = append(order, groupExpressions...)
+			} else {
+				order = append(order, "t0."+quoteIdentifier("name")+" ASC")
+			}
+		} else if len(groupExpressions) > 0 {
+			for i, groupField := range request.GroupBy {
+				if !seenSort[groupField] { order = append(order, groupExpressions[i]+" ASC") }
+			}
+		} else if !seenSort["name"] {
+			// Stable tie-breaking prevents records with equal sort values from
+			// moving unpredictably between offset-based pages.
+			order = append(order, "t0."+quoteIdentifier("name")+" ASC")
+		}
+	}
+
 	var b strings.Builder
 	b.WriteString("SELECT ")
 	b.WriteString(selectSQL)
@@ -128,17 +177,6 @@ func (c *Compiler) compile(def metadata.Definition, related map[string]metadata.
 	if count && len(groupExpressions) > 0 { return Compiled{SQL: "SELECT COUNT(*) FROM ("+b.String()+") AS grouped_count", Args: s.args}, nil }
 
 	if !count {
-		order := make([]string, 0, len(request.Sort))
-		for _, item := range request.Sort {
-			expr, err := s.resolve(item.Field)
-			if err != nil { return Compiled{}, err }
-			direction := "ASC"
-			if item.Desc { direction = "DESC" }
-			order = append(order, expr+" "+direction)
-		}
-		if len(order) == 0 {
-			if len(groupExpressions) > 0 { order = append(order, groupExpressions...) } else { order = append(order, "t0."+quoteIdentifier("name")+" ASC") }
-		}
 		b.WriteString(" ORDER BY ")
 		b.WriteString(strings.Join(order, ", "))
 		b.WriteString(" LIMIT ")

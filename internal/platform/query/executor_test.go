@@ -49,3 +49,31 @@ func TestExecutorListsAcrossMetadataLink(t *testing.T) {
 	if result.Total!=1 || len(result.Rows)!=1 { t.Fatalf("unexpected result: %#v",result) }
 	if result.Rows[0]["name"]!="INV-1" || result.Rows[0]["customer.customer_name"]!="Acme Tea" { t.Fatalf("unexpected row: %#v",result.Rows[0]) }
 }
+
+func TestExecutorPaginationIsStableWhenSortValuesTie(t *testing.T) {
+	ctx := context.Background()
+	db, err := sql.Open("sqlite", "file:"+t.Name()+"?mode=memory&cache=shared")
+	if err != nil { t.Fatal(err) }
+	defer db.Close()
+	def := metadata.Normalize(metadata.Definition{Name: "SalesInvoice", Module: "Accounts", Fields: []metadata.Field{
+		{Fieldname: "amount", Label: "Amount", Fieldtype: "Currency"},
+	}})
+	amountColumn := "f_" + def.Fields[0].FieldID
+	if _, err := db.ExecContext(ctx, fmt.Sprintf("CREATE TABLE tbl_salesinvoice (name TEXT PRIMARY KEY, %q NUMERIC)", amountColumn)); err != nil { t.Fatal(err) }
+	for _, name := range []string{"INV-3", "INV-1", "INV-2"} {
+		if _, err := db.ExecContext(ctx, fmt.Sprintf("INSERT INTO tbl_salesinvoice (name,%q) VALUES (?,?)", amountColumn), name, 100); err != nil { t.Fatal(err) }
+	}
+	compiler, _ := NewCompiler(SQLite)
+	executor, _ := NewExecutor(db, compiler)
+	request := Request{Fields: []string{"name", "amount"}, Sort: []Sort{{Field: "amount", Desc: true}}, Limit: 1}
+	var names []string
+	for offset := 0; offset < 3; offset++ {
+		request.Offset = offset
+		result, err := executor.List(ctx, def, nil, request)
+		if err != nil { t.Fatal(err) }
+		if len(result.Rows) != 1 { t.Fatalf("expected one row at offset %d, got %#v", offset, result.Rows) }
+		names = append(names, result.Rows[0]["name"].(string))
+	}
+	want := []string{"INV-1", "INV-2", "INV-3"}
+	for i := range want { if names[i] != want[i] { t.Fatalf("unstable page order: got %v, want %v", names, want) } }
+}

@@ -98,3 +98,75 @@ func TestCompileRejectsInvalidAggregate(t *testing.T) {
 		}
 	}
 }
+
+func TestCompileSortOnlyRelatedFieldAddsJoinAndStableTieBreaker(t *testing.T) {
+	def, related := testDefinitions()
+	compiler, _ := NewCompiler(SQLite)
+	got, err := compiler.Compile(def, related, Request{
+		Fields: []string{"name"},
+		Sort: []Sort{{Field: "customer.customer_name", Desc: true}},
+		Limit: 25,
+	})
+	if err != nil { t.Fatal(err) }
+	if !strings.Contains(got.SQL, "LEFT JOIN") || !strings.Contains(got.SQL, "ORDER BY j1.") {
+		t.Fatalf("related sort must add its join before SQL rendering: %s", got.SQL)
+	}
+	if !strings.Contains(got.SQL, "\"name\" ASC") {
+		t.Fatalf("sort must include deterministic name tie-breaker: %s", got.SQL)
+	}
+}
+
+func TestCompileNestedMixedFilterGroups(t *testing.T) {
+	def, related := testDefinitions()
+	compiler, _ := NewCompiler(Postgres)
+	request := Request{Fields: []string{"name"}, Filters: []Filter{
+		{And: []Filter{
+			{Field: "status", Operator: OpEqual, Value: "Open"},
+			{Or: []Filter{
+				{Field: "amount", Operator: OpGreater, Value: 100},
+				{Field: "amount", Operator: OpBetween, Values: []any{10, 20}},
+			}},
+		}},
+		{Field: "status", Operator: OpNotEqual, Value: "Paid"},
+	}}
+	got, err := compiler.Compile(def, related, request)
+	if err != nil { t.Fatal(err) }
+	if !strings.Contains(got.SQL, " AND ") || !strings.Contains(got.SQL, " OR ") {
+		t.Fatalf("expected nested AND/OR predicates: %s", got.SQL)
+	}
+	if len(got.Args) != 5 { t.Fatalf("expected 5 bound arguments, got %#v", got.Args) }
+}
+
+func TestCompileGroupedSortAllowsOnlyGroupFieldsAndAggregateAliases(t *testing.T) {
+	def, related := testDefinitions()
+	compiler, _ := NewCompiler(SQLite)
+	request := Request{
+		GroupBy: []string{"status"},
+		Aggregates: []Aggregate{{Field: "amount", Function: "SUM", Alias: "total_amount"}},
+		Sort: []Sort{{Field: "total_amount", Desc: true}},
+	}
+	got, err := compiler.Compile(def, related, request)
+	if err != nil { t.Fatal(err) }
+	if !strings.Contains(got.SQL, "ORDER BY \"total_amount\" DESC") {
+		t.Fatalf("aggregate alias sort missing: %s", got.SQL)
+	}
+	request.Sort = []Sort{{Field: "amount", Desc: true}}
+	if _, err := compiler.Compile(def, related, request); err == nil {
+		t.Fatal("expected rejection of ungrouped, non-aggregate sort field")
+	}
+}
+
+func TestCompileGroupedSortSupportsDefaultCountAllAlias(t *testing.T) {
+	def, related := testDefinitions()
+	compiler, _ := NewCompiler(SQLite)
+	request := Request{
+		GroupBy: []string{"status"},
+		Aggregates: []Aggregate{{Field: "*", Function: "COUNT"}},
+		Sort: []Sort{{Field: "count_all", Desc: true}},
+	}
+	got, err := compiler.Compile(def, related, request)
+	if err != nil { t.Fatal(err) }
+	if !strings.Contains(got.SQL, "COUNT(*) AS \"count_all\"") || !strings.Contains(got.SQL, "ORDER BY \"count_all\" DESC") {
+		t.Fatalf("default COUNT(*) alias should be stable and sortable: %s", got.SQL)
+	}
+}

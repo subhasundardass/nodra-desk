@@ -129,7 +129,7 @@ export type DocTypeInfo = {
     module: string;
     is_child?: boolean;
     is_virtual?: boolean;
-    fields?: { fieldname: string; label: string; fieldtype: string }[];
+    fields?: { fieldname: string; label: string; fieldtype: string; options?: string | string[] }[];
     workflow?: { state_field: string; transitions: { id: string; from: string; action: string; to: string }[] };
   };
 };
@@ -225,4 +225,102 @@ export async function transitionDocument(doctype: string, name: string, action: 
     const body = await response.json().catch(() => ({}));
     throw new Error(body.error ?? "Could not apply workflow transition");
   }
+}
+
+
+export type ReportFilter = {
+  field?: string;
+  operator?: string;
+  value?: unknown;
+  values?: unknown[];
+  and?: ReportFilter[];
+  or?: ReportFilter[];
+};
+export type ReportSort = { field: string; desc?: boolean };
+export type ReportAggregate = { field: string; function: string; alias?: string };
+export type ReportQuery = {
+  fields?: string[];
+  filters?: ReportFilter[];
+  group_by?: string[];
+  aggregates?: ReportAggregate[];
+  sort?: ReportSort[];
+  limit?: number;
+  offset?: number;
+};
+export type ReportDefinition = {
+  name: string;
+  title: string;
+  doctype: string;
+  query: ReportQuery;
+  shared: boolean;
+  owner?: string;
+  created_at?: string;
+  updated_at?: string;
+};
+export type ReportResult = {
+  rows: Record<string, unknown>[];
+  total: number;
+  limit: number;
+  offset: number;
+};
+
+export async function listSavedReports(): Promise<ReportDefinition[]> {
+  if (isDesktop()) {
+    const service = await desktopService();
+    return service.ListReports(sessionToken()) as Promise<ReportDefinition[]>;
+  }
+  const result = await adminJSON<{ items: ReportDefinition[] }>("/api/v1/reports");
+  return result.items ?? [];
+}
+
+export async function saveSavedReport(definition: ReportDefinition, create = false): Promise<ReportDefinition> {
+  if (isDesktop()) {
+    const service = await desktopService();
+    return service.SaveReport(sessionToken(), definition) as Promise<ReportDefinition>;
+  }
+  return adminJSON<ReportDefinition>(
+    create ? "/api/v1/reports" : `/api/v1/reports/${encodeURIComponent(definition.name)}`,
+    { method: create ? "POST" : "PUT", body: JSON.stringify(definition) },
+  );
+}
+
+export async function deleteSavedReport(name: string): Promise<void> {
+  if (isDesktop()) {
+    const service = await desktopService();
+    await service.DeleteReport(sessionToken(), name);
+    return;
+  }
+  await adminJSON<void>(`/api/v1/reports/${encodeURIComponent(name)}`, { method: "DELETE" });
+}
+
+export async function runReportQuery(doctype: string, query: ReportQuery): Promise<ReportResult> {
+  if (isDesktop()) {
+    const service = await desktopService();
+    return service.RunQuery(sessionToken(), doctype, query) as Promise<ReportResult>;
+  }
+  return adminJSON<ReportResult>(`/api/v1/reports/${encodeURIComponent(doctype)}/run`, {
+    method: "POST",
+    body: JSON.stringify(query),
+  });
+}
+
+export type ReportCSVExport = { csv: string; truncated: boolean };
+
+export async function exportReportCSV(doctype: string, query: ReportQuery): Promise<ReportCSVExport> {
+  if (isDesktop()) {
+    const service = await desktopService();
+    return service.ExportReportCSV(sessionToken(), doctype, query) as Promise<ReportCSVExport>;
+  }
+  const response = await apiRequest(`/api/v1/reports/${encodeURIComponent(doctype)}/export`, {
+    method: "POST",
+    body: JSON.stringify(query),
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.error ?? "Could not export report");
+  }
+  return {
+    csv: await response.text(),
+    truncated: response.headers.get("X-Export-Truncated") === "true",
+  };
 }

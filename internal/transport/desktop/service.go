@@ -3,6 +3,7 @@ package desktop
 import (
 	"context"
 	"errors"
+	"strconv"
 	"strings"
 
 	"github.com/incurl/nodra-desk/internal/modules/jobs"
@@ -10,6 +11,7 @@ import (
 	"github.com/incurl/nodra-desk/internal/platform/metadata"
 	"github.com/incurl/nodra-desk/internal/platform/permissions"
 	platformquery "github.com/incurl/nodra-desk/internal/platform/query"
+	platformreports "github.com/incurl/nodra-desk/internal/platform/reports"
 	platformruntime "github.com/incurl/nodra-desk/internal/platform/runtime"
 )
 
@@ -170,4 +172,64 @@ func (s *Service) RunQuery(ctx context.Context, token, doctype string, request p
 	for _, role := range user.Roles { roles = append(roles, role.Name) }
 	if s.runtime == nil { return platformquery.Result{}, errors.New("runtime is required") }
 	return s.runtime.Query(ctx, platformruntime.Request{Resource:doctype, Method:doctype+".query", Roles:roles}, request)
+}
+
+func (s *Service) ListReports(ctx context.Context, token string) ([]platformreports.Definition, error) {
+	if s.auth == nil { return nil, errors.New("authentication service is required") }
+	user, err := s.auth.Authenticate(ctx, token)
+	if err != nil { return nil, err }
+	if s.runtime == nil || s.runtime.ReportRepository() == nil { return nil, errors.New("report catalog is unavailable") }
+	canManage := false
+	for _, role := range user.Roles {
+		if strings.EqualFold(role.Name, "Administrator") || strings.EqualFold(role.Name, "System Manager") { canManage = true }
+	}
+	return s.runtime.ReportRepository().List(ctx, strconv.Itoa(user.ID), canManage)
+}
+
+func (s *Service) SaveReport(ctx context.Context, token string, definition platformreports.Definition) (platformreports.Definition, error) {
+	if s.auth == nil { return platformreports.Definition{}, errors.New("authentication service is required") }
+	user, err := s.auth.Authenticate(ctx, token)
+	if err != nil { return platformreports.Definition{}, err }
+	if s.runtime == nil || s.runtime.ReportRepository() == nil { return platformreports.Definition{}, errors.New("report catalog is unavailable") }
+	roles := make([]string, 0, len(user.Roles))
+	canManage := false
+	for _, role := range user.Roles {
+		roles = append(roles, role.Name)
+		if strings.EqualFold(role.Name, "Administrator") || strings.EqualFold(role.Name, "System Manager") { canManage = true }
+	}
+	if err := s.runtime.ValidateQuery(ctx, platformruntime.Request{Resource:definition.DocType, Method:definition.DocType+".query", Roles:roles}, definition.Query); err != nil {
+		return platformreports.Definition{}, err
+	}
+	return s.runtime.ReportRepository().Save(ctx, strconv.Itoa(user.ID), definition, canManage)
+}
+
+func (s *Service) DeleteReport(ctx context.Context, token, name string) error {
+	if s.auth == nil { return errors.New("authentication service is required") }
+	user, err := s.auth.Authenticate(ctx, token)
+	if err != nil { return err }
+	if s.runtime == nil || s.runtime.ReportRepository() == nil { return errors.New("report catalog is unavailable") }
+	canManage := false
+	for _, role := range user.Roles {
+		if strings.EqualFold(role.Name, "Administrator") || strings.EqualFold(role.Name, "System Manager") { canManage = true }
+	}
+	return s.runtime.ReportRepository().Delete(ctx, name, strconv.Itoa(user.ID), canManage)
+}
+
+type ReportCSVExport struct {
+	CSV string `json:"csv"`
+	Truncated bool `json:"truncated"`
+}
+
+func (s *Service) ExportReportCSV(ctx context.Context, token, doctype string, request platformquery.Request) (ReportCSVExport, error) {
+	if s.auth == nil { return ReportCSVExport{}, errors.New("authentication service is required") }
+	user, err := s.auth.Authenticate(ctx, token)
+	if err != nil { return ReportCSVExport{}, err }
+	if s.runtime == nil { return ReportCSVExport{}, errors.New("runtime is required") }
+	roles := make([]string, 0, len(user.Roles))
+	for _, role := range user.Roles { roles = append(roles, role.Name) }
+	content, truncated, err := s.runtime.ExportCSV(ctx, platformruntime.Request{
+		Resource: doctype, Method: doctype + ".query", Roles: roles,
+	}, request)
+	if err != nil { return ReportCSVExport{}, err }
+	return ReportCSVExport{CSV: content, Truncated: truncated}, nil
 }

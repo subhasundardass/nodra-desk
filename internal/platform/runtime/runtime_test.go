@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 	"testing"
 
 	"entgo.io/ent/dialect"
@@ -782,4 +783,33 @@ func TestRuntimeQueryDeniesWithoutReadPermission(t *testing.T) {
 		Resource:"TestDocument", Method:"query", Role:"Guest",
 	}, platformquery.Request{Fields:[]string{"name"}})
 	if err != ErrPermissionDenied { t.Fatalf("expected permission denied, got %v", err) }
+}
+
+func TestRuntimeExportCSVUsesReadPermissionAndSanitizesCells(t *testing.T) {
+	runtime, repository, _ := newTestRuntimeWithDB(t)
+	ctx := context.Background()
+	for _, doc := range []documents.Document{
+		{DocType: "TestDocument", Name: "DOC-1", Owner: "admin", Values: map[string]any{"title": "=HYPERLINK(\"https://example.com\")"}},
+		{DocType: "TestDocument", Name: "DOC-2", Owner: "admin", Values: map[string]any{"title": "Ordinary record"}},
+	} {
+		if err := repository.Create(ctx, doc); err != nil { t.Fatal(err) }
+	}
+	request := Request{Resource: "TestDocument", Method: "TestDocument.query", Roles: []string{"Administrator"}}
+	content, truncated, err := runtime.ExportCSV(ctx, request, platformquery.Request{
+		Fields: []string{"name", "title"},
+		Sort: []platformquery.Sort{{Field: "name"}},
+	})
+	if err != nil { t.Fatal(err) }
+	if truncated { t.Fatal("two-row export must not be truncated") }
+	if !strings.HasPrefix(content, "\\uFEFF") { t.Fatalf("CSV should include a UTF-8 BOM: %q", content[:min(len(content), 12)]) }
+	if !strings.Contains(content, "'=HYPERLINK") { t.Fatalf("formula-like cell was not neutralized: %s", content) }
+	if !strings.Contains(content, "DOC-2") { t.Fatalf("expected all records in export: %s", content) }
+}
+
+func TestRuntimeExportCSVRequiresReadPermission(t *testing.T) {
+	runtime, _, _ := newTestRuntimeWithDB(t)
+	_, _, err := runtime.ExportCSV(context.Background(), Request{
+		Resource: "TestDocument", Method: "TestDocument.query", Roles: []string{"Guest"},
+	}, platformquery.Request{Fields: []string{"name"}})
+	if err == nil { t.Fatal("expected export to enforce DocType read permission") }
 }

@@ -1090,3 +1090,18 @@ input[type="number"],
 .reports-error { color: #b91c1c; font-size: .78rem; margin-top: .75rem; }
 @media (max-width: 900px) { .reports-layout { grid-template-columns: 1fr; } .reports-sidebar { order: 2; } }
 @media (max-width: 620px) { .reports-form-grid { grid-template-columns: 1fr; } .reports-filter-row { grid-template-columns: 1fr 1fr; } .reports-aggregate-row { grid-template-columns: 1fr 1fr; } .reports-shared { grid-column: 1 / -1; } .reports-editor-heading { flex-direction: column; } }
+
+
+/* Advanced report filters, sorting and pagination */
+.reports-filter-group { margin-top: .75rem; padding: .75rem; border: 1px solid #dbe3ed; border-radius: .55rem; background: #f8fafc; }
+.reports-filter-group-heading { display: flex; align-items: center; gap: .6rem; margin-bottom: .55rem; color: #475569; font-size: .75rem; }
+.reports-filter-group-heading select { height: 2rem; border: 1px solid #cbd5e1; border-radius: .4rem; padding: 0 .55rem; background: white; color: #1e293b; font-size: .75rem; font-weight: 650; }
+.reports-filter-group-heading .reports-remove-filter { margin-left: auto; }
+.reports-filter-group > button { margin-top: .6rem; }
+.reports-sort-row { display: grid; grid-template-columns: 1.5rem minmax(120px, 1fr) minmax(120px, .8fr) 2rem 2rem auto; align-items: center; gap: .5rem; margin-top: .5rem; }
+.reports-sort-row select { min-width: 0; height: 2.35rem; border: 1px solid #cbd5e1; border-radius: .45rem; padding: 0 .6rem; background: white; color: #1e293b; font-size: .8rem; }
+.reports-sort-row button:not(.reports-remove-filter) { display: grid; place-items: center; height: 2rem; border-radius: .35rem; color: #64748b; }
+.reports-sort-row button:disabled { opacity: .35; cursor: not-allowed; }
+.reports-sort-priority { color: #64748b; font-size: .75rem; text-align: center; }
+.reports-pagination { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: .85rem; }
+@media (max-width: 620px) { .reports-sort-row { grid-template-columns: 1.25rem 1fr 1fr 1.75rem 1.75rem; } .reports-sort-row .reports-remove-filter { grid-column: 2 / -1; text-align: left; } .reports-filter-group-heading { flex-wrap: wrap; } .reports-pagination { align-items: flex-start; flex-direction: column; } }

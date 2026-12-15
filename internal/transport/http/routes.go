@@ -36,6 +36,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/reports/{name}/execute", s.runSavedReport)
 	// Ad-hoc query execution remains available for report previews.
 	mux.HandleFunc("POST /api/v1/reports/{doctype}/run", s.runReport)
+	mux.HandleFunc("POST /api/v1/reports/{doctype}/export", s.exportReportCSV)
 
 	// Generic document routes.
 	mux.HandleFunc("GET /api/v1/documents/{doctype}", s.listDocuments)
