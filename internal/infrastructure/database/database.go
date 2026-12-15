@@ -46,6 +46,10 @@ func Open(ctx context.Context, cfg config.Config) (*Database, error) {
 		db.Close()
 		return nil, fmt.Errorf("connect to %s database: %w", cfg.Database.Driver, err)
 	}
+	if err := initializePermissionSchema(ctx, db); err != nil {
+		db.Close()
+		return nil, err
+	}
 	client := ent.NewClient(ent.Driver(entsql.OpenDB(dialectName, db)))
 	if cfg.Database.AutoMigrate {
 		if err := client.Schema.Create(ctx); err != nil {
@@ -57,6 +61,7 @@ func Open(ctx context.Context, cfg config.Config) (*Database, error) {
 }
 
 func (d *Database) Client() *ent.Client { return d.client }
+func (d *Database) SQLDB() *sql.DB { return d.sqlDB }
 func (d *Database) Close() error {
 	if d == nil || d.client == nil {
 		return nil
