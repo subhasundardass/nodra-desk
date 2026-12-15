@@ -104,11 +104,10 @@ func (r *Repository) NextName(ctx context.Context, docType string) (string, erro
 	if definition.NamingRule != "series" || strings.Count(definition.NamingSeries, "#") == 0 {
 		return "", fmt.Errorf("DocType %q does not define series naming", docType)
 	}
-	if err := r.EnsureNamingSeriesTable(ctx); err != nil { return "", err }
 	pattern := definition.NamingSeries
 	var sequence int64
 	query := "INSERT INTO tbl_naming_series (series, current_value) VALUES ("+r.bind(1)+", 1) " +
-		"ON CONFLICT (series) DO UPDATE SET current_value = tbl_naming_series.current_value + 1 RETURNING current_value"
+		"ON CONFLICT (series) DO UPDATE SET current_value = current_value + 1 RETURNING current_value"
 	if err := r.db.QueryRowContext(ctx, query, pattern).Scan(&sequence); err != nil {
 		return "", fmt.Errorf("allocate naming series for %s: %w", docType, err)
 	}
