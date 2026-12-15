@@ -56,7 +56,7 @@ function RootComponent() {
   const sidebarCollapsed = sidebarPreference ?? isCompactWindow;
 
   useEffect(() => {
-    const media = window.matchMedia("(max-width: 1200px)");
+    const media = window.matchMedia("(max-width: 1100px)");
     const storedPreference = window.localStorage.getItem("nodra-desk.sidebar-collapsed");
     if (storedPreference === "true") setSidebarPreference(true);
     if (storedPreference === "false") setSidebarPreference(false);
