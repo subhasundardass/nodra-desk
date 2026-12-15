@@ -343,6 +343,7 @@ func (d Definition) Validate() error {
 		}
 
 		transitionIDs := make(map[string]bool)
+		transitionRoutes := make(map[string]bool)
 		for i, transition := range workflow.Transitions {
 			path := fmt.Sprintf("workflow.transitions[%d]", i)
 
@@ -357,6 +358,9 @@ func (d Definition) Validate() error {
 				add(path+".id", "must be a unique generated transition identifier")
 			}
 			transitionIDs[transition.ID] = true
+			routeKey := transition.From + "\x00" + transition.Action
+			if transitionRoutes[routeKey] { add(path, "from/action combination must be unique") }
+			transitionRoutes[routeKey] = true
 
 		}
 	}
