@@ -228,9 +228,14 @@ export async function transitionDocument(doctype: string, name: string, action: 
 }
 
 
+export type ReportOperator =
+  | "eq" | "ne" | "gt" | "gte" | "lt" | "lte"
+  | "contains" | "starts_with" | "ends_with"
+  | "in" | "not_in" | "is_null" | "not_null" | "between";
+
 export type ReportFilter = {
   field?: string;
-  operator?: string;
+  operator?: ReportOperator;
   value?: unknown;
   values?: unknown[];
   and?: ReportFilter[];
