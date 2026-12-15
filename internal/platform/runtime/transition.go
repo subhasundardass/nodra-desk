@@ -75,6 +75,7 @@ func (r *Runtime) Transition(ctx context.Context, request Request, action string
 	}
 	if err := r.validateDocument(ctx, document, nil); err != nil { return err }
 	if err := r.documents.Update(ctx, document); err != nil { return err }
+	document.Revision++
 	if r.hooks != nil {
 		if err := r.hooks.Run("after_workflow_transition", &document); err != nil { return err }
 	}
