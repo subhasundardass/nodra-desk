@@ -26,3 +26,14 @@ func (r *Runtime) Query(ctx context.Context, request Request, queryRequest query
 	if err != nil { return query.Result{}, fmt.Errorf("query %s: %w", request.Resource, err) }
 	return result, nil
 }
+
+// ValidateQuery checks read permission and query metadata without running the query.
+func (r *Runtime) ValidateQuery(ctx context.Context, request Request, queryRequest query.Request) error {
+	if r == nil || r.queries == nil || r.metadata == nil { return errors.New("runtime query engine is not configured") }
+	if err := r.Validate(request, "read"); err != nil { return err }
+	published, err := r.metadata.GetPublished(request.Resource)
+	if err != nil { return err }
+	related := make(map[string]metadata.Definition)
+	for _, item := range r.metadata.ListPublished() { related[item.Definition.Name] = item.Definition }
+	return r.queries.Validate(published.Definition, related, queryRequest)
+}

@@ -27,7 +27,14 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/meta/doctypes/validate", s.validateDocType)
 	mux.HandleFunc("POST /api/v1/meta/doctypes/{name}/migration-plan", s.planDocTypeMigration)
 
-	// Metadata-driven reports use the same permission-checked Query Engine.
+	// Saved report definitions and metadata-driven execution.
+	mux.HandleFunc("GET /api/v1/reports", s.listReports)
+	mux.HandleFunc("POST /api/v1/reports", s.saveReport)
+	mux.HandleFunc("GET /api/v1/reports/{name}", s.getSavedReport)
+	mux.HandleFunc("PUT /api/v1/reports/{name}", s.saveReport)
+	mux.HandleFunc("DELETE /api/v1/reports/{name}", s.deleteReport)
+	mux.HandleFunc("POST /api/v1/reports/{name}/execute", s.runSavedReport)
+	// Ad-hoc query execution remains available for report previews.
 	mux.HandleFunc("POST /api/v1/reports/{doctype}/run", s.runReport)
 
 	// Generic document routes.

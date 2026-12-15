@@ -7,6 +7,7 @@ import (
 	"github.com/incurl/nodra-desk/internal/platform/methods"
 	"github.com/incurl/nodra-desk/internal/platform/permissions"
 	"github.com/incurl/nodra-desk/internal/platform/query"
+	"github.com/incurl/nodra-desk/internal/platform/reports"
 	platformregistry "github.com/incurl/nodra-desk/internal/platform/registry"
 )
 
@@ -18,6 +19,7 @@ type Runtime struct {
 	permissions *permissions.Service
 	documents   *documents.Service
 	queries     *query.Executor
+	reportDefinitions *reports.Repository
 	hooks       *hooks.Registry
 }
 
@@ -37,6 +39,17 @@ func New(
 		resources: resources, methods: methodRegistry, metadata: metadataService,
 		permissions: permissionService, documents: documentService, hooks: hookRegistry,
 	}
+}
+
+// SetReportRepository attaches the saved report definition catalog.
+func (r *Runtime) SetReportRepository(repository *reports.Repository) {
+	if r != nil { r.reportDefinitions = repository }
+}
+
+// ReportRepository returns the saved report definition catalog.
+func (r *Runtime) ReportRepository() *reports.Repository {
+	if r == nil { return nil }
+	return r.reportDefinitions
 }
 
 // SetQueryExecutor attaches the metadata-aware SQL query engine to the runtime.

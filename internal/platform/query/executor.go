@@ -46,3 +46,11 @@ func (e *Executor) List(ctx context.Context, def metadata.Definition, related ma
 	if err:=rows.Err(); err!=nil { return Result{},fmt.Errorf("iterate query rows: %w",err) }
 	return result,nil
 }
+
+// Validate checks a query against published metadata without executing SQL.
+func (e *Executor) Validate(def metadata.Definition, related map[string]metadata.Definition, request Request) error {
+	if e == nil || e.compiler == nil { return fmt.Errorf("query executor is not configured") }
+	if _, err := e.compiler.Compile(def, related, request); err != nil { return err }
+	if _, err := e.compiler.CompileCount(def, related, request); err != nil { return err }
+	return nil
+}

@@ -12,6 +12,7 @@ import (
 	"github.com/incurl/nodra-desk/internal/platform/permissions"
 	"github.com/incurl/nodra-desk/internal/platform/registry"
 	platformquery "github.com/incurl/nodra-desk/internal/platform/query"
+	platformreports "github.com/incurl/nodra-desk/internal/platform/reports"
 	platformschema "github.com/incurl/nodra-desk/internal/platform/schema"
 	platformruntime "github.com/incurl/nodra-desk/internal/platform/runtime"
 )
@@ -147,6 +148,8 @@ func NewRuntime(
 	if err != nil { return nil, fmt.Errorf("initialize query compiler: %w", err) }
 	queryExecutor, err := platformquery.NewExecutor(db.SQLDB(), queryCompiler)
 	if err != nil { return nil, fmt.Errorf("initialize query executor: %w", err) }
+	reportRepository, err := platformreports.NewRepository(db.SQLDB(), db.IsPostgres())
+	if err != nil { return nil, fmt.Errorf("initialize report definitions: %w", err) }
 
 	runtime := platformruntime.New(
 		resourceRegistry,
@@ -157,5 +160,6 @@ func NewRuntime(
 		hookRegistry,
 	)
 	runtime.SetQueryExecutor(queryExecutor)
+	runtime.SetReportRepository(reportRepository)
 	return runtime, nil
 }
