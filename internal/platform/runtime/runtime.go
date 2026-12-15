@@ -29,7 +29,7 @@ func New(
 	hookRegistry *hooks.Registry,
 ) *Runtime {
 	if permissionService == nil {
-		permissionService = permissionsFromMetadata(metadataService)
+		permissionService = permissions.NewService(nil)
 	}
 
 	return &Runtime{
@@ -42,29 +42,3 @@ func New(
 	}
 }
 
-func permissionsFromMetadata(service *metadata.Service) *permissions.Service {
-	if service == nil {
-		return permissions.NewService(nil)
-	}
-
-	var records []permissions.Permission
-
-	for _, published := range service.ListPublished() {
-		definition := published.Definition
-
-		for _, permission := range definition.Permissions {
-			records = append(records, permissions.Permission{
-				Role:     permission.Role,
-				Resource: definition.Name,
-				Read:     permission.Read,
-				Create:   permission.Create,
-				Update:   permission.Write,
-				Delete:   permission.Delete,
-				Submit:   permission.Submit,
-				Cancel:   permission.Cancel,
-			})
-		}
-	}
-
-	return permissions.NewService(records)
-}
