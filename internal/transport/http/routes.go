@@ -41,6 +41,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/documents/{doctype}/{name}/transitions/{action}", s.transitionDocument)
 
 	// Permission administration is restricted to Administrator / System Manager.
+	mux.HandleFunc("GET /api/v1/admin/permissions/roles", s.listPermissionRoles)
 	mux.HandleFunc("GET /api/v1/admin/permissions/roles/{role}", s.getRolePermissions)
 	mux.HandleFunc("PUT /api/v1/admin/permissions/roles/{role}", s.saveRolePermissions)
 	mux.HandleFunc("GET /api/v1/admin/permissions/workflows/{doctype}", s.getWorkflowPermissions)
