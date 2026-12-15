@@ -33,7 +33,7 @@ func TestEnsurePublishedTablesCreatesTypedDocTypeTable(t *testing.T) {
 		t.Fatalf("ensure published tables: %v", err)
 	}
 
-	rows, err := db.Query("PRAGMA table_info(\"dt_customer\")")
+	rows, err := db.Query("PRAGMA table_info(\"tbl_customer\")")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +75,7 @@ func TestEnsurePublishedTablesSkipsVirtualAndSingleDocTypes(t *testing.T) {
 		t.Fatalf("ensure published tables: %v", err)
 	}
 
-	for _, name := range []string{"dt_virtualreport", "dt_settings"} {
+	for _, name := range []string{"tbl_virtualreport", "tbl_settings"} {
 		var count int
 		if err := db.QueryRow("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?", name).Scan(&count); err != nil {
 			t.Fatal(err)

@@ -114,12 +114,12 @@ func validPreview() MigrationPreview {
 		DesiredSchema: schema.DocTypeSchema{
 			DocType: "Customer",
 			Table: schema.TableSchema{
-				Name: "dt_customer",
+				Name: "tbl_customer",
 			},
 		},
 		Plan: schema.MigrationPlan{
 			DocType: "Customer",
-			Table:   "dt_customer",
+			Table:   "tbl_customer",
 		},
 	}
 }
@@ -243,8 +243,8 @@ func TestServicePreviewCreatesNewTable(t *testing.T) {
 	if preview.DocType != "Customer" {
 		t.Fatalf("DocType = %q, want Customer", preview.DocType)
 	}
-	if preview.Plan.Table != "dt_customer" {
-		t.Fatalf("table = %q, want dt_customer", preview.Plan.Table)
+	if preview.Plan.Table != "tbl_customer" {
+		t.Fatalf("table = %q, want tbl_customer", preview.Plan.Table)
 	}
 	if executor.called {
 		t.Fatal("Preview() must not execute the migration")
@@ -270,7 +270,7 @@ func TestServicePreviewInspectsExistingTable(t *testing.T) {
 	introspector := &mockIntrospector{
 		exists: true,
 		table: schema.TableSchema{
-			Name: "dt_customer",
+			Name: "tbl_customer",
 		},
 	}
 
@@ -287,8 +287,8 @@ func TestServicePreviewInspectsExistingTable(t *testing.T) {
 	if preview.ExistingSchema == nil {
 		t.Fatal("expected existing schema in preview")
 	}
-	if preview.ExistingSchema.Name != "dt_customer" {
-		t.Fatalf("existing table = %q, want dt_customer", preview.ExistingSchema.Name)
+	if preview.ExistingSchema.Name != "tbl_customer" {
+		t.Fatalf("existing table = %q, want tbl_customer", preview.ExistingSchema.Name)
 	}
 }
 

@@ -27,13 +27,13 @@ func TestExecutorListsAcrossMetadataLink(t *testing.T) {
 	for _,f:=range base.Fields { switch f.Fieldname { case "customer": customerLink="f_"+f.FieldID; case "amount": amount="f_"+f.FieldID; case "status": status="f_"+f.FieldID } }
 	customerName="f_"+customer.Fields[0].FieldID
 	statements:=[]string{
-		fmt.Sprintf("CREATE TABLE dt_customer (name TEXT PRIMARY KEY, %q TEXT)",customerName),
-		fmt.Sprintf("CREATE TABLE dt_salesinvoice (name TEXT PRIMARY KEY, %q TEXT, %q NUMERIC, %q TEXT)",customerLink,amount,status),
+		fmt.Sprintf("CREATE TABLE tbl_customer (name TEXT PRIMARY KEY, %q TEXT)",customerName),
+		fmt.Sprintf("CREATE TABLE tbl_salesinvoice (name TEXT PRIMARY KEY, %q TEXT, %q NUMERIC, %q TEXT)",customerLink,amount,status),
 	}
 	for _,statement:=range statements { if _,err:=db.ExecContext(ctx,statement); err!=nil { t.Fatal(err) } }
-	if _,err:=db.ExecContext(ctx,fmt.Sprintf("INSERT INTO dt_customer (name,%q) VALUES (?,?)",customerName),"CUS-1","Acme Tea"); err!=nil { t.Fatal(err) }
-	if _,err:=db.ExecContext(ctx,fmt.Sprintf("INSERT INTO dt_salesinvoice (name,%q,%q,%q) VALUES (?,?,?,?)",customerLink,amount,status),"INV-1","CUS-1",1250,"Open"); err!=nil { t.Fatal(err) }
-	if _,err:=db.ExecContext(ctx,fmt.Sprintf("INSERT INTO dt_salesinvoice (name,%q,%q,%q) VALUES (?,?,?,?)",customerLink,amount,status),"INV-2","CUS-1",50,"Paid"); err!=nil { t.Fatal(err) }
+	if _,err:=db.ExecContext(ctx,fmt.Sprintf("INSERT INTO tbl_customer (name,%q) VALUES (?,?)",customerName),"CUS-1","Acme Tea"); err!=nil { t.Fatal(err) }
+	if _,err:=db.ExecContext(ctx,fmt.Sprintf("INSERT INTO tbl_salesinvoice (name,%q,%q,%q) VALUES (?,?,?,?)",customerLink,amount,status),"INV-1","CUS-1",1250,"Open"); err!=nil { t.Fatal(err) }
+	if _,err:=db.ExecContext(ctx,fmt.Sprintf("INSERT INTO tbl_salesinvoice (name,%q,%q,%q) VALUES (?,?,?,?)",customerLink,amount,status),"INV-2","CUS-1",50,"Paid"); err!=nil { t.Fatal(err) }
 
 	compiler,err:=NewCompiler(SQLite); if err!=nil { t.Fatal(err) }
 	executor,err:=NewExecutor(db,compiler); if err!=nil { t.Fatal(err) }

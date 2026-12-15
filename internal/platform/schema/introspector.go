@@ -541,6 +541,7 @@ func defaultValueValue(value sql.NullString) any {
 func isSystemColumn(name string) bool {
 	switch name {
 	case systemIDColumn,
+		"parent_doctype", "parent_id", "parent_field", "idx",
 		systemNameColumn,
 		systemOwnerColumn,
 		systemCreatedAtColumn,
