@@ -122,8 +122,10 @@ func writeReportError(w http.ResponseWriter, err error) {
 		writeJSON(w, http.StatusForbidden, map[string]string{"error":"report access denied"})
 	case errors.Is(err, platformreports.ErrConflict):
 		writeJSON(w, http.StatusConflict, map[string]string{"error":"report already exists"})
-	default:
+	case errors.Is(err, platformreports.ErrInvalidDefinition):
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error":err.Error()})
+	default:
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error":"report operation failed"})
 	}
 }
 

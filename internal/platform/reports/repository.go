@@ -19,6 +19,7 @@ var (
 	ErrNotFound = errors.New("report not found")
 	ErrForbidden = errors.New("report access denied")
 	ErrConflict = errors.New("report already exists")
+	ErrInvalidDefinition = errors.New("invalid report definition")
 )
 
 type Definition struct {
@@ -71,12 +72,12 @@ func validate(def Definition) error {
 	def.Name = strings.TrimSpace(def.Name)
 	def.Title = strings.TrimSpace(def.Title)
 	def.DocType = strings.TrimSpace(def.DocType)
-	if !namePattern.MatchString(def.Name) { return errors.New("report name must be lowercase and use letters, numbers, hyphens or underscores") }
-	if def.Title == "" || len(def.Title) > 120 { return errors.New("report title is required and must be at most 120 characters") }
-	if def.DocType == "" { return errors.New("report DocType is required") }
-	if len(def.Query.Fields)+len(def.Query.GroupBy)+len(def.Query.Aggregates) == 0 { return errors.New("report must select fields or define an aggregate") }
-	if def.Query.Limit < 0 || def.Query.Limit > 500 { return errors.New("report limit must be between 0 and 500") }
-	if def.Query.Offset < 0 { return errors.New("report offset cannot be negative") }
+	if !namePattern.MatchString(def.Name) { return fmt.Errorf("%w: name must be lowercase and use letters, numbers, hyphens or underscores", ErrInvalidDefinition) }
+	if def.Title == "" || len(def.Title) > 120 { return fmt.Errorf("%w: title is required and must be at most 120 characters", ErrInvalidDefinition) }
+	if def.DocType == "" { return fmt.Errorf("%w: DocType is required", ErrInvalidDefinition) }
+	if len(def.Query.Fields)+len(def.Query.GroupBy)+len(def.Query.Aggregates) == 0 { return fmt.Errorf("%w: select fields or define an aggregate", ErrInvalidDefinition) }
+	if def.Query.Limit < 0 || def.Query.Limit > 500 { return fmt.Errorf("%w: limit must be between 0 and 500", ErrInvalidDefinition) }
+	if def.Query.Offset < 0 { return fmt.Errorf("%w: offset cannot be negative", ErrInvalidDefinition) }
 	return nil
 }
 
@@ -84,7 +85,7 @@ func (r *Repository) Save(ctx context.Context, owner string, def Definition, can
 	if r == nil || r.db == nil { return Definition{}, errors.New("report repository is not configured") }
 	def.Name, def.Title, def.DocType = strings.TrimSpace(def.Name), strings.TrimSpace(def.Title), strings.TrimSpace(def.DocType)
 	if err := validate(def); err != nil { return Definition{}, err }
-	if strings.TrimSpace(owner) == "" { return Definition{}, errors.New("report owner is required") }
+	if strings.TrimSpace(owner) == "" { return Definition{}, fmt.Errorf("%w: owner is required", ErrInvalidDefinition) }
 	body, err := json.Marshal(def.Query)
 	if err != nil { return Definition{}, fmt.Errorf("encode report query: %w", err) }
 	now := time.Now().UTC()
