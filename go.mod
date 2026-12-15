@@ -9,7 +9,7 @@ require (
 	github.com/spf13/viper v1.20.1
 	github.com/wailsapp/wails/v3 v3.0.0
 	golang.org/x/crypto v0.57.0
-	golang.org/x/term v0.2.1
+	golang.org/x/term v0.40.0
 	modernc.org/sqlite v1.44.3
 	github.com/spf13/cobra v1.7.0
 )
