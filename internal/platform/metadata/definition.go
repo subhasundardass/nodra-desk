@@ -67,15 +67,15 @@ type WorkflowState struct {
 	Color     string `json:"color,omitempty"`
 }
 
-// WorkflowTransition defines an allowed state transition.
+// WorkflowTransition defines an allowed state transition. Authorization is stored separately.
 type WorkflowTransition struct {
 	From   string   `json:"from"`
 	Action string   `json:"action"`
 	To     string   `json:"to"`
-	Roles  []string `json:"roles,omitempty"`
+	Roles  []string `json:"roles,omitempty"` // Deprecated: ignored by runtime authorization.
 }
 
-// Permission defines DocType permissions for a role.
+// Permission is retained only for legacy metadata compatibility. New grants belong in RolePermission records.
 type Permission struct {
 	Role   string `json:"role"`
 	Read   bool   `json:"read,omitempty"`
@@ -344,9 +344,6 @@ func (d Definition) Validate() error {
 				add(path+".action", "is required")
 			}
 
-			if len(transition.Roles) == 0 {
-				add(path+".roles", "at least one role is required")
-			}
 		}
 	}
 
