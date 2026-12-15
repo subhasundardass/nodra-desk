@@ -1,6 +1,7 @@
 package schema
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/incurl/nodra-desk/internal/platform/metadata"
@@ -440,6 +441,36 @@ func TestPlannerCreatesNewTable(t *testing.T) {
 
 // TestPlannerDetectsAddedColumn verifies that the planner identifies a
 // column that exists in the desired schema but not in the database schema.
+func TestCreateTableSQLIncludesAllRequiredColumns(t *testing.T) {
+	definition := TableSchema{
+		Name: "tbl_invoice",
+		Columns: []ColumnSchema{
+			{Name: "id", DataType: TypeInteger, PrimaryKey: true},
+			{Name: "name", DataType: TypeText, Nullable: false},
+			{Name: "created_at", DataType: TypeTimestamp, Nullable: false},
+			{Name: "revision", DataType: TypeInteger, Nullable: false, Default: 1},
+			{Name: "f_total", DataType: TypeDecimal, Nullable: true},
+		},
+	}
+	for _, dialectName := range []Dialect{DialectSQLite, DialectPostgres} {
+		dialect, err := NewDialect(dialectName)
+		if err != nil { t.Fatalf("create %s dialect: %v", dialectName, err) }
+		executor := NewExecutor(nil, dialect)
+		table, err := dialect.QuoteIdentifier(definition.Name)
+		if err != nil { t.Fatal(err) }
+		query, err := executor.createTableSQL(table, definition)
+		if err != nil { t.Fatalf("%s create table SQL: %v", dialectName, err) }
+		for _, expected := range []string{"id", "name", "created_at", "revision", "f_total", "NOT NULL", "DEFAULT 1"} {
+			if !strings.Contains(query, expected) {
+				t.Errorf("%s DDL missing %q: %s", dialectName, expected, query)
+			}
+		}
+		if strings.Contains(query, "ALTER TABLE") {
+			t.Errorf("%s DDL should create all columns in one statement: %s", dialectName, query)
+		}
+	}
+}
+
 func TestPlannerDetectsAddedColumn(t *testing.T) {
 	existing := &TableSchema{
 		Name:    "tbl_customer",
