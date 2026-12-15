@@ -182,6 +182,20 @@ func cloneJSONValue(value any) any {
 func Checksum(def Definition) (string, error) {
 	def = Normalize(def)
 
+	// Transition IDs are deterministic derived metadata. They were added after
+	// published DocType revisions already existed, so including them in the
+	// checksum would invalidate every pre-ID published revision on startup.
+	// Keep them in the stored definition and runtime, but exclude them from the
+	// checksum's canonical representation for backward compatibility.
+	if def.Workflow != nil {
+		workflow := *def.Workflow
+		workflow.Transitions = append([]WorkflowTransition(nil), workflow.Transitions...)
+		for i := range workflow.Transitions {
+			workflow.Transitions[i].ID = ""
+		}
+		def.Workflow = &workflow
+	}
+
 	body, err := json.Marshal(def)
 	if err != nil {
 		return "", fmt.Errorf("encode doctype definition: %w", err)
