@@ -145,6 +145,48 @@ The desktop adapter does not trust role information supplied by the frontend. It
 
 Permissions are evaluated by the runtime using the authenticated user's roles and the resource's permission definitions.
 
+### First-run Administrator account
+
+The first Administrator account is created from the command line. The command
+initializes the application runtime (including the built-in DocType and default
+roles), then creates an active user assigned to the `Administrator` role.
+
+Build the CLI:
+
+```sh
+make cli-build
+```
+
+Create the first Administrator:
+
+```sh
+NODRA_DESK_CONFIG=config.yaml ./build/nodra admin create
+```
+
+You can also run it without building a binary:
+
+```sh
+NODRA_DESK_CONFIG=config.yaml go run ./cmd/nodra admin create
+```
+
+The command asks for an email address and prompts for the password twice.
+Password input is hidden and passwords must contain at least 12 characters.
+The password is hashed with Argon2id before it is stored. The password is not
+accepted as a command-line argument.
+
+The command uses the database configured by `NODRA_DESK_CONFIG` (or the
+default configuration and `NODRA_DESK_` environment variables). Ensure the
+database schema has been migrated before running it. For a new development
+installation, `database.auto_migrate: true` applies the Ent schema
+automatically. For production, apply the reviewed Atlas migrations first and
+keep automatic migration disabled.
+
+This is a one-time bootstrap operation: it refuses to create another
+Administrator when one already exists and never changes an existing user's
+roles. Once the account is created, start Nodra Desk and sign in through the
+login screen. Create additional users and assign their roles through the
+application's user administration workflow when available.
+
 ### Application modules
 
 Application-specific functionality belongs under:
