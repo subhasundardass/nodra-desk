@@ -2,10 +2,13 @@ package desktop
 
 import (
 	"context"
-	"errors"\n\t"strings"
+	"errors"
+\t"strings"
 
 	"github.com/incurl/nodra-desk/internal/modules/jobs"
-	platformauth "github.com/incurl/nodra-desk/internal/platform/auth"\n\t"github.com/incurl/nodra-desk/internal/platform/metadata"\n\t"github.com/incurl/nodra-desk/internal/platform/permissions"
+	platformauth "github.com/incurl/nodra-desk/internal/platform/auth"
+\t"github.com/incurl/nodra-desk/internal/platform/metadata"
+\t"github.com/incurl/nodra-desk/internal/platform/permissions"
 	platformruntime "github.com/incurl/nodra-desk/internal/platform/runtime"
 )
 
