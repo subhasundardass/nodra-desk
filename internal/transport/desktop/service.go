@@ -141,3 +141,12 @@ func (s *Service) Transition(ctx context.Context, token, doctype, name, action s
 		Resource: doctype, Method: doctype + ".transition", Roles: roles, Document: name,
 	}, action)
 }
+
+func (s *Service) GetPermissionRoles(ctx context.Context, token string) ([]string, error) {
+	if _, err := s.permissionAdmin(ctx, token); err != nil { return nil, err }
+	roles, err := s.auth.ListRoles(ctx)
+	if err != nil { return nil, err }
+	names := make([]string, 0, len(roles))
+	for _, role := range roles { names = append(names, role.Name) }
+	return names, nil
+}
