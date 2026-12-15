@@ -28,6 +28,7 @@ func newPermissionTestRepository(t *testing.T) *SQLRepository {
 func TestSQLRepositoryRolePermissionsArePersistentAndDefaultDeny(t *testing.T) {
 	repo := newPermissionTestRepository(t)
 	ctx := context.Background()
+	if !repo.RoleExists(ctx, "Clerk") || repo.RoleExists(ctx, "Unknown") { t.Fatal("role existence check returned an unexpected result") }
 	if repo.Can(ctx, "Clerk", "Invoice", "read") { t.Fatal("missing permission must be denied") }
 	records := []RolePermission{{Role:"Clerk", DocType:"Invoice", Read:true, Create:true}}
 	if err := repo.ReplaceRolePermissions(ctx, "Clerk", records); err != nil { t.Fatal(err) }
