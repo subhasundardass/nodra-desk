@@ -53,6 +53,19 @@ func (s *Server) currentSession(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, session)
 }
 
+func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
+	parts := strings.Fields(r.Header.Get("Authorization"))
+	if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return
+	}
+	if err := s.auth.Logout(r.Context(), parts[1]); err != nil {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid or expired session"})
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) {
 	user, ok := authenticatedUser(r.Context())
 	if !ok {
