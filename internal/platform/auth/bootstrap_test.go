@@ -10,7 +10,6 @@ import (
 	entsql "entgo.io/ent/dialect/sql"
 	"github.com/incurl/nodra-desk/ent"
 	"github.com/incurl/nodra-desk/ent/enttest"
-	"github.com/incurl/nodra-desk/ent/role"
 	"github.com/incurl/nodra-desk/ent/user"
 	_ "modernc.org/sqlite"
 )
