@@ -78,3 +78,12 @@ func (s *Server) transitionDocument(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+
+func (s *Server) listPermissionRoles(w http.ResponseWriter, r *http.Request) {
+	if !s.requirePermissionAdministrator(w, r) { return }
+	roles, err := s.auth.ListRoles(r.Context())
+	if err != nil { writeJSON(w, http.StatusInternalServerError, map[string]string{"error":"could not load roles"}); return }
+	names := make([]string, 0, len(roles))
+	for _, role := range roles { names = append(names, role.Name) }
+	writeJSON(w, http.StatusOK, map[string]any{"roles": names})
+}
