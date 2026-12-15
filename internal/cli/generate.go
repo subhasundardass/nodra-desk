@@ -7,6 +7,6 @@ func newGenerateCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:   "generate",
 		Short: "Generate application resources",
-		Long:  "Generate metadata and other resources for a Nodra application.",
+		Long:  "Generate application resources. Generate metadata and other resources for a Nodra application.",
 	}
 }
