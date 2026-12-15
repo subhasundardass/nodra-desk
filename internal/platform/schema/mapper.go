@@ -261,7 +261,16 @@ func mapFieldType(fieldType string) (DataType, error) {
 
 // physicalTableName returns the stable physical table name for a DocType.
 func TableName(docType string) string {
-	return "tbl_" + strings.ToLower(docType)
+	// These are framework-owned infrastructure tables, not application
+	// DocTypes. Keep their stable physical names outside the tbl_* namespace.
+	switch strings.ToLower(docType) {
+	case "nameseries", "name_series":
+		return "name_series"
+	case "reportdefinition", "report_definition":
+		return "report_definition"
+	default:
+		return "tbl_" + strings.ToLower(docType)
+	}
 }
 
 // physicalColumnName returns the stable physical column name for a FieldID.
