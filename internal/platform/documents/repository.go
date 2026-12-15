@@ -412,11 +412,27 @@ func asInt64(value any) int64 {
 }
 func asTime(value any) time.Time {
 	switch v := value.(type) {
-	case time.Time: return v
-	case string: t, _ := time.Parse(time.RFC3339Nano, v); if t.IsZero() { t, _ = time.Parse("2006-01-02 15:04:05", v) }; return t
-	case []byte: return asTime(string(v))
-	default: return time.Time{}
+	case time.Time:
+		return v
+	case []byte:
+		return asTime(string(v))
+	case string:
+		layouts := []string{
+			time.RFC3339Nano,
+			"2006-01-02 15:04:05.999999999 -0700 MST",
+			"2006-01-02 15:04:05 -0700 MST",
+			"2006-01-02 15:04:05.999999999 -07:00",
+			"2006-01-02 15:04:05 -07:00",
+			"2006-01-02 15:04:05.999999999",
+			"2006-01-02 15:04:05",
+		}
+		for _, layout := range layouts {
+			if parsed, err := time.Parse(layout, v); err == nil {
+				return parsed
+			}
+		}
 	}
+	return time.Time{}
 }
 
 type legacyDocument struct {
