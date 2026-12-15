@@ -138,6 +138,9 @@ func Normalize(def Definition) Definition {
 		workflow.Transitions = append([]WorkflowTransition(nil), def.Workflow.Transitions...)
 
 		for i := range workflow.Transitions {
+			workflow.Transitions[i].From = strings.TrimSpace(workflow.Transitions[i].From)
+			workflow.Transitions[i].Action = strings.TrimSpace(workflow.Transitions[i].Action)
+			workflow.Transitions[i].To = strings.TrimSpace(workflow.Transitions[i].To)
 			workflow.Transitions[i].Roles = append(
 				[]string(nil),
 				workflow.Transitions[i].Roles...,
