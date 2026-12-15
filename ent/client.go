@@ -238,7 +238,7 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.AppSetting, c.Artifact, c.DocType, c.DocTypeRevision, c.Document, c.Job,
+		c.AppSetting, c.Artifact, c.DocType, c.DocTypeRevision, c.Job,
 		c.Migration, c.Role, c.Session, c.User,
 	} {
 		n.Intercept(interceptors...)
