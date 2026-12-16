@@ -2,7 +2,6 @@ package documents
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -200,4 +199,3 @@ func normalizeSQLValue(value any) any {
 	return value
 }
 
-var _ = sql.ErrNoRows
