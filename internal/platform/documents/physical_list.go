@@ -6,7 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
+	"time"
 
 	"entgo.io/ent/dialect"
 
@@ -85,7 +87,13 @@ func (r *Repository) ListPhysical(ctx context.Context, definition metadata.Defin
 		}
 		sort.Strings(filterKeys)
 		for _, field := range filterKeys {
-			builder.Where(strings.ToLower(field), query.Equal, options.Filters[field])
+			value, err := parsePhysicalFilter(fields[field], options.Filters[field])
+			if err != nil {
+				// The caller validates and compiles this builder before executing it.
+				builder.Where("__invalid_filter__", query.Equal, value)
+				continue
+			}
+			builder.Where(strings.ToLower(field), query.Equal, value)
 		}
 		if search := strings.TrimSpace(options.Search); search != "" {
 			searchFields := append([]string(nil), definition.SearchFields...)
@@ -208,3 +216,32 @@ func normalizeSQLValue(value any) any {
 	return value
 }
 
+
+func parsePhysicalFilter(field metadata.Field, value string) (any, error) {
+	switch field.Fieldtype {
+	case "Int":
+		parsed, err := strconv.ParseInt(value, 10, 64)
+		if err != nil { return nil, fmt.Errorf("filter %s must be an integer", field.Fieldname) }
+		return parsed, nil
+	case "Float", "Currency":
+		parsed, err := strconv.ParseFloat(value, 64)
+		if err != nil { return nil, fmt.Errorf("filter %s must be numeric", field.Fieldname) }
+		return parsed, nil
+	case "Check":
+		parsed, err := strconv.ParseBool(value)
+		if err == nil { return parsed, nil }
+		if value == "1" { return true, nil }
+		if value == "0" { return false, nil }
+		return nil, fmt.Errorf("filter %s must be boolean", field.Fieldname)
+	case "Date":
+		parsed, err := time.Parse("2006-01-02", value)
+		if err != nil { return nil, fmt.Errorf("filter %s must be YYYY-MM-DD", field.Fieldname) }
+		return parsed, nil
+	case "Datetime":
+		parsed, err := time.Parse(time.RFC3339, value)
+		if err != nil { return nil, fmt.Errorf("filter %s must be RFC3339", field.Fieldname) }
+		return parsed, nil
+	default:
+		return value, nil
+	}
+}
