@@ -18,7 +18,7 @@ func (r *Runtime) List(ctx context.Context, request Request, options documents.L
 		return documents.ListResult{}, ErrInvalidRequest
 	}
 	published, err := r.metadata.GetPublished(doctype)
-	if err != nil || published.Definition.IsChild || published.Definition.IsVirtual {
+	if err != nil || published.Definition.IsChild || published.Definition.IsVirtual || published.Definition.IsSingle {
 		return documents.ListResult{}, ErrResourceNotRegistered
 	}
 
