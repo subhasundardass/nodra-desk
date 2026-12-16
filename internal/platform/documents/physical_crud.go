@@ -214,15 +214,70 @@ func escapeLike(value string) string {
 	return strings.NewReplacer("\\", "\\\\", "%", "\\%", "_", "\\_").Replace(value)
 }
 func encodePhysicalValue(field metadata.Field, value any) (any, error) {
-	if value == nil { return nil, nil }
-	if field.Fieldtype == "JSON" { return json.Marshal(value) }
-	switch v := value.(type) {
-	case time.Time: return v.UTC(), nil
-	case json.Number:
-		if field.Fieldtype == "Int" { return v.Int64() }
-		return v.Float64()
-	default: return value, nil
+	if value == nil {
+		return nil, nil
 	}
+	if field.Fieldtype == "JSON" {
+		return json.Marshal(value)
+	}
+	switch field.Fieldtype {
+	case "Int":
+		switch v := value.(type) {
+		case int: return int64(v), nil
+		case int8: return int64(v), nil
+		case int16: return int64(v), nil
+		case int32: return int64(v), nil
+		case int64: return v, nil
+		case uint: return int64(v), nil
+		case uint8: return int64(v), nil
+		case uint16: return int64(v), nil
+		case uint32: return int64(v), nil
+		case uint64: return int64(v), nil
+		case float32: return int64(v), nil
+		case float64: return int64(v), nil
+		case json.Number: return v.Int64()
+		default:
+			parsed, err := strconv.ParseInt(fmt.Sprint(v), 10, 64)
+			if err != nil { return nil, fmt.Errorf("expected integer, got %T", value) }
+			return parsed, nil
+		}
+	case "Float", "Currency":
+		switch v := value.(type) {
+		case float32: return float64(v), nil
+		case float64: return v, nil
+		case int: return float64(v), nil
+		case int8: return float64(v), nil
+		case int16: return float64(v), nil
+		case int32: return float64(v), nil
+		case int64: return float64(v), nil
+		case uint: return float64(v), nil
+		case uint8: return float64(v), nil
+		case uint16: return float64(v), nil
+		case uint32: return float64(v), nil
+		case uint64: return float64(v), nil
+		case json.Number: return v.Float64()
+		default:
+			parsed, err := strconv.ParseFloat(fmt.Sprint(v), 64)
+			if err != nil { return nil, fmt.Errorf("expected number, got %T", value) }
+			return parsed, nil
+		}
+	case "Date":
+		if text, ok := value.(string); ok {
+			if _, err := time.Parse("2006-01-02", text); err != nil { return nil, err }
+			return text, nil
+		}
+	case "Datetime":
+		if text, ok := value.(string); ok {
+			if _, err := time.Parse(time.RFC3339, text); err != nil { return nil, err }
+			return text, nil
+		}
+	case "Check":
+		if _, ok := value.(bool); !ok { return nil, fmt.Errorf("expected boolean, got %T", value) }
+	}
+	if v, ok := value.(time.Time); ok {
+		return v.UTC(), nil
+	}
+	return value, nil
 }
 func decodePhysicalValue(field metadata.Field, value any) (any, error) {
 	if value == nil {
