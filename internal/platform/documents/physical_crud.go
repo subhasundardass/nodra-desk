@@ -157,6 +157,9 @@ func (r *Repository) SearchLinkOptionsPhysical(ctx context.Context, definition m
 var ErrRevisionConflict = errors.New("document was modified by another operation")
 
 func validatePhysicalDefinition(def metadata.Definition) error {
+	if err := def.Validate(); err != nil {
+		return fmt.Errorf("invalid physical DocType definition: %w", err)
+	}
 	if strings.TrimSpace(def.Name) == "" || def.IsChild || def.IsVirtual || def.IsSingle {
 		return errors.New("a stored, non-child, non-single DocType is required")
 	}
