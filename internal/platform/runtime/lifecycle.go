@@ -57,7 +57,7 @@ func (r *Runtime) Submit(ctx context.Context, request Request) error {
 		return err
 	}
 
-	document, err = r.documents.Get(ctx, request.Resource, documentName)
+	document, err = r.getPhysicalDocument(ctx, request.Resource, documentName)
 	if err != nil {
 		return err
 	}
@@ -90,7 +90,7 @@ func (r *Runtime) Cancel(ctx context.Context, request Request) error {
 
 	documentName := strings.TrimSpace(request.Document)
 
-	document, err := r.documents.Get(ctx, request.Resource, documentName)
+	document, err := r.getPhysicalDocument(ctx, request.Resource, documentName)
 	if err != nil {
 		return err
 	}
@@ -112,11 +112,11 @@ func (r *Runtime) Cancel(ctx context.Context, request Request) error {
 	}
 
 	// Persist both hook changes and the new document status.
-	if err := r.documents.Update(ctx, document); err != nil {
+	if err := r.documents.UpdatePhysical(ctx, publishedDefinition, document); err != nil {
 		return err
 	}
 
-	document, err = r.documents.Get(ctx, request.Resource, documentName)
+	document, err = r.getPhysicalDocument(ctx, request.Resource, documentName)
 	if err != nil {
 		return err
 	}
