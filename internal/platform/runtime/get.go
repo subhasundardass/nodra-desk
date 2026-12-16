@@ -26,7 +26,7 @@ func (r *Runtime) Get(
 		return documents.Document{}, err
 	}
 
-	return r.documents.Get(ctx, request.Resource, documentName)
+	return r.getPhysicalDocument(ctx, request.Resource, documentName)
 }
 
 
