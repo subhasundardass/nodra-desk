@@ -50,5 +50,10 @@ func (r *Runtime) List(ctx context.Context, request Request, options documents.L
 	if err := r.Validate(request, "read"); err != nil {
 		return documents.ListResult{}, err
 	}
+	if hasTableFields(published.Definition) {
+		options.SearchFields = published.Definition.SearchFields
+		options.TitleField = published.Definition.TitleField
+		return r.documents.List(ctx, doctype, options)
+	}
 	return r.documents.ListPhysical(ctx, published.Definition, options)
 }
