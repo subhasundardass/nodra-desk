@@ -41,6 +41,21 @@ func newTestRuntime(
 		t.Fatalf("create test schema: %v", err)
 	}
 
+	_, err = sqlDB.Exec(`CREATE TABLE tbl_testdocument (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		name TEXT NOT NULL UNIQUE,
+		owner TEXT,
+		created_at DATETIME NOT NULL,
+		updated_at DATETIME NOT NULL,
+		revision INTEGER NOT NULL DEFAULT 1,
+		docstatus INTEGER NOT NULL DEFAULT 0,
+		title TEXT NOT NULL,
+		description TEXT
+	)`)
+	if err != nil {
+		t.Fatalf("create physical test DocType table: %v", err)
+	}
+
 	t.Cleanup(func() {
 		_ = client.Close()
 		_ = sqlDB.Close()
@@ -185,6 +200,17 @@ func TestRuntimeCallCustomMethod(t *testing.T) {
 	}
 }
 
+func testDocDefinition() metadata.Definition {
+	return metadata.Normalize(metadata.Definition{
+		Name: "TestDocument",
+		Module: "Testing",
+		Fields: []metadata.Field{
+			{Fieldname: "title", Label: "Title", Fieldtype: "Data", Required: true},
+			{Fieldname: "description", Label: "Description", Fieldtype: "Data"},
+		},
+	})
+}
+
 func saveTestDocument(
 	t *testing.T,
 	repository *documents.Repository,
@@ -192,7 +218,7 @@ func saveTestDocument(
 ) {
 	t.Helper()
 
-	if err := repository.Create(context.Background(), document); err != nil {
+	if err := repository.CreatePhysical(context.Background(), testDocDefinition(), document); err != nil {
 		t.Fatalf("save test document: %v", err)
 	}
 }
@@ -204,9 +230,9 @@ func getTestDocument(
 ) documents.Document {
 	t.Helper()
 
-	document, err := repository.Get(
+	document, err := repository.GetPhysical(
 		context.Background(),
-		"TestDocument",
+		testDocDefinition(),
 		name,
 	)
 	if err != nil {
@@ -359,7 +385,7 @@ func TestRuntimeCreatePermissionDenied(t *testing.T) {
 		t.Fatal("expected permission error")
 	}
 
-	_, err := repository.Get(context.Background(), "TestDocument", "TEST-002")
+	_, err := repository.GetPhysical(context.Background(), testDocDefinition(), "TEST-002")
 	if err == nil {
 		t.Fatal("document should not have been saved")
 	}
@@ -383,7 +409,7 @@ func TestRuntimeCreateRejectsUnknownField(t *testing.T) {
 		t.Fatal("expected unknown field error")
 	}
 
-	_, err := repository.Get(context.Background(), "TestDocument", "TEST-003")
+	_, err := repository.GetPhysical(context.Background(), testDocDefinition(), "TEST-003")
 	if err == nil {
 		t.Fatal("invalid document should not have been saved")
 	}
@@ -455,7 +481,7 @@ func TestRuntimeDelete(t *testing.T) {
 		t.Fatalf("delete document: %v", err)
 	}
 
-	_, err := repository.Get(context.Background(), "TestDocument", "TEST-DELETE")
+	_, err := repository.GetPhysical(context.Background(), testDocDefinition(), "TEST-DELETE")
 	if err == nil {
 		t.Fatal("document was not deleted")
 	}
