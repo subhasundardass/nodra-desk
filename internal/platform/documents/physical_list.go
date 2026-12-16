@@ -110,7 +110,7 @@ func (r *Repository) ListPhysical(ctx context.Context, definition metadata.Defin
 			builder.WhereGroup(func(group *query.Builder) {
 				group.Where("name", query.ILike, "%"+search+"%")
 				for _, field := range searchFields {
-					if _, ok := fields[field]; !ok || seen[field] {
+					if fieldDef, ok := fields[field]; !ok || !isTextSearchField(fieldDef) || seen[field] {
 						continue
 					}
 					seen[field] = true
