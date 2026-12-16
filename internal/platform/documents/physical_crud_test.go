@@ -28,7 +28,8 @@ func TestPhysicalCRUDAndLinkLookup(t *testing.T) {
 		docstatus INTEGER NOT NULL DEFAULT 0,
 		full_name TEXT,
 		age INTEGER,
-		profile JSON
+		profile JSON,
+		active BOOLEAN
 	)`)
 	if err != nil { t.Fatal(err) }
 
@@ -40,6 +41,7 @@ func TestPhysicalCRUDAndLinkLookup(t *testing.T) {
 			{Fieldname: "full_name", Label: "Full Name", Fieldtype: "Data"},
 			{Fieldname: "age", Label: "Age", Fieldtype: "Int"},
 			{Fieldname: "profile", Label: "Profile", Fieldtype: "JSON"},
+			{Fieldname: "active", Label: "Active", Fieldtype: "Check"},
 		},
 		TitleField: "full_name",
 		SearchFields: []string{"full_name"},
@@ -52,6 +54,7 @@ func TestPhysicalCRUDAndLinkLookup(t *testing.T) {
 			"full_name": "Ada Lovelace",
 			"age": 36,
 			"profile": map[string]any{"city": "London"},
+			"active": true,
 		},
 	}
 	if err := repo.CreatePhysical(ctx, definition, document); err != nil { t.Fatalf("create: %v", err) }
@@ -60,6 +63,7 @@ func TestPhysicalCRUDAndLinkLookup(t *testing.T) {
 	if err != nil { t.Fatalf("get: %v", err) }
 	if got.Values["full_name"] != "Ada Lovelace" { t.Fatalf("unexpected values: %#v", got.Values) }
 	if got.Revision != 1 { t.Fatalf("expected revision 1, got %d", got.Revision) }
+	if got.Values["active"] != true { t.Fatalf("expected active boolean true, got %#v", got.Values["active"]) }
 
 	got.Values["full_name"] = "Augusta Ada King"
 	if err := repo.UpdatePhysical(ctx, definition, got); err != nil { t.Fatalf("update: %v", err) }
