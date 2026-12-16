@@ -19,7 +19,11 @@ func (r *Runtime) Create(ctx context.Context, request Request) error {
 		return errors.New("document name is required")
 	}
 
-	if err := r.Validate(request, "create"); err != nil {
+	
+	publishedDefinition, err := r.physicalDefinition(request.Resource)
+	if err != nil { return err }
+
+if err := r.Validate(request, "create"); err != nil {
 		return err
 	}
 
@@ -42,7 +46,7 @@ func (r *Runtime) Create(ctx context.Context, request Request) error {
 		return err
 	}
 
-	if err := r.documents.Create(ctx, document); err != nil {
+	if err := r.documents.CreatePhysical(ctx, publishedDefinition, document); err != nil {
 		return err
 	}
 
