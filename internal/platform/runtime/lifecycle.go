@@ -53,7 +53,11 @@ func (r *Runtime) Submit(ctx context.Context, request Request) error {
 	}
 
 	// Persist both hook changes and the new document status.
-	if err := r.documents.UpdatePhysical(ctx, publishedDefinition, document); err != nil {
+	if hasTableFields(publishedDefinition) {
+		if err := r.documents.Update(ctx, document); err != nil {
+			return err
+		}
+	} else if err := r.documents.UpdatePhysical(ctx, publishedDefinition, document); err != nil {
 		return err
 	}
 
@@ -112,7 +116,11 @@ func (r *Runtime) Cancel(ctx context.Context, request Request) error {
 	}
 
 	// Persist both hook changes and the new document status.
-	if err := r.documents.UpdatePhysical(ctx, publishedDefinition, document); err != nil {
+	if hasTableFields(publishedDefinition) {
+		if err := r.documents.Update(ctx, document); err != nil {
+			return err
+		}
+	} else if err := r.documents.UpdatePhysical(ctx, publishedDefinition, document); err != nil {
 		return err
 	}
 
