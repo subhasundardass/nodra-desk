@@ -121,7 +121,8 @@ func (r *Repository) SearchLinkOptionsPhysical(ctx context.Context, definition m
 		if seen[field] { continue }
 		if !isPhysicalField(definition, field) { return nil, fmt.Errorf("unknown lookup field %q", field) }
 		seen[field] = true
-		valid = append(valid, field)
+		fieldDef := findPhysicalField(definition, field)
+		if isTextSearchField(fieldDef) { valid = append(valid, field) }
 	}
 	pattern := "%" + escapeLike(strings.TrimSpace(queryText)) + "%"
 	dialectName := query.SQLite
@@ -173,6 +174,20 @@ func validatePhysicalDefinition(def metadata.Definition) error {
 func isPhysicalField(def metadata.Definition, name string) bool {
 	for _, field := range def.Fields { if field.Fieldname == name && field.Fieldtype != "Table" { return true } }
 	return false
+}
+func findPhysicalField(def metadata.Definition, name string) metadata.Field {
+	for _, field := range def.Fields {
+		if field.Fieldname == name { return field }
+	}
+	return metadata.Field{}
+}
+func isTextSearchField(field metadata.Field) bool {
+	switch field.Fieldtype {
+	case "Data", "SmallText", "Text", "Link", "Select":
+		return true
+	default:
+		return false
+	}
 }
 func physicalTable(name string) string { return "tbl_" + strings.ToLower(name) }
 func physicalColumn(name string) string { return strings.ToLower(name) }
