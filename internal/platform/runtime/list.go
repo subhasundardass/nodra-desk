@@ -53,7 +53,7 @@ func (r *Runtime) List(ctx context.Context, request Request, options documents.L
 	if hasTableFields(published.Definition) {
 		options.SearchFields = published.Definition.SearchFields
 		options.TitleField = published.Definition.TitleField
-		return r.documents.List(ctx, doctype, options)
+		return r.documents.ListGeneric(ctx, doctype, options)
 	}
 	return r.documents.ListPhysical(ctx, published.Definition, options)
 }
