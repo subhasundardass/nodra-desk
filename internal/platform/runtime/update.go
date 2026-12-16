@@ -17,7 +17,11 @@ func (r *Runtime) Update(ctx context.Context, request Request) error {
 		return errors.New("document name is required")
 	}
 
-	if err := r.Validate(request, "update"); err != nil {
+	
+	publishedDefinition, err := r.physicalDefinition(request.Resource)
+	if err != nil { return err }
+
+if err := r.Validate(request, "update"); err != nil {
 		return err
 	}
 
@@ -51,7 +55,7 @@ func (r *Runtime) Update(ctx context.Context, request Request) error {
 		return err
 	}
 
-	if err := r.documents.Update(ctx, document); err != nil {
+	if err := r.documents.UpdatePhysical(ctx, publishedDefinition, document); err != nil {
 		return err
 	}
 
