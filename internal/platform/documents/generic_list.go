@@ -11,26 +11,6 @@ import (
 	"entgo.io/ent/dialect"
 )
 
-// ListOptions controls a paginated document query.
-type ListOptions struct {
-	Search     string
-	Filters    map[string]string
-	SortBy     string
-	SortOrder  string
-	SearchFields []string
-	TitleField string
-	Limit      int
-	Offset     int
-}
-
-// ListResult contains one page of documents and the matching record count.
-type ListResult struct {
-	Items  []Document `json:"items"`
-	Total  int        `json:"total"`
-	Limit  int        `json:"limit"`
-	Offset int        `json:"offset"`
-}
-
 // List returns a filtered, sorted page of documents from the generic document store.
 // Sort/filter field names are validated against published metadata by Runtime before
 // this method is called.
@@ -178,4 +158,3 @@ func (r *Repository) ListGeneric(ctx context.Context, docType string, options Li
 
 	return ListResult{Items: items, Total: total, Limit: options.Limit, Offset: options.Offset}, nil
 }
-
