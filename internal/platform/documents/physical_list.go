@@ -62,6 +62,15 @@ func (r *Repository) ListPhysical(ctx context.Context, definition metadata.Defin
 	}
 	table := "tbl_" + strings.ToLower(definition.Name)
 
+	for field, value := range options.Filters {
+		if strings.TrimSpace(value) == "" {
+			continue
+		}
+		if _, ok := fields[field]; !ok {
+			return ListResult{}, fmt.Errorf("unknown filter field %q", field)
+		}
+	}
+
 	buildBase := func() *query.Builder {
 		builder := query.New(dialectName).From(table)
 		filterKeys := make([]string, 0, len(options.Filters))
@@ -70,7 +79,6 @@ func (r *Repository) ListPhysical(ctx context.Context, definition metadata.Defin
 				continue
 			}
 			if _, ok := fields[field]; !ok {
-				builder.Where("__invalid_filter__", query.Equal, value)
 				continue
 			}
 			filterKeys = append(filterKeys, field)
