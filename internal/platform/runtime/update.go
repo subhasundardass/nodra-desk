@@ -21,11 +21,7 @@ func (r *Runtime) Update(ctx context.Context, request Request) error {
 		return err
 	}
 
-	document, err := r.documents.Get(
-		ctx,
-		request.Resource,
-		strings.TrimSpace(request.Document),
-	)
+	document, err := r.getPhysicalDocument(ctx, request.Resource, strings.TrimSpace(request.Document))
 	if err != nil {
 		return err
 	}
