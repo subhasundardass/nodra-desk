@@ -46,7 +46,11 @@ if err := r.Validate(request, "create"); err != nil {
 		return err
 	}
 
-	if err := r.documents.CreatePhysical(ctx, publishedDefinition, document); err != nil {
+	if hasTableFields(publishedDefinition) {
+		if err := r.documents.Create(ctx, document); err != nil {
+			return err
+		}
+	} else if err := r.documents.CreatePhysical(ctx, publishedDefinition, document); err != nil {
 		return err
 	}
 
