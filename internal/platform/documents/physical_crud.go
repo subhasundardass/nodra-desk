@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"strconv"
 	"time"
 
 	"entgo.io/ent/dialect"
@@ -222,11 +223,49 @@ func encodePhysicalValue(field metadata.Field, value any) (any, error) {
 	}
 }
 func decodePhysicalValue(field metadata.Field, value any) (any, error) {
-	if value == nil { return nil, nil }
-	if field.Fieldtype == "JSON" {
-		var decoded any
-		if err := json.Unmarshal(rawBytes(value), &decoded); err != nil { return nil, err }
-		return decoded, nil
+	if value == nil {
+		return nil, nil
 	}
-	return normalizeSQLValue(value), nil
+	switch field.Fieldtype {
+	case "JSON":
+		var decoded any
+		if err := json.Unmarshal(rawBytes(value), &decoded); err != nil {
+			return nil, err
+		}
+		return decoded, nil
+	case "Int":
+		return asInt(value), nil
+	case "Float", "Currency":
+		switch v := value.(type) {
+		case float64:
+			return v, nil
+		case float32:
+			return float64(v), nil
+		case int64:
+			return float64(v), nil
+		case int:
+			return float64(v), nil
+		default:
+			parsed, err := strconv.ParseFloat(fmt.Sprint(normalizeSQLValue(value)), 64)
+			if err != nil { return nil, err }
+			return parsed, nil
+		}
+	case "Check":
+		switch v := value.(type) {
+		case bool:
+			return v, nil
+		case int64:
+			return v != 0, nil
+		case int:
+			return v != 0, nil
+		case []byte:
+			return v[0] == '1' || strings.EqualFold(string(v), "true"), nil
+		case string:
+			return v == "1" || strings.EqualFold(v, "true"), nil
+		default:
+			return nil, fmt.Errorf("unsupported boolean value %T", value)
+		}
+	default:
+		return normalizeSQLValue(value), nil
+	}
 }
