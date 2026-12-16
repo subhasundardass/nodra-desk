@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-//go:embed all:dist/client
+//go:embed all:dist
 var embedded embed.FS
 
 func Assets() fs.FS {
