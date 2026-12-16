@@ -21,8 +21,8 @@ func (r *Repository) ListPhysical(ctx context.Context, definition metadata.Defin
 	if r == nil || r.sqlDB == nil {
 		return ListResult{}, errors.New("physical document database is not configured")
 	}
-	if definition.Name == "" || definition.IsChild || definition.IsVirtual {
-		return ListResult{}, errors.New("a stored parent DocType is required")
+	if err := validatePhysicalDefinition(definition); err != nil {
+		return ListResult{}, err
 	}
 	if options.Limit < 1 || options.Limit > 100 || options.Offset < 0 {
 		return ListResult{}, errors.New("invalid document list pagination")
