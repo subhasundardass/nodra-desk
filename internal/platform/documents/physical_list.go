@@ -73,6 +73,18 @@ func (r *Repository) ListPhysical(ctx context.Context, definition metadata.Defin
 		}
 	}
 
+	parsedFilters := make(map[string]any, len(options.Filters))
+	for field, value := range options.Filters {
+		if strings.TrimSpace(value) == "" {
+			continue
+		}
+		parsed, err := parsePhysicalFilter(fields[field], value)
+		if err != nil {
+			return ListResult{}, err
+		}
+		parsedFilters[field] = parsed
+	}
+
 	buildBase := func() *query.Builder {
 		builder := query.New(dialectName).From(table)
 		filterKeys := make([]string, 0, len(options.Filters))
@@ -87,13 +99,7 @@ func (r *Repository) ListPhysical(ctx context.Context, definition metadata.Defin
 		}
 		sort.Strings(filterKeys)
 		for _, field := range filterKeys {
-			value, err := parsePhysicalFilter(fields[field], options.Filters[field])
-			if err != nil {
-				// The caller validates and compiles this builder before executing it.
-				builder.Where("__invalid_filter__", query.Equal, value)
-				continue
-			}
-			builder.Where(strings.ToLower(field), query.Equal, value)
+			builder.Where(strings.ToLower(field), query.Equal, parsedFilters[field])
 		}
 		if search := strings.TrimSpace(options.Search); search != "" {
 			searchFields := append([]string(nil), definition.SearchFields...)
