@@ -24,11 +24,6 @@ func TestBundledSalesInvoiceDefinitionValidates(t *testing.T) {
 	if definition.Workflow == nil || len(definition.Workflow.Transitions) != 3 {
 		t.Fatalf("workflow metadata was not loaded: %#v", definition.Workflow)
 	}
-	for _, field := range definition.Fields {
-		if field.FieldID == "" {
-			t.Fatalf("field %q has no normalized stable ID", field.Fieldname)
-		}
-	}
 }
 
 func TestValidateRejectsInvalidWorkflowAndDuplicateFields(t *testing.T) {
@@ -169,5 +164,38 @@ func TestServicePlansAgainstPublishedRevision(t *testing.T) {
 
 	if plan.FromVersion != 1 || plan.ToVersion != 2 || plan.Executable {
 		t.Fatalf("unexpected plan: %#v", plan)
+	}
+}
+
+func TestFieldnameIsPermanentIdentityForMigrations(t *testing.T) {
+	current := &VersionedDefinition{
+		Version: 1,
+		Definition: Definition{
+			Name: "Customer", Module: "CRM",
+			Fields: []Field{{Fieldname: "customer_name", Label: "Customer Name", Fieldtype: "Data"}},
+		},
+	}
+	proposed := Definition{
+		Name: "Customer", Module: "CRM",
+		Fields: []Field{{Fieldname: "display_name", Label: "Display Name", Fieldtype: "Data"}},
+	}
+	plan, err := Plan(current, proposed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !plan.Breaking {
+		t.Fatal("renaming a fieldname must be treated as a breaking change")
+	}
+	var added, removed bool
+	for _, operation := range plan.Operations {
+		if operation.Kind == "add_column" && operation.Fieldname == "display_name" {
+			added = true
+		}
+		if operation.Kind == "remove_field" && operation.Fieldname == "customer_name" {
+			removed = true
+		}
+	}
+	if !added || !removed {
+		t.Fatalf("rename should be represented as add + remove, got %#v", plan.Operations)
 	}
 }

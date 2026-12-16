@@ -28,9 +28,8 @@ type ColumnSchema struct {
 	// Name is the physical database column name.
 	Name string
 
-	// FieldID and Fieldname identify the originating metadata field.
-	// System columns do not have a FieldID.
-	FieldID   string
+	// Fieldname is the permanent identity of the originating DocType field.
+	// System columns do not have a Fieldname.
 	Fieldname string
 
 	// DataType is translated into a database-specific SQL type.
@@ -61,7 +60,6 @@ type IndexSchema struct {
 // This structure records the relationship metadata; physical child
 // table creation is outside the current Phase 1 schema planner.
 type ChildRelationSchema struct {
-	FieldID      string
 	Fieldname    string
 	ChildDocType string
 	ParentColumn string

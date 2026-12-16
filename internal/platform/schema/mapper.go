@@ -94,7 +94,6 @@ func (m *Mapper) Map(definition metadata.Definition) (DocTypeSchema, error) {
 			result.ChildRelations = append(
 				result.ChildRelations,
 				ChildRelationSchema{
-					FieldID:      field.FieldID,
 					Fieldname:    field.Fieldname,
 					ChildDocType: strings.TrimSpace(childDocType),
 					ParentColumn: "parent_id",
@@ -103,13 +102,6 @@ func (m *Mapper) Map(definition metadata.Definition) (DocTypeSchema, error) {
 			)
 
 			continue
-		}
-
-		if strings.TrimSpace(field.FieldID) == "" {
-			return DocTypeSchema{}, fmt.Errorf(
-				"field %q: FieldID cannot be empty",
-				field.Fieldname,
-			)
 		}
 
 		columnName := physicalColumnName(field.Fieldname)
@@ -132,7 +124,6 @@ func (m *Mapper) Map(definition metadata.Definition) (DocTypeSchema, error) {
 
 		column := ColumnSchema{
 			Name:      columnName,
-			FieldID:   field.FieldID,
 			Fieldname: field.Fieldname,
 			DataType:  dataType,
 			Nullable:  !field.Required,
