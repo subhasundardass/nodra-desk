@@ -259,7 +259,7 @@ func decodePhysicalValue(field metadata.Field, value any) (any, error) {
 		case int:
 			return v != 0, nil
 		case []byte:
-			return v[0] == '1' || strings.EqualFold(string(v), "true"), nil
+			return len(v) > 0 && (v[0] == '1' || strings.EqualFold(string(v), "true")), nil
 		case string:
 			return v == "1" || strings.EqualFold(v, "true"), nil
 		default:
