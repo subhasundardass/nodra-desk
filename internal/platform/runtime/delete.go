@@ -38,7 +38,11 @@ if err := r.Validate(request, "delete"); err != nil {
 		}
 	}
 
-	if err := r.documents.DeletePhysical(ctx, publishedDefinition, documentName); err != nil {
+	if hasTableFields(publishedDefinition) {
+		if err := r.documents.Delete(ctx, request.Resource, documentName); err != nil {
+			return err
+		}
+	} else if err := r.documents.DeletePhysical(ctx, publishedDefinition, documentName); err != nil {
 		return err
 	}
 
