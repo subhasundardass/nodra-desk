@@ -17,17 +17,17 @@ func (r *Runtime) Delete(ctx context.Context, request Request) error {
 		return errors.New("document name is required")
 	}
 
-	if err := r.Validate(request, "delete"); err != nil {
+	
+	publishedDefinition, err := r.physicalDefinition(request.Resource)
+	if err != nil { return err }
+
+if err := r.Validate(request, "delete"); err != nil {
 		return err
 	}
 
 	documentName := strings.TrimSpace(request.Document)
 
-	document, err := r.documents.Get(
-		ctx,
-		request.Resource,
-		documentName,
-	)
+	document, err := r.getPhysicalDocument(ctx, request.Resource, documentName)
 	if err != nil {
 		return err
 	}
@@ -38,11 +38,11 @@ func (r *Runtime) Delete(ctx context.Context, request Request) error {
 		}
 	}
 
-	if err := r.documents.Delete(
-		ctx,
-		request.Resource,
-		documentName,
-	); err != nil {
+	if hasTableFields(publishedDefinition) {
+		if err := r.documents.Delete(ctx, request.Resource, documentName); err != nil {
+			return err
+		}
+	} else if err := r.documents.DeletePhysical(ctx, publishedDefinition, documentName); err != nil {
 		return err
 	}
 

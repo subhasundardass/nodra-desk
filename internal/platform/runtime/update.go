@@ -17,15 +17,15 @@ func (r *Runtime) Update(ctx context.Context, request Request) error {
 		return errors.New("document name is required")
 	}
 
-	if err := r.Validate(request, "update"); err != nil {
+	
+	publishedDefinition, err := r.physicalDefinition(request.Resource)
+	if err != nil { return err }
+
+if err := r.Validate(request, "update"); err != nil {
 		return err
 	}
 
-	document, err := r.documents.Get(
-		ctx,
-		request.Resource,
-		strings.TrimSpace(request.Document),
-	)
+	document, err := r.getPhysicalDocument(ctx, request.Resource, strings.TrimSpace(request.Document))
 	if err != nil {
 		return err
 	}
@@ -55,7 +55,11 @@ func (r *Runtime) Update(ctx context.Context, request Request) error {
 		return err
 	}
 
-	if err := r.documents.Update(ctx, document); err != nil {
+	if hasTableFields(publishedDefinition) {
+		if err := r.documents.Update(ctx, document); err != nil {
+			return err
+		}
+	} else if err := r.documents.UpdatePhysical(ctx, publishedDefinition, document); err != nil {
 		return err
 	}
 

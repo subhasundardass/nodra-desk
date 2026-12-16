@@ -52,7 +52,7 @@ func TestRuntimeCallResolvesQualifiedLegacyDocumentMethod(t *testing.T) {
 		t.Fatalf("call qualified legacy create method: %v", err)
 	}
 
-	document, err := repository.Get(context.Background(), "TestDocument", "TEST-CALL-CREATE")
+	document, err := repository.GetPhysical(context.Background(), testDocDefinition(), "TEST-CALL-CREATE")
 	if err != nil {
 		t.Fatalf("get created document: %v", err)
 	}

@@ -17,13 +17,16 @@ func (r *Runtime) Submit(ctx context.Context, request Request) error {
 		return errors.New("document name is required")
 	}
 
+	publishedDefinition, err := r.physicalDefinition(request.Resource)
+	if err != nil { return err }
+
 	if err := r.Validate(request, "submit"); err != nil {
 		return err
 	}
 
 	documentName := strings.TrimSpace(request.Document)
 
-	document, err := r.documents.Get(ctx, request.Resource, documentName)
+	document, err := r.getPhysicalDocument(ctx, request.Resource, documentName)
 	if err != nil {
 		return err
 	}
@@ -50,11 +53,15 @@ func (r *Runtime) Submit(ctx context.Context, request Request) error {
 	}
 
 	// Persist both hook changes and the new document status.
-	if err := r.documents.Update(ctx, document); err != nil {
+	if hasTableFields(publishedDefinition) {
+		if err := r.documents.Update(ctx, document); err != nil {
+			return err
+		}
+	} else if err := r.documents.UpdatePhysical(ctx, publishedDefinition, document); err != nil {
 		return err
 	}
 
-	document, err = r.documents.Get(ctx, request.Resource, documentName)
+	document, err = r.getPhysicalDocument(ctx, request.Resource, documentName)
 	if err != nil {
 		return err
 	}
@@ -78,13 +85,16 @@ func (r *Runtime) Cancel(ctx context.Context, request Request) error {
 		return errors.New("document name is required")
 	}
 
+	publishedDefinition, err := r.physicalDefinition(request.Resource)
+	if err != nil { return err }
+
 	if err := r.Validate(request, "cancel"); err != nil {
 		return err
 	}
 
 	documentName := strings.TrimSpace(request.Document)
 
-	document, err := r.documents.Get(ctx, request.Resource, documentName)
+	document, err := r.getPhysicalDocument(ctx, request.Resource, documentName)
 	if err != nil {
 		return err
 	}
@@ -106,11 +116,15 @@ func (r *Runtime) Cancel(ctx context.Context, request Request) error {
 	}
 
 	// Persist both hook changes and the new document status.
-	if err := r.documents.Update(ctx, document); err != nil {
+	if hasTableFields(publishedDefinition) {
+		if err := r.documents.Update(ctx, document); err != nil {
+			return err
+		}
+	} else if err := r.documents.UpdatePhysical(ctx, publishedDefinition, document); err != nil {
 		return err
 	}
 
-	document, err = r.documents.Get(ctx, request.Resource, documentName)
+	document, err = r.getPhysicalDocument(ctx, request.Resource, documentName)
 	if err != nil {
 		return err
 	}

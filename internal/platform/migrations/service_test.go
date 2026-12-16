@@ -97,7 +97,6 @@ func validDefinition() metadata.Definition {
 		NamingRule: "hash",
 		Fields: []metadata.Field{
 			{
-				FieldID:   "fld_customer_name",
 				Fieldname: "customer_name",
 				Label:     "Customer Name",
 				Fieldtype: "Data",

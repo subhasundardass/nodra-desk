@@ -15,21 +15,18 @@ func TestMapperMapsDefinition(t *testing.T) {
 		NamingRule: "hash",
 		Fields: []metadata.Field{
 			{
-				FieldID:   "fld_customer",
 				Fieldname: "customer",
 				Label:     "Customer",
 				Fieldtype: "Link",
 				Options:   "Customer",
 			},
 			{
-				FieldID:   "fld_amount",
 				Fieldname: "grand_total",
 				Label:     "Grand Total",
 				Fieldtype: "Currency",
 				Required:  true,
 			},
 			{
-				FieldID:   "fld_posting_date",
 				Fieldname: "posting_date",
 				Label:     "Posting Date",
 				Fieldtype: "Date",
@@ -58,7 +55,7 @@ func TestMapperMapsDefinition(t *testing.T) {
 	// Verify Fieldname-based physical column names.
 	expectedColumns := map[string]DataType{
 		"customer":     TypeText,
-		"grand_total":       TypeDecimal,
+		"grand_total":  TypeDecimal,
 		"posting_date": TypeDate,
 	}
 
@@ -111,7 +108,6 @@ func TestMapperDoesNotCreateDuplicateIndexes(t *testing.T) {
 		NamingRule: "hash",
 		Fields: []metadata.Field{
 			{
-				FieldID:          "fld_customer",
 				Fieldname:        "customer",
 				Label:            "Customer",
 				Fieldtype:        "Link",
@@ -145,7 +141,6 @@ func TestMapperMapsChildTableRelationship(t *testing.T) {
 		NamingRule: "hash",
 		Fields: []metadata.Field{
 			{
-				FieldID:   "fld_items",
 				Fieldname: "items",
 				Label:     "Items",
 				Fieldtype: "Table",
@@ -167,9 +162,8 @@ func TestMapperMapsChildTableRelationship(t *testing.T) {
 	}
 
 	relation := result.ChildRelations[0]
-
-	if relation.FieldID != "fld_items" {
-		t.Errorf("FieldID = %q, want fld_items", relation.FieldID)
+	if relation.Fieldname != "items" {
+		t.Errorf("Fieldname = %q, want items", relation.Fieldname)
 	}
 
 	if relation.ChildDocType != "SalesInvoiceItem" {
@@ -190,12 +184,6 @@ func TestMapperMapsChildTableRelationship(t *testing.T) {
 		t.Errorf("OrderColumn = %q, want idx", relation.OrderColumn)
 	}
 
-	// Table fields must not become scalar columns.
-	for _, column := range result.Table.Columns {
-		if column.FieldID == "fld_items" {
-			t.Error("Table field should not become a scalar column")
-		}
-	}
 }
 
 func TestMapperRejectsUnsupportedFieldType(t *testing.T) {
@@ -205,7 +193,6 @@ func TestMapperRejectsUnsupportedFieldType(t *testing.T) {
 		NamingRule: "hash",
 		Fields: []metadata.Field{
 			{
-				FieldID:   "fld_unknown",
 				Fieldname: "unknown",
 				Fieldtype: "UnsupportedType",
 			},
@@ -234,8 +221,7 @@ func TestDialectRejectsControlCharactersInIdentifiers(t *testing.T) {
 	}
 }
 
-// TestMapperUsesFieldname verifies that the physical database column follows
-// the fieldname rather than the internal FieldID.
+// TestMapperUsesFieldname verifies that fieldname is the permanent physical column identity.
 func TestMapperUsesFieldname(t *testing.T) {
 	mapper := NewMapper()
 
@@ -245,7 +231,6 @@ func TestMapperUsesFieldname(t *testing.T) {
 		NamingRule: "hash",
 		Fields: []metadata.Field{
 			{
-				FieldID:   "fld_001",
 				Fieldname: "customer_name",
 				Label:     "Customer Name",
 				Fieldtype: "Data",
@@ -259,7 +244,6 @@ func TestMapperUsesFieldname(t *testing.T) {
 		NamingRule: "hash",
 		Fields: []metadata.Field{
 			{
-				FieldID:   "fld_001",
 				Fieldname: "display_name",
 				Label:     "Display Name",
 				Fieldtype: "Data",
@@ -369,7 +353,7 @@ func TestPlannerCreatesNewTable(t *testing.T) {
 		Columns: []ColumnSchema{
 			{Name: "id", DataType: TypeInteger, PrimaryKey: true, System: true},
 			{Name: "name", DataType: TypeText, Nullable: false, System: true},
-			{Name: "f_fld_001", FieldID: "fld_001", DataType: TypeText, Nullable: true},
+			{Name: "customer_name", DataType: TypeText, Nullable: true},
 		},
 		Indexes: []IndexSchema{
 			{Name: "idx_customer_name", Columns: []string{"name"}, Unique: true},
@@ -436,7 +420,7 @@ func TestPlannerDetectsAddedColumn(t *testing.T) {
 		DocType: "Customer",
 		Columns: []ColumnSchema{
 			{Name: "id", DataType: TypeInteger, PrimaryKey: true, System: true},
-			{Name: "f_fld_001", FieldID: "fld_001", DataType: TypeText, Nullable: true},
+			{Name: "customer_name", DataType: TypeText, Nullable: true},
 		},
 	}
 
@@ -448,13 +432,13 @@ func TestPlannerDetectsAddedColumn(t *testing.T) {
 	found := false
 	for _, operation := range plan.Operations {
 		if operation.Kind == OperationAddColumn &&
-			operation.Column == "f_fld_001" {
+			operation.Column == "customer_name" {
 			found = true
 		}
 	}
 
 	if !found {
-		t.Error("expected add-column operation for f_fld_001")
+		t.Error("expected add-column operation for customer_name")
 	}
 }
 

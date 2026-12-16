@@ -7,7 +7,8 @@ import (
 	"github.com/incurl/nodra-desk/internal/platform/documents"
 )
 
-// List returns a permission-checked page of documents for a published DocType.
+// List returns a permission-checked page from the physical table belonging
+// to the published DocType definition.
 func (r *Runtime) List(ctx context.Context, request Request, options documents.ListOptions) (documents.ListResult, error) {
 	if r == nil || r.metadata == nil || r.documents == nil {
 		return documents.ListResult{}, ErrInvalidRequest
@@ -17,7 +18,7 @@ func (r *Runtime) List(ctx context.Context, request Request, options documents.L
 		return documents.ListResult{}, ErrInvalidRequest
 	}
 	published, err := r.metadata.GetPublished(doctype)
-	if err != nil || published.Definition.IsChild || published.Definition.IsVirtual {
+	if err != nil || published.Definition.IsChild || published.Definition.IsVirtual || published.Definition.IsSingle {
 		return documents.ListResult{}, ErrResourceNotRegistered
 	}
 
@@ -49,7 +50,10 @@ func (r *Runtime) List(ctx context.Context, request Request, options documents.L
 	if err := r.Validate(request, "read"); err != nil {
 		return documents.ListResult{}, err
 	}
-	options.SearchFields = published.Definition.SearchFields
-	options.TitleField = published.Definition.TitleField
-	return r.documents.List(ctx, doctype, options)
+	if hasTableFields(published.Definition) {
+		options.SearchFields = published.Definition.SearchFields
+		options.TitleField = published.Definition.TitleField
+		return r.documents.List(ctx, doctype, options)
+	}
+	return r.documents.ListPhysical(ctx, published.Definition, options)
 }
