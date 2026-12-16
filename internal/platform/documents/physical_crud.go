@@ -20,6 +20,7 @@ import (
 func (r *Repository) CreatePhysical(ctx context.Context, definition metadata.Definition, doc Document) error {
 	if r == nil || r.sqlDB == nil { return errors.New("physical document database is not configured") }
 	if err := validatePhysicalDefinition(definition); err != nil { return err }
+	if err := validatePhysicalDocument(definition, doc); err != nil { return err }
 	columns := []string{"name", "owner", "created_at", "updated_at", "revision", "docstatus"}
 	values := []any{doc.Name, nullableString(doc.Owner), time.Now().UTC(), time.Now().UTC(), 1, doc.DocStatus}
 	for _, field := range definition.Fields {
@@ -69,6 +70,7 @@ func (r *Repository) GetPhysical(ctx context.Context, definition metadata.Defini
 func (r *Repository) UpdatePhysical(ctx context.Context, definition metadata.Definition, doc Document) error {
 	if r == nil || r.sqlDB == nil { return errors.New("physical document database is not configured") }
 	if err := validatePhysicalDefinition(definition); err != nil { return err }
+	if err := validatePhysicalDocument(definition, doc); err != nil { return err }
 	assignments := []string{"owner = " + r.placeholder(1), "updated_at = " + r.currentTimestamp(), "revision = revision + 1", "docstatus = " + r.placeholder(2)}
 	args := []any{nullableString(doc.Owner), doc.DocStatus}
 	position := 3
@@ -268,4 +270,19 @@ func decodePhysicalValue(field metadata.Field, value any) (any, error) {
 	default:
 		return normalizeSQLValue(value), nil
 	}
+}
+
+func validatePhysicalDocument(definition metadata.Definition, doc Document) error {
+	if doc.DocType != definition.Name {
+		return fmt.Errorf("document DocType %q does not match physical table %q", doc.DocType, definition.Name)
+	}
+	if strings.TrimSpace(doc.Name) == "" {
+		return errors.New("document name is required")
+	}
+	for field := range doc.Values {
+		if !isPhysicalField(definition, field) {
+			return fmt.Errorf("unknown physical field %q for DocType %q", field, definition.Name)
+		}
+	}
+	return nil
 }
