@@ -14,17 +14,20 @@ func TestMapperMapsDefinition(t *testing.T) {
 		Module:     "Accounts",
 		NamingRule: "hash",
 		Fields: []metadata.Field{
-			{				Fieldname: "customer",
+			{
+				Fieldname: "customer",
 				Label:     "Customer",
 				Fieldtype: "Link",
 				Options:   "Customer",
 			},
-			{				Fieldname: "grand_total",
+			{
+				Fieldname: "grand_total",
 				Label:     "Grand Total",
 				Fieldtype: "Currency",
 				Required:  true,
 			},
-			{				Fieldname: "posting_date",
+			{
+				Fieldname: "posting_date",
 				Label:     "Posting Date",
 				Fieldtype: "Date",
 			},
@@ -52,7 +55,7 @@ func TestMapperMapsDefinition(t *testing.T) {
 	// Verify Fieldname-based physical column names.
 	expectedColumns := map[string]DataType{
 		"customer":     TypeText,
-		"grand_total":       TypeDecimal,
+		"grand_total":  TypeDecimal,
 		"posting_date": TypeDate,
 	}
 
@@ -104,7 +107,8 @@ func TestMapperDoesNotCreateDuplicateIndexes(t *testing.T) {
 		Module:     "CRM",
 		NamingRule: "hash",
 		Fields: []metadata.Field{
-			{				Fieldname:        "customer",
+			{
+				Fieldname:        "customer",
 				Label:            "Customer",
 				Fieldtype:        "Link",
 				Options:          "Customer",
@@ -136,7 +140,8 @@ func TestMapperMapsChildTableRelationship(t *testing.T) {
 		Module:     "Accounts",
 		NamingRule: "hash",
 		Fields: []metadata.Field{
-			{				Fieldname: "items",
+			{
+				Fieldname: "items",
 				Label:     "Items",
 				Fieldtype: "Table",
 				Options:   "SalesInvoiceItem",
@@ -179,7 +184,6 @@ func TestMapperMapsChildTableRelationship(t *testing.T) {
 		t.Errorf("OrderColumn = %q, want idx", relation.OrderColumn)
 	}
 
-	// Table fields must not become scalar columns.
 }
 
 func TestMapperRejectsUnsupportedFieldType(t *testing.T) {
@@ -188,7 +192,8 @@ func TestMapperRejectsUnsupportedFieldType(t *testing.T) {
 		Module:     "CRM",
 		NamingRule: "hash",
 		Fields: []metadata.Field{
-			{				Fieldname: "unknown",
+			{
+				Fieldname: "unknown",
 				Fieldtype: "UnsupportedType",
 			},
 		},
@@ -225,7 +230,8 @@ func TestMapperUsesFieldname(t *testing.T) {
 		Module:     "CRM",
 		NamingRule: "hash",
 		Fields: []metadata.Field{
-			{				Fieldname: "customer_name",
+			{
+				Fieldname: "customer_name",
 				Label:     "Customer Name",
 				Fieldtype: "Data",
 			},
@@ -237,7 +243,8 @@ func TestMapperUsesFieldname(t *testing.T) {
 		Module:     "CRM",
 		NamingRule: "hash",
 		Fields: []metadata.Field{
-			{				Fieldname: "display_name",
+			{
+				Fieldname: "display_name",
 				Label:     "Display Name",
 				Fieldtype: "Data",
 			},
