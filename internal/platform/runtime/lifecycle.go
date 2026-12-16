@@ -23,7 +23,7 @@ func (r *Runtime) Submit(ctx context.Context, request Request) error {
 
 	documentName := strings.TrimSpace(request.Document)
 
-	document, err := r.documents.Get(ctx, request.Resource, documentName)
+	document, err := r.getPhysicalDocument(ctx, request.Resource, documentName)
 	if err != nil {
 		return err
 	}
