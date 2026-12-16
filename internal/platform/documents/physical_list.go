@@ -70,6 +70,7 @@ func (r *Repository) ListPhysical(ctx context.Context, definition metadata.Defin
 				continue
 			}
 			if _, ok := fields[field]; !ok {
+				builder.Where("__invalid_filter__", query.Equal, value)
 				continue
 			}
 			filterKeys = append(filterKeys, field)
