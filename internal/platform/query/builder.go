@@ -43,6 +43,16 @@ const (
 	Desc Direction = "DESC"
 )
 
+type Aggregate string
+
+const (
+	Count Aggregate = "COUNT"
+	Sum   Aggregate = "SUM"
+	Avg   Aggregate = "AVG"
+	Min   Aggregate = "MIN"
+	Max   Aggregate = "MAX"
+)
+
 type JoinType string
 
 const (
@@ -75,7 +85,8 @@ type join struct {
 type Builder struct {
 	dialect  Dialect
 	distinct bool
-	fields   []string
+	fields     []string
+	aggregates []aggregateSelection
 	table    string
 	joins    []join
 	where    []condition
@@ -85,6 +96,12 @@ type Builder struct {
 	limit    *int
 	offset   *int
 	err      error
+}
+
+type aggregateSelection struct {
+	function Aggregate
+	field    string
+	alias    string
 }
 
 type order struct {
@@ -101,6 +118,17 @@ func New(dialect Dialect) *Builder {
 func (b *Builder) Select(fields ...string) *Builder {
 	b.fields = append([]string(nil), fields...)
 	return b
+}
+
+// SelectAggregate adds a whitelisted aggregate projection with a required alias.
+func (b *Builder) SelectAggregate(function Aggregate, field, alias string) *Builder {
+	b.aggregates = append(b.aggregates, aggregateSelection{function: function, field: field, alias: alias})
+	return b
+}
+
+// CountAll adds COUNT(*) with the supplied result-column alias.
+func (b *Builder) CountAll(alias string) *Builder {
+	return b.SelectAggregate(Count, "*", alias)
 }
 
 func (b *Builder) Distinct() *Builder {
@@ -214,16 +242,35 @@ func (b *Builder) Compile() (Result, error) {
 		return Result{}, fmt.Errorf("FROM table is required")
 	}
 	fields := b.fields
-	if len(fields) == 0 {
+	if len(fields) == 0 && len(b.aggregates) == 0 {
 		fields = []string{"*"}
 	}
-	quotedFields := make([]string, 0, len(fields))
+	quotedFields := make([]string, 0, len(fields)+len(b.aggregates))
 	for _, field := range fields {
 		quoted, err := quoteIdentifier(field, true)
 		if err != nil {
 			return Result{}, fmt.Errorf("select field %q: %w", field, err)
 		}
 		quotedFields = append(quotedFields, quoted)
+	}
+	for _, aggregate := range b.aggregates {
+		switch aggregate.function {
+		case Count, Sum, Avg, Min, Max:
+		default:
+			return Result{}, fmt.Errorf("unsupported aggregate function %q", aggregate.function)
+		}
+		field, err := quoteIdentifier(aggregate.field, true)
+		if err != nil {
+			return Result{}, fmt.Errorf("aggregate field: %w", err)
+		}
+		if field == "*" && aggregate.function != Count {
+			return Result{}, fmt.Errorf("%s does not support *", aggregate.function)
+		}
+		alias, err := quoteIdentifier(aggregate.alias, false)
+		if err != nil {
+			return Result{}, fmt.Errorf("aggregate alias: %w", err)
+		}
+		quotedFields = append(quotedFields, string(aggregate.function)+"("+field+") AS "+alias)
 	}
 	table, err := quoteIdentifier(b.table, false)
 	if err != nil {

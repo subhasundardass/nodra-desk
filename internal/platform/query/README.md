@@ -32,6 +32,7 @@ rows, err := db.QueryContext(ctx, result.SQL, result.Args...)
 - Text: `LIKE`, `ILIKE` (case-insensitive emulation on SQLite)
 - Sets and ranges: `IN`, `NOT IN`, `BETWEEN`
 - Null checks: `IS NULL`, `IS NOT NULL`
+- Aggregates: COUNT, SUM, AVG, MIN, MAX (with explicit aliases).
 - Nested AND/OR groups, inner/left joins, grouping, HAVING, sorting,
   DISTINCT, LIMIT and OFFSET.
 

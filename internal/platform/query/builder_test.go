@@ -100,3 +100,23 @@ func TestCompileEmptyInIsAlwaysFalse(t *testing.T) {
 		t.Fatalf("unexpected empty IN compilation: %#v", result)
 	}
 }
+
+func TestCompileAggregateProjection(t *testing.T) {
+	result, err := New(Postgres).
+		Select("customer_id").
+		CountAll("invoice_count").
+		From("sales_invoice").
+		GroupBy("customer_id").
+		Having("grand_total", GreaterThan, 1000).
+		Compile()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `SELECT "customer_id", COUNT(*) AS "invoice_count" FROM "sales_invoice" GROUP BY "customer_id" HAVING "grand_total" > $1`
+	if result.SQL != want {
+		t.Fatalf("SQL mismatch\n got: %s\nwant: %s", result.SQL, want)
+	}
+	if !reflect.DeepEqual(result.Args, []any{1000}) {
+		t.Fatalf("unexpected args: %#v", result.Args)
+	}
+}
