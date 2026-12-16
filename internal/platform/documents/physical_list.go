@@ -2,7 +2,6 @@ package documents
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"sort"
@@ -168,15 +167,12 @@ func (r *Repository) ListPhysical(ctx context.Context, definition metadata.Defin
 					columnIndex++
 				}
 			}
-			if field.Fieldtype == "JSON" && values[columnIndex] != nil {
-				raw := rawBytes(values[columnIndex])
-				var decoded any
-				if err := json.Unmarshal(raw, &decoded); err != nil {
-					return ListResult{}, fmt.Errorf("decode %s.%s: %w", definition.Name, field.Fieldname, err)
-				}
+			decoded, err := decodePhysicalValue(field, values[columnIndex])
+			if err != nil {
+				return ListResult{}, fmt.Errorf("decode %s.%s: %w", definition.Name, field.Fieldname, err)
+			}
+			if decoded != nil {
 				item.Values[field.Fieldname] = decoded
-			} else {
-				item.Values[field.Fieldname] = normalizeSQLValue(values[columnIndex])
 			}
 		}
 		items = append(items, item)
