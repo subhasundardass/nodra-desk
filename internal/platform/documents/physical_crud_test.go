@@ -17,6 +17,7 @@ func TestPhysicalCRUDAndLinkLookup(t *testing.T) {
 	db, err := sql.Open("sqlite", ":memory:")
 	if err != nil { t.Fatal(err) }
 	defer db.Close()
+	db.SetMaxOpenConns(1)
 	_, err = db.Exec(`CREATE TABLE tbl_contact (
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
 		name TEXT NOT NULL UNIQUE,
@@ -34,6 +35,7 @@ func TestPhysicalCRUDAndLinkLookup(t *testing.T) {
 	repo := NewRepositoryWithDB(nil, db, dialect.SQLite)
 	definition := metadata.Definition{
 		Name: "Contact",
+		Module: "CRM",
 		Fields: []metadata.Field{
 			{Fieldname: "full_name", Label: "Full Name", Fieldtype: "Data"},
 			{Fieldname: "age", Label: "Age", Fieldtype: "Int"},
