@@ -12,7 +12,7 @@ func (r *Runtime) physicalDefinition(resource string) (metadata.Definition, erro
 	if r == nil || r.metadata == nil { return metadata.Definition{}, ErrInvalidRequest }
 	published, err := r.metadata.GetPublished(resource)
 	if err != nil { return metadata.Definition{}, ErrResourceNotRegistered }
-	if published.Definition.IsChild || published.Definition.IsVirtual || published.Definition.IsSingle {
+	if published.Definition.IsChild || published.Definition.IsVirtual {
 		return metadata.Definition{}, ErrResourceNotRegistered
 	}
 	return published.Definition, nil
@@ -29,6 +29,9 @@ func (r *Runtime) getPhysicalDocument(ctx context.Context, resource, name string
 }
 
 func hasTableFields(definition metadata.Definition) bool {
+	if definition.IsSingle {
+		return true
+	}
 	for _, field := range definition.Fields {
 		if field.Fieldtype == "Table" {
 			return true
