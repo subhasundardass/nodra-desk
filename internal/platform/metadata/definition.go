@@ -13,7 +13,6 @@ import (
 var (
 	namePattern         = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{0,62}$`)
 	fieldNamePattern    = regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`)
-	fieldIDPattern      = regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`)
 	namingSeriesPattern = regexp.MustCompile(`^[A-Za-z0-9#_-]+$`)
 )
 
@@ -38,7 +37,6 @@ type Definition struct {
 
 // Field describes a DocType field.
 type Field struct {
-	FieldID          string `json:"field_id,omitempty"`
 	Fieldname        string `json:"fieldname"`
 	Label            string `json:"label"`
 	Fieldtype        string `json:"fieldtype"`
@@ -99,11 +97,6 @@ func Normalize(def Definition) Definition {
 
 	for i := range def.Fields {
 		field := &def.Fields[i]
-
-		if field.FieldID == "" {
-			sum := sha256.Sum256([]byte(def.Name + ":" + field.Fieldname))
-			field.FieldID = "fld_" + hex.EncodeToString(sum[:6])
-		}
 
 		switch options := field.Options.(type) {
 		case []any:
@@ -218,7 +211,6 @@ func (d Definition) Validate() error {
 	}
 
 	fieldNames := map[string]bool{"name": true}
-	fieldIDs := make(map[string]bool)
 	fieldTypes := make(map[string]string)
 
 
@@ -243,15 +235,6 @@ func (d Definition) Validate() error {
 			add(path+".fieldname", "must be unique")
 		}
 		fieldNames[field.Fieldname] = true
-
-		if !fieldIDPattern.MatchString(field.FieldID) {
-			add(path+".field_id", "must be a stable lower snake_case identifier")
-		}
-
-		if fieldIDs[field.FieldID] {
-			add(path+".field_id", "must be unique")
-		}
-		fieldIDs[field.FieldID] = true
 
 		if strings.TrimSpace(field.Label) == "" {
 			add(path+".label", "is required")

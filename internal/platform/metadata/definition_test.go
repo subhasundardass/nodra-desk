@@ -24,11 +24,6 @@ func TestBundledSalesInvoiceDefinitionValidates(t *testing.T) {
 	if definition.Workflow == nil || len(definition.Workflow.Transitions) != 3 {
 		t.Fatalf("workflow metadata was not loaded: %#v", definition.Workflow)
 	}
-	for _, field := range definition.Fields {
-		if field.FieldID == "" {
-			t.Fatalf("field %q has no normalized stable ID", field.Fieldname)
-		}
-	}
 }
 
 func TestValidateRejectsInvalidWorkflowAndDuplicateFields(t *testing.T) {

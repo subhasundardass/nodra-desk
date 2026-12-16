@@ -7,4 +7,5 @@
 .env
 go.sum
 frontend/src/routeTree.gen.ts
-
+/config.yaml
+*.tsbuildinfo
