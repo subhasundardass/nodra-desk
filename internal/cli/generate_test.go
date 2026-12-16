@@ -21,5 +21,4 @@ func TestGenerateCommandIsRegistered(t *testing.T) {
 	if !strings.Contains(output.String(), "Generate metadata and other resources for a Nodra application.") {
 		t.Fatalf("generate help output is missing its description: %s", output.String())
 	}
-	}
 }
