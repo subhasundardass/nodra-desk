@@ -55,7 +55,11 @@ if err := r.Validate(request, "update"); err != nil {
 		return err
 	}
 
-	if err := r.documents.UpdatePhysical(ctx, publishedDefinition, document); err != nil {
+	if hasTableFields(publishedDefinition) {
+		if err := r.documents.Update(ctx, document); err != nil {
+			return err
+		}
+	} else if err := r.documents.UpdatePhysical(ctx, publishedDefinition, document); err != nil {
 		return err
 	}
 
