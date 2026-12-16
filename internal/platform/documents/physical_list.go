@@ -77,7 +77,7 @@ func (r *Repository) ListPhysical(ctx context.Context, definition metadata.Defin
 		if strings.TrimSpace(value) == "" {
 			continue
 		}
-		parsed, err := parsePhysicalFilter(fields[field], value)
+		parsed, err := parsePhysicalFilter(fields[field], value, dialectName)
 		if err != nil {
 			return ListResult{}, err
 		}
@@ -219,7 +219,7 @@ func normalizeSQLValue(value any) any {
 }
 
 
-func parsePhysicalFilter(field metadata.Field, value string) (any, error) {
+func parsePhysicalFilter(field metadata.Field, value string, dialectName query.Dialect) (any, error) {
 	switch field.Fieldtype {
 	case "Int":
 		parsed, err := strconv.ParseInt(value, 10, 64)
@@ -238,10 +238,12 @@ func parsePhysicalFilter(field metadata.Field, value string) (any, error) {
 	case "Date":
 		parsed, err := time.Parse("2006-01-02", value)
 		if err != nil { return nil, fmt.Errorf("filter %s must be YYYY-MM-DD", field.Fieldname) }
+		if dialectName == query.SQLite { return value, nil }
 		return parsed, nil
 	case "Datetime":
 		parsed, err := time.Parse(time.RFC3339, value)
 		if err != nil { return nil, fmt.Errorf("filter %s must be RFC3339", field.Fieldname) }
+		if dialectName == query.SQLite { return value, nil }
 		return parsed, nil
 	default:
 		return value, nil
