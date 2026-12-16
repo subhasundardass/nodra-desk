@@ -40,5 +40,5 @@ func (r *Runtime) SearchLinks(ctx context.Context, request Request, query string
 	if published.Definition.IsChild || published.Definition.IsVirtual { return nil, ErrResourceNotRegistered }
 	request.Method = doctype + ".get"
 	if err := r.Validate(request, "read"); err != nil { return nil, err }
-	return r.documents.SearchLinkOptions(ctx, doctype, query, published.Definition.SearchFields, published.Definition.TitleField, limit)
+	return r.documents.SearchLinkOptionsPhysical(ctx, published.Definition, query, limit)
 }
