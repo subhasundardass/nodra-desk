@@ -22,5 +22,17 @@ func (r *Runtime) getPhysicalDocument(ctx context.Context, resource, name string
 	definition, err := r.physicalDefinition(resource)
 	if err != nil { return documents.Document{}, err }
 	if r.documents == nil { return documents.Document{}, errors.New("runtime document service is required") }
+	if hasTableFields(definition) {
+		return r.documents.Get(ctx, resource, name)
+	}
 	return r.documents.GetPhysical(ctx, definition, name)
+}
+
+func hasTableFields(definition metadata.Definition) bool {
+	for _, field := range definition.Fields {
+		if field.Fieldtype == "Table" {
+			return true
+		}
+	}
+	return false
 }
