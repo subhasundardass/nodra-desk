@@ -160,6 +160,11 @@ func validatePhysicalDefinition(def metadata.Definition) error {
 	if strings.TrimSpace(def.Name) == "" || def.IsChild || def.IsVirtual || def.IsSingle {
 		return errors.New("a stored, non-child, non-single DocType is required")
 	}
+	for _, field := range def.Fields {
+		if field.Fieldtype == "Table" {
+			return fmt.Errorf("DocType %q contains Table field %q; physical child-row storage must be enabled before using physical CRUD", def.Name, field.Fieldname)
+		}
+	}
 	return nil
 }
 func isPhysicalField(def metadata.Definition, name string) bool {
