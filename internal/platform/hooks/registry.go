@@ -1,13 +1,13 @@
 package hooks
 
-// Hook defines an application lifecycle callback.
-type Hook func(document any) error
-
 import (
 	"errors"
 	"strings"
 	"sync"
 )
+
+// Hook defines an application lifecycle callback.
+type Hook func(document any) error
 
 // Registry stores lifecycle hooks by event name.
 type Registry struct {
@@ -17,9 +17,7 @@ type Registry struct {
 
 // NewRegistry creates an empty hook registry.
 func NewRegistry() *Registry {
-	return &Registry{
-		hooks: make(map[string][]Hook),
-	}
+	return &Registry{hooks: make(map[string][]Hook)}
 }
 
 // Register adds a hook to an event.
