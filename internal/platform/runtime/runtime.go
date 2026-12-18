@@ -103,10 +103,41 @@ type Context struct {
 	Context context.Context
 }
 
-// authorize checks whether a role can perform an operation on a resource.
+// authorize resolves DocType permissions from the current metadata snapshot.
+// Non-DocType resources continue to use the injected permission service.
 func (r *Runtime) authorize(role, resource, action string) bool {
-	if r == nil || r.permissions == nil {
+	if r == nil {
 		return false
 	}
-	return r.permissions.Can(role, resource, action)
+	if r.metadata != nil {
+		published, err := r.metadata.GetPublished(resource)
+		if err == nil {
+			for _, permission := range published.Definition.Permissions {
+				if permission.Role != role {
+					continue
+				}
+				switch action {
+				case "read":
+					return permission.Read
+				case "create":
+					return permission.Create
+				case "update":
+					return permission.Write
+				case "delete":
+					return permission.Delete
+				case "submit":
+					return permission.Submit
+				case "cancel":
+					return permission.Cancel
+				default:
+					return false
+				}
+			}
+			return false
+		}
+		if !errors.Is(err, metadata.ErrNotFound) {
+			return false
+		}
+	}
+	return r.permissions != nil && r.permissions.Can(role, resource, action)
 }
