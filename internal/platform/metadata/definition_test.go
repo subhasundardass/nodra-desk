@@ -144,6 +144,10 @@ func TestServicePlansAgainstPublishedRevision(t *testing.T) {
 
 	repo := NewRepository(client)
 
+	if _, err := SeedBundledExamples(ctx, repo); err != nil {
+		t.Fatalf("seed bundled examples: %v", err)
+	}
+
 	service, err := NewService(ctx, repo)
 	if err != nil {
 		t.Fatal(err)
