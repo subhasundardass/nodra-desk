@@ -2,7 +2,6 @@ package job
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"time"
@@ -97,7 +96,6 @@ func (s *Store) DispatchDueSchedule(ctx context.Context) (bool, error) {
 			_ = rows.Close()
 			return false, fmt.Errorf("scan job schedule: %w", err)
 		}
-		candidate.NextRunAt = candidate.NextRunAt.UTC()
 		if candidate.NextRunAt.After(now) {
 			continue
 		}
@@ -162,4 +160,3 @@ func (s *Store) DispatchDueSchedule(ctx context.Context) (bool, error) {
 	return true, nil
 }
 
-var _ = sql.ErrNoRows
