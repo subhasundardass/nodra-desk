@@ -22,15 +22,6 @@ func NewService(ctx context.Context, repo *Repository) (*Service, error) {
 		return nil, errors.New("metadata repository is required")
 	}
 
-	seed, err := loadExampleDefinition()
-	if err != nil {
-		return nil, err
-	}
-
-	if _, err := repo.EnsurePublished(ctx, seed); err != nil {
-		return nil, fmt.Errorf("seed example DocType: %w", err)
-	}
-
 	items, err := repo.ListPublished(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("load published DocTypes: %w", err)
@@ -64,6 +55,23 @@ func loadExampleDefinition() (Definition, error) {
 	}
 
 	return def, nil
+}
+
+// SeedBundledExamples explicitly publishes bundled example DocTypes.
+// It is intended for development and demo bootstrap flows, not normal service startup.
+func SeedBundledExamples(ctx context.Context, repo *Repository) ([]VersionedDefinition, error) {
+	if repo == nil {
+		return nil, errors.New("metadata repository is required")
+	}
+	example, err := loadExampleDefinition()
+	if err != nil {
+		return nil, err
+	}
+	published, err := repo.EnsurePublished(ctx, example)
+	if err != nil {
+		return nil, fmt.Errorf("seed example DocType %q: %w", example.Name, err)
+	}
+	return []VersionedDefinition{published}, nil
 }
 
 // ListPublished returns all published DocTypes from the current snapshot.
