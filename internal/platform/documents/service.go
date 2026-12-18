@@ -186,10 +186,44 @@ func (s *Service) DeleteForDefinition(ctx context.Context, definition metadata.D
 // ListForDefinition lists documents through the selected persistence backend.
 func (s *Service) ListForDefinition(ctx context.Context, definition metadata.Definition, options ListOptions) (ListResult, error) {
 	if (StorageResolver{}).Resolve(definition) == GenericStorage {
-		options.SearchFields, options.TitleField = definition.SearchFields, definition.TitleField
+		options.SearchFields, options.TitleField = searchableListFields(definition)
 		return s.ListGeneric(ctx, definition.Name, options)
 	}
 	return s.ListPhysical(ctx, definition, options)
+}
+
+// searchableListFields applies field-type search capabilities to generic
+// storage, matching the checks performed by the physical list query.
+func searchableListFields(definition metadata.Definition) ([]string, string) {
+	fields := make([]string, 0, len(definition.SearchFields))
+	seen := map[string]bool{"name": true}
+	for _, name := range definition.SearchFields {
+		if seen[name] {
+			continue
+		}
+		seen[name] = true
+		if definitionFieldSearchable(definition, name) {
+			fields = append(fields, name)
+		}
+	}
+
+	titleField := ""
+	if definition.TitleField != "" && definition.TitleField != "name" &&
+		definitionFieldSearchable(definition, definition.TitleField) {
+		titleField = definition.TitleField
+	}
+	return fields, titleField
+}
+
+func definitionFieldSearchable(definition metadata.Definition, name string) bool {
+	for _, field := range definition.Fields {
+		if field.Fieldname != name {
+			continue
+		}
+		info, ok := metadata.LookupFieldType(field.Fieldtype)
+		return ok && info.Searchable
+	}
+	return false
 }
 
 // SearchLinkOptionsForDefinition searches the selected persistence backend.
