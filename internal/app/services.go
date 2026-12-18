@@ -31,7 +31,7 @@ func NewServices(
 	// Jobs (application-specific demo module).
 	jobService := jobs.NewService(entjobs.New(client))
 
-	// Shared runtime.
+	// Shared runtime and its metadata service.
 	runtimeService, err := NewRuntime(ctx, db)
 	if err != nil {
 		return nil, fmt.Errorf("initialize runtime: %w", err)
@@ -40,7 +40,7 @@ func NewServices(
 	return &http.Server{
 		Handler: httptransport.New(
 			jobService,
-			nil, // Metadata is initialized inside NewRuntime.
+			runtimeService.MetadataService(),
 			authService,
 			runtimeService,
 			logger,

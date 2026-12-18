@@ -45,6 +45,15 @@ func New(
 	}
 }
 
+// MetadataService returns the metadata service shared by runtime and transports.
+// Returning the same instance ensures HTTP metadata reads observe runtime refreshes.
+func (r *Runtime) MetadataService() *metadata.Service {
+	if r == nil {
+		return nil
+	}
+	return r.metadata
+}
+
 func permissionsFromMetadata(service *metadata.Service) *permissions.Service {
 	if service == nil {
 		return permissions.NewService(nil)
