@@ -16,7 +16,7 @@ func (e *Engine) worker(ctx context.Context) {
 		if err == nil {
 			j, claimed, claimErr := e.store.Claim(ctx, "", owner, e.config.LeaseDuration)
 			if claimErr != nil {
-				slog.Warn("claim background job", "error", claimErr)
+				if ctx.Err() == nil { slog.Warn("claim background job", "error", claimErr) }
 			} else if claimed {
 				e.execute(ctx, j, owner)
 				continue
