@@ -977,3 +977,40 @@ func TestRuntimeRefreshMetadataUpdatesDocTypesAndPermissions(t *testing.T) {
 		t.Fatalf("updated metadata should allow Administrator: %v", err)
 	}
 }
+
+
+// TestRuntimeDoesNotDispatchApplicationResourceAsDocTypeOperation verifies
+// standard-looking method names on application resources are not sent to the
+// published DocType lifecycle.
+func TestRuntimeDoesNotDispatchApplicationResourceAsDocTypeOperation(t *testing.T) {
+	resources := platformregistry.NewRegistry()
+	if err := resources.Register(platformregistry.Resource{
+		Name:    "LegacyResource",
+		Methods: []string{"get"},
+	}); err != nil {
+		t.Fatalf("register resource: %v", err)
+	}
+	methodRegistry := methods.NewRegistry()
+	if err := methodRegistry.Register(methods.Method{
+		Name:     "get",
+		Resource: "LegacyResource",
+	}); err != nil {
+		t.Fatalf("register method: %v", err)
+	}
+	runtime := New(
+		resources,
+		methodRegistry,
+		nil,
+		nil,
+		nil,
+		nil,
+	)
+
+	_, err := runtime.Call(context.Background(), Request{
+		Resource: "LegacyResource",
+		Method:   "get",
+	})
+	if err == nil || err.Error() != "method handler is not registered" {
+		t.Fatalf("Call() error = %v, want missing application handler error", err)
+	}
+}

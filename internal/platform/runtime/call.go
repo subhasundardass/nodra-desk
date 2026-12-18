@@ -66,10 +66,17 @@ func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 	}
 	request.Method = method.Name
 
-	// Only metadata-resolved standard operations use the built-in document
-	// lifecycle. A registered application handler always takes precedence,
-	// including when its qualified name ends in a standard operation.
-	if method.Handler == nil && method.Action == "" &&
+	// Built-in lifecycle dispatch is reserved for published DocTypes. A
+	// registered application method on an ordinary resource must not be
+	// mistaken for a DocType operation merely because its name ends in .get,
+	// .create, or another standard operation.
+	metadataResource := false
+	if r.metadata != nil {
+		if published, err := r.metadata.GetPublished(request.Resource); err == nil {
+			metadataResource = !published.Definition.IsChild && !published.Definition.IsVirtual
+		}
+	}
+	if metadataResource && method.Handler == nil && method.Action == "" &&
 		isStandardMetadataOperation(method.Name, request.Resource) {
 		switch method.Name[strings.LastIndex(method.Name, ".")+1:] {
 		case "get":
