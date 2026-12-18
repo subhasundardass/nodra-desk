@@ -20,7 +20,7 @@ func TestSearchableListFieldsRespectFieldTypeCapabilities(t *testing.T) {
 
 	fields, title := searchableListFields(definition)
 	if !reflect.DeepEqual(fields, []string{"title"}) {
-		t.Fatalf("search fields = %#v, want []string{"title"}", fields)
+		t.Fatalf(`search fields = %#v, want []string{"title"}`, fields)
 	}
 	if title != "" {
 		t.Fatalf("title field = %q, want empty for non-searchable JSON field", title)
