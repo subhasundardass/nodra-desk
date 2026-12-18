@@ -83,25 +83,34 @@ func (s *Store) Enqueue(ctx context.Context, j Job) error {
 func (s *Store) Claim(ctx context.Context, queue, leaseOwner string, lease time.Duration) (Job, bool, error) {
 	now := time.Now().UTC()
 	until := now.Add(lease)
+	queueClause := ""
+	args := []any{string(StatusRunning), leaseOwner, until, now, now}
+	if queue != "" {
+		queueClause = "queue=? AND "
+		args = append(args, queue)
+	}
 	query := `UPDATE nodra_jobs
 		SET status=?, attempts=attempts+1, lease_owner=?, lease_until=?, started_at=?, updated_at=?, cancel_requested=0
 		WHERE id=(SELECT id FROM nodra_jobs
-			WHERE (?='' OR queue=?) AND ((status=? AND run_at<=?) OR (status=? AND lease_until<=?))
+			WHERE ` + queueClause + `((status=? AND run_at<=?) OR (status=? AND lease_until<=?))
 			ORDER BY priority DESC, run_at ASC, created_at ASC LIMIT 1)
 		AND ((status=? AND run_at<=?) OR (status=? AND lease_until<=?))
 		RETURNING id,name,queue,payload,priority,attempts,max_attempts,timeout_ms,run_at`
+	args = append(args, string(StatusQueued), now, string(StatusRunning), now,
+		string(StatusQueued), now, string(StatusRunning), now)
 	var j Job
 	var payload string
-	err := s.db.QueryRowContext(ctx, s.bind(query),
-		string(StatusRunning), leaseOwner, until, now, now,
-		queue, queue, string(StatusQueued), now, string(StatusRunning), now,
-		string(StatusQueued), now, string(StatusRunning), now,
-	).Scan(&j.ID, &j.Name, &j.Queue, &payload, &j.Priority, &j.Attempts, &j.MaxAttempts, &j.Timeout, &j.RunAt)
+	err := s.db.QueryRowContext(ctx, s.bind(query), args...).Scan(
+		&j.ID, &j.Name, &j.Queue, &payload, &j.Priority, &j.Attempts,
+		&j.MaxAttempts, &j.Timeout, &j.RunAt,
+	)
 	if errors.Is(err, sql.ErrNoRows) { return Job{}, false, nil }
 	if err != nil { return Job{}, false, fmt.Errorf("claim job: %w", err) }
 	j.Timeout *= time.Millisecond
 	j.Status = StatusRunning
-	if err := json.Unmarshal([]byte(payload), &j.Payload); err != nil { return Job{}, false, fmt.Errorf("decode claimed job payload: %w", err) }
+	if err := json.Unmarshal([]byte(payload), &j.Payload); err != nil {
+		return Job{}, false, fmt.Errorf("decode claimed job payload: %w", err)
+	}
 	return j, true, nil
 }
 
@@ -196,9 +205,15 @@ func (s *Store) Get(ctx context.Context, id string) (Job, error) {
 func (s *Store) List(ctx context.Context, limit, offset int, status Status) ([]Job,error) {
 	if limit<1 || limit>200 { limit=50 }
 	if offset<0 { offset=0 }
-	rows,err:=s.db.QueryContext(ctx,s.bind(`SELECT id,name,queue,status,payload,result,last_error,priority,attempts,max_attempts,timeout_ms,run_at,created_at,updated_at,started_at,finished_at
-		FROM nodra_jobs WHERE (?='' OR status=?) ORDER BY created_at DESC LIMIT ? OFFSET ?`),
-		string(status),string(status),limit,offset)
+	query := `SELECT id,name,queue,status,payload,result,last_error,priority,attempts,max_attempts,timeout_ms,run_at,created_at,updated_at,started_at,finished_at FROM nodra_jobs`
+	args:=[]any{}
+	if status!="" {
+		query += ` WHERE status=?`
+		args=append(args,string(status))
+	}
+	query += ` ORDER BY created_at DESC LIMIT ? OFFSET ?`
+	args=append(args,limit,offset)
+	rows,err:=s.db.QueryContext(ctx,s.bind(query),args...)
 	if err!=nil { return nil,fmt.Errorf("list jobs: %w",err) }
 	defer rows.Close()
 	out:=make([]Job,0)
