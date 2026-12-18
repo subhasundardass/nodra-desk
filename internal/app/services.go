@@ -55,6 +55,7 @@ func buildServices(ctx context.Context, db *database.Database, logger *slog.Logg
 			authService,
 			runtimeService,
 			logger,
+			jobEngine,
 		).Handler(),
 	}, jobEngine, nil
 }
