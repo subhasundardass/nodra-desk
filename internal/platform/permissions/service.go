@@ -2,6 +2,18 @@ package permissions
 
 import "strings"
 
+// Permission defines which operations a role can perform on a resource.
+type Permission struct {
+	Role     string
+	Resource string
+	Read     bool
+	Create   bool
+	Update   bool
+	Delete   bool
+	Submit   bool
+	Cancel   bool
+}
+
 // Service evaluates permissions for application operations.
 type Service struct {
 	permissions []Permission
@@ -19,20 +31,16 @@ func (s *Service) Can(role, resource, action string) bool {
 	if s == nil {
 		return false
 	}
-
 	role = strings.TrimSpace(role)
 	resource = strings.TrimSpace(resource)
 	action = strings.TrimSpace(action)
-
 	if role == "" || resource == "" || action == "" {
 		return false
 	}
-
 	for _, permission := range s.permissions {
 		if permission.Role != role || permission.Resource != resource {
 			continue
 		}
-
 		switch action {
 		case "read":
 			return permission.Read
@@ -50,6 +58,5 @@ func (s *Service) Can(role, resource, action string) bool {
 			return false
 		}
 	}
-
 	return false
 }
