@@ -62,7 +62,7 @@ func (r *Runtime) Submit(ctx context.Context, request Request) error {
 
 	if r.hooks != nil {
 		if err := r.hooks.Run("after_submit", &document); err != nil {
-			return err
+			return postCommitHookError("after_submit", publishedDefinition.Name, documentName, err)
 		}
 	}
 
@@ -119,7 +119,7 @@ func (r *Runtime) Cancel(ctx context.Context, request Request) error {
 
 	if r.hooks != nil {
 		if err := r.hooks.Run("after_cancel", &document); err != nil {
-			return err
+			return postCommitHookError("after_cancel", publishedDefinition.Name, documentName, err)
 		}
 	}
 

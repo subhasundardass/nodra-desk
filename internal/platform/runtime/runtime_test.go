@@ -3,6 +3,7 @@ package runtime
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"testing"
 
 	"entgo.io/ent/dialect"
@@ -717,3 +718,39 @@ func TestRuntimeListFiltersSortsAndPaginates(t *testing.T) {
 	}
 }
 
+
+func TestRuntimeSubmitReturnsPostCommitHookError(t *testing.T) {
+	runtime, repository := newTestRuntime(t)
+	document := documents.NewDocument("TestDocument", map[string]any{"title": "Submit me"})
+	document.Name = "TEST-SUBMIT-AFTER-FAIL"
+	saveTestDocument(t, repository, document)
+	if err := runtime.hooks.Register("after_submit", func(any) error { return errors.New("external notification failed") }); err != nil {
+		t.Fatalf("register after_submit: %v", err)
+	}
+	err := runtime.Submit(context.Background(), Request{Resource:"TestDocument", Method:"submit", Role:"Administrator", Document:document.Name})
+	if !errors.Is(err, ErrPostCommitHook) { t.Fatalf("expected post-commit hook error, got %v", err) }
+	var postCommit *PostCommitHookError
+	if !errors.As(err, &postCommit) { t.Fatalf("expected PostCommitHookError, got %T", err) }
+	if postCommit.Event != "after_submit" || postCommit.DocType != "TestDocument" || postCommit.Document != document.Name {
+		t.Fatalf("unexpected post-commit context: %#v", postCommit)
+	}
+	if saved := getTestDocument(t, repository, document.Name); saved.DocStatus != documents.DocStatusSubmitted {
+		t.Fatal("submit was not persisted despite after hook failure")
+	}
+}
+
+func TestRuntimeCancelReturnsPostCommitHookError(t *testing.T) {
+	runtime, repository := newTestRuntime(t)
+	document := documents.NewDocument("TestDocument", map[string]any{"title": "Cancel me"})
+	document.Name = "TEST-CANCEL-AFTER-FAIL"
+	document.DocStatus = documents.DocStatusSubmitted
+	saveTestDocument(t, repository, document)
+	if err := runtime.hooks.Register("after_cancel", func(any) error { return errors.New("external notification failed") }); err != nil {
+		t.Fatalf("register after_cancel: %v", err)
+	}
+	err := runtime.Cancel(context.Background(), Request{Resource:"TestDocument", Method:"cancel", Role:"Administrator", Document:document.Name})
+	if !errors.Is(err, ErrPostCommitHook) { t.Fatalf("expected post-commit hook error, got %v", err) }
+	if saved := getTestDocument(t, repository, document.Name); saved.DocStatus != documents.DocStatusCancelled {
+		t.Fatal("cancel was not persisted despite after hook failure")
+	}
+}
