@@ -66,19 +66,25 @@ func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 	}
 	request.Method = method.Name
 
-	switch method.Name[strings.LastIndex(method.Name, ".")+1:] {
-	case "get":
-		return r.Get(ctx, request)
-	case "create":
-		return nil, r.Create(ctx, request)
-	case "update":
-		return nil, r.Update(ctx, request)
-	case "delete":
-		return nil, r.Delete(ctx, request)
-	case "submit":
-		return nil, r.Submit(ctx, request)
-	case "cancel":
-		return nil, r.Cancel(ctx, request)
+	// Only metadata-resolved standard operations use the built-in document
+	// lifecycle. A registered application handler always takes precedence,
+	// including when its qualified name ends in a standard operation.
+	if method.Handler == nil && method.Action == "" &&
+		r.metadata != nil && isStandardMetadataOperation(method.Name, request.Resource) {
+		switch method.Name[strings.LastIndex(method.Name, ".")+1:] {
+		case "get":
+			return r.Get(ctx, request)
+		case "create":
+			return nil, r.Create(ctx, request)
+		case "update":
+			return nil, r.Update(ctx, request)
+		case "delete":
+			return nil, r.Delete(ctx, request)
+		case "submit":
+			return nil, r.Submit(ctx, request)
+		case "cancel":
+			return nil, r.Cancel(ctx, request)
+		}
 	}
 
 	if method.Handler == nil {

@@ -890,6 +890,40 @@ func TestRuntimeResolvesPublishedDocTypeWithoutStartupRegistrations(t *testing.T
 	}
 }
 
+func TestRuntimeCustomHandlerTakesPrecedenceOverStandardOperationSuffix(t *testing.T) {
+	runtime, _ := newTestRuntime(t)
+	ctx := context.Background()
+	definition := metadata.Normalize(metadata.Definition{
+		Name: "HandlerDocument",
+		Module: "Testing",
+		Permissions: []metadata.Permission{{Role: "Guest", Read: true}},
+	})
+	if _, err := runtime.metadata.Publish(ctx, definition); err != nil {
+		t.Fatalf("publish DocType: %v", err)
+	}
+	if err := runtime.methods.Register(methods.Method{
+		Name: "HandlerDocument.get",
+		Resource: "HandlerDocument",
+		Action: "read",
+		Handler: func(context.Context, methods.Call) (any, error) {
+			return "custom-handler", nil
+		},
+	}); err != nil {
+		t.Fatalf("register custom handler: %v", err)
+	}
+	result, err := runtime.Call(ctx, Request{
+		Resource: "HandlerDocument",
+		Method: "HandlerDocument.get",
+		Role: "Guest",
+	})
+	if err != nil {
+		t.Fatalf("call custom handler: %v", err)
+	}
+	if result != "custom-handler" {
+		t.Fatalf("expected custom handler result, got %#v", result)
+	}
+}
+
 func TestRuntimeRefreshMetadataUpdatesDocTypesAndPermissions(t *testing.T) {
 	runtime, _ := newTestRuntime(t)
 	ctx := context.Background()
