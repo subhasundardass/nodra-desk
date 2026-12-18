@@ -62,6 +62,8 @@ func (s *Store) DispatchDueSchedule(ctx context.Context) (bool,error) {
 		Scan(&schedule.ID,&schedule.Name,&schedule.Queue,&payload,&schedule.Priority,&schedule.Attempts,&schedule.Timeout,&schedule.Interval)
 	if err==sql.ErrNoRows { return false,nil }
 	if err!=nil { return false,fmt.Errorf("claim due job schedule: %w",err) }
+	schedule.Timeout *= time.Millisecond
+	schedule.Interval *= time.Millisecond
 	if err:=json.Unmarshal([]byte(payload),&schedule.Payload); err!=nil { return false,fmt.Errorf("decode scheduled job payload: %w",err) }
 	nextRun:=now.Add(schedule.Interval)
 	if _,err:=tx.ExecContext(ctx,s.bind(`UPDATE nodra_job_schedules SET next_run_at=?,updated_at=? WHERE id=?`),nextRun,now,schedule.ID); err!=nil {
