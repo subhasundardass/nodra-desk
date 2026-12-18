@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/incurl/nodra-desk/internal/platform/documents"
+	"github.com/incurl/nodra-desk/internal/platform/metadata"
 )
 
 // List returns a permission-checked page from the physical table belonging
@@ -38,8 +39,19 @@ func (r *Runtime) List(ctx context.Context, request Request, options documents.L
 			return documents.ListResult{}, ErrInvalidRequest
 		}
 	}
-	for field := range options.Filters {
+	for field, value := range options.Filters {
+		if strings.TrimSpace(value) == "" {
+			continue
+		}
 		if !allowedFields[field] {
+			return documents.ListResult{}, ErrInvalidRequest
+		}
+		definitionField, exists := findDefinitionField(published.Definition.Fields, field)
+		if !exists {
+			return documents.ListResult{}, ErrInvalidRequest
+		}
+		fieldType, registered := metadata.LookupFieldType(definitionField.Fieldtype)
+		if !registered || !fieldType.Filterable {
 			return documents.ListResult{}, ErrInvalidRequest
 		}
 	}
@@ -51,4 +63,13 @@ func (r *Runtime) List(ctx context.Context, request Request, options documents.L
 		return documents.ListResult{}, err
 	}
 	return r.documents.ListForDefinition(ctx, published.Definition, options)
+}
+
+func findDefinitionField(fields []metadata.Field, name string) (metadata.Field, bool) {
+	for _, field := range fields {
+		if field.Fieldname == name {
+			return field, true
+		}
+	}
+	return metadata.Field{}, false
 }

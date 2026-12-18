@@ -1014,3 +1014,32 @@ func TestRuntimeDoesNotDispatchApplicationResourceAsDocTypeOperation(t *testing.
 		t.Fatalf("Call() error = %v, want missing application handler error", err)
 	}
 }
+
+
+// TestRuntimeListRejectsNonFilterableFields verifies filter capabilities are
+// enforced consistently before selecting a storage backend.
+func TestRuntimeListRejectsNonFilterableFields(t *testing.T) {
+	runtime, _ := newTestRuntime(t)
+	definition := metadata.Definition{
+		Name: "UnfilterableDocument",
+		Module: "Testing",
+		Fields: []metadata.Field{
+			{Fieldname: "payload", Label: "Payload", Fieldtype: "JSON"},
+		},
+		Permissions: []metadata.Permission{{Role: "Administrator", Read: true}},
+	}
+	if _, err := runtime.metadata.Publish(context.Background(), definition); err != nil {
+		t.Fatalf("publish DocType: %v", err)
+	}
+	_, err := runtime.List(context.Background(), Request{
+		Resource: "UnfilterableDocument",
+		Method: "get",
+		Role: "Administrator",
+	}, documents.ListOptions{
+		Filters: map[string]string{"payload": "value"},
+		Limit: 10,
+	})
+	if !errors.Is(err, ErrInvalidRequest) {
+		t.Fatalf("List() error = %v, want ErrInvalidRequest for non-filterable field", err)
+	}
+}
