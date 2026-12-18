@@ -17,9 +17,10 @@ type Store struct {
 
 func NewStore(db *sql.DB, dialect string) (*Store, error) {
 	if db == nil { return nil, errors.New("job database is required") }
-	if dialect != "sqlite" && dialect != "postgres" {
+	if dialect != "sqlite" && dialect != "sqlite3" && dialect != "postgres" {
 		return nil, fmt.Errorf("unsupported job database dialect %q", dialect)
 	}
+	if dialect == "sqlite3" { dialect = "sqlite" }
 	return &Store{db: db, dialect: dialect}, nil
 }
 
