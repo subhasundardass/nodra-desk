@@ -70,7 +70,7 @@ func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 	// lifecycle. A registered application handler always takes precedence,
 	// including when its qualified name ends in a standard operation.
 	if method.Handler == nil && method.Action == "" &&
-		r.metadata != nil && isStandardMetadataOperation(method.Name, request.Resource) {
+		isStandardMetadataOperation(method.Name, request.Resource) {
 		switch method.Name[strings.LastIndex(method.Name, ".")+1:] {
 		case "get":
 			return r.Get(ctx, request)
