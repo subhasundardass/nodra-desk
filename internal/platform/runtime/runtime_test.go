@@ -835,8 +835,8 @@ func TestRuntimeRefreshMetadataUpdatesDocTypesAndPermissions(t *testing.T) {
 		},
 	})
 
-	if _, err := runtime.metadata.repo.Publish(ctx, definition); err != nil {
-		t.Fatalf("publish dynamic DocType directly: %v", err)
+	if _, err := runtime.metadata.Publish(ctx, definition); err != nil {
+		t.Fatalf("publish dynamic DocType: %v", err)
 	}
 
 	request := Request{
@@ -844,28 +844,22 @@ func TestRuntimeRefreshMetadataUpdatesDocTypesAndPermissions(t *testing.T) {
 		Method:   "DynamicDocument.get",
 		Role:     "Guest",
 	}
-	if err := runtime.Validate(request, "read"); !errors.Is(err, ErrResourceNotRegistered) {
-		t.Fatalf("expected stale runtime snapshot to reject new DocType, got %v", err)
+	if err := runtime.Validate(request, "read"); err != nil {
+		t.Fatalf("newly published DocType should be available immediately: %v", err)
 	}
 
+	// Refresh is also available for definitions written outside Service.Publish.
 	if err := runtime.RefreshMetadata(ctx); err != nil {
 		t.Fatalf("refresh runtime metadata: %v", err)
-	}
-	if err := runtime.Validate(request, "read"); err != nil {
-		t.Fatalf("new DocType should be available after refresh: %v", err)
 	}
 
 	definition.Permissions = []metadata.Permission{
 		{Role: "Administrator", Read: true},
 	}
-	if _, err := runtime.metadata.repo.Publish(ctx, definition); err != nil {
+	if _, err := runtime.metadata.Publish(ctx, definition); err != nil {
 		t.Fatalf("publish changed DocType permissions: %v", err)
 	}
 
-	// The old snapshot remains active until explicitly refreshed.
-	if err := runtime.Validate(request, "read"); err != nil {
-		t.Fatalf("old permission snapshot should remain active before refresh: %v", err)
-	}
 	if err := runtime.RefreshMetadata(ctx); err != nil {
 		t.Fatalf("refresh changed permissions: %v", err)
 	}
