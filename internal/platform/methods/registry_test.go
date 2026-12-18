@@ -93,3 +93,27 @@ func TestNilRegistry(t *testing.T) {
 		t.Fatal("Get() on nil registry should not find a method")
 	}
 }
+
+
+// TestRegistryNormalizesMethodIdentity verifies registration and lookup use
+// trimmed method and resource names consistently.
+func TestRegistryNormalizesMethodIdentity(t *testing.T) {
+	registry := NewRegistry()
+	method := Method{
+		Name:     "  sales.invoice.preview  ",
+		Resource: "  SalesInvoice  ",
+	}
+	if err := registry.Register(method); err != nil {
+		t.Fatalf("Register() error = %v", err)
+	}
+	got, exists := registry.Get(" sales.invoice.preview ")
+	if !exists {
+		t.Fatal("Get() should trim whitespace around method name")
+	}
+	if got.Name != "sales.invoice.preview" {
+		t.Fatalf("Name = %q, want trimmed method name", got.Name)
+	}
+	if got.Resource != "SalesInvoice" {
+		t.Fatalf("Resource = %q, want trimmed resource name", got.Resource)
+	}
+}

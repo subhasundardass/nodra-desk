@@ -46,7 +46,9 @@ func (r *Registry) Register(method Method) error {
 	if r == nil {
 		return errors.New("method registry is required")
 	}
-	if strings.TrimSpace(method.Name) == "" {
+	method.Name = strings.TrimSpace(method.Name)
+	method.Resource = strings.TrimSpace(method.Resource)
+	if method.Name == "" {
 		return errors.New("method name is required")
 	}
 	if method.Resource == "" {
@@ -66,6 +68,7 @@ func (r *Registry) Get(name string) (Method, bool) {
 	if r == nil {
 		return Method{}, false
 	}
+	name = strings.TrimSpace(name)
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	method, exists := r.methods[name]
