@@ -52,9 +52,15 @@ func (s *Store) DispatchDueSchedule(ctx context.Context) (bool,error) {
 	if err!=nil { return false,err }
 	defer tx.Rollback()
 	now:=time.Now().UTC()
+	duePredicate := "next_run_at<=?"
+	if s.dialect == "sqlite" {
+		// SQLite stores TIMESTAMP values as text; compare parsed instants rather
+		// than relying on the driver's differing timestamp string formats.
+		duePredicate = "julianday(next_run_at)<=julianday(?)"
+	}
 	query:=`UPDATE nodra_job_schedules SET next_run_at=?,updated_at=?
-		WHERE id=(SELECT id FROM nodra_job_schedules WHERE enabled=1 AND next_run_at<=? ORDER BY next_run_at LIMIT 1)
-		AND enabled=1 AND next_run_at<=?
+		WHERE id=(SELECT id FROM nodra_job_schedules WHERE enabled=1 AND `+duePredicate+` ORDER BY next_run_at LIMIT 1)
+		AND enabled=1 AND `+duePredicate+`
 		RETURNING id,name,queue,payload,priority,max_attempts,timeout_ms,interval_ms`
 	var schedule Schedule
 	var payload string
