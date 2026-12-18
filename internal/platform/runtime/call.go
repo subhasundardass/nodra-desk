@@ -8,14 +8,12 @@ import (
 	"github.com/incurl/nodra-desk/internal/platform/methods"
 )
 
-// Call executes a registered method while accepting both canonical qualified
-// names and legacy operation-only registrations.
+// Call executes a registered method while accepting canonical qualified names
+// and legacy operation-only registrations. Standard operations on published
+// DocTypes can also be resolved directly from the current metadata snapshot.
 func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 	if r == nil {
 		return nil, errors.New("runtime is required")
-	}
-	if r.methods == nil {
-		return nil, errors.New("runtime method registry is required")
 	}
 
 	request.Resource = strings.TrimSpace(request.Resource)
@@ -24,18 +22,36 @@ func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 		return nil, ErrInvalidRequest
 	}
 
-	method, ok := r.methods.Get(request.Method)
+	var method methods.Method
+	ok := false
+	if r.methods != nil {
+		method, ok = r.methods.Get(request.Method)
+	}
 	if !ok {
 		if strings.Contains(request.Method, ".") {
-			// Existing DocType operation registries may use operation-only names.
 			operation := request.Method[strings.LastIndex(request.Method, ".")+1:]
-			method, ok = r.methods.Get(operation)
-		} else {
-			// Prefer canonical application methods, then preserve legacy registrations.
+			if r.methods != nil {
+				method, ok = r.methods.Get(operation)
+			}
+		} else if r.methods != nil {
 			method, ok = r.methods.Get(QualifiedMethod(request.Resource, request.Method))
 			if !ok {
 				method, ok = r.methods.Get(request.Method)
 			}
+		}
+	}
+
+	if !ok && r.metadata != nil && request.Resource != "" && isStandardMetadataOperation(request.Method, request.Resource) {
+		if _, err := r.metadata.GetPublished(request.Resource); err == nil {
+			operation := request.Method
+			if strings.HasPrefix(operation, request.Resource+".") {
+				operation = strings.TrimPrefix(operation, request.Resource+".")
+			}
+			method = methods.Method{
+				Name:     QualifiedMethod(request.Resource, operation),
+				Resource: request.Resource,
+			}
+			ok = true
 		}
 	}
 	if !ok {
@@ -50,7 +66,6 @@ func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 	}
 	request.Method = method.Name
 
-	// Standard document operations use the existing runtime methods.
 	switch method.Name[strings.LastIndex(method.Name, ".")+1:] {
 	case "get":
 		return r.Get(ctx, request)
