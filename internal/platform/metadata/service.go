@@ -132,6 +132,36 @@ func (s *Service) Plan(ctx context.Context, def Definition) (MigrationPlan, erro
 	return Plan(&current, def)
 }
 
+// Publish validates and persists a definition, then atomically replaces the
+// in-memory snapshot so runtime readers see the newly published revision.
+func (s *Service) Publish(ctx context.Context, def Definition) (VersionedDefinition, error) {
+	if s == nil || s.repo == nil || s.registry == nil {
+		return VersionedDefinition{}, errors.New("metadata service is not configured")
+	}
+	def, err := s.Validate(def)
+	if err != nil { return VersionedDefinition{}, err }
+	published, err := s.repo.Publish(ctx, def)
+	if err != nil { return VersionedDefinition{}, err }
+	if err := s.Refresh(ctx); err != nil {
+		return VersionedDefinition{}, fmt.Errorf("definition %q was published but registry refresh failed: %w", def.Name, err)
+	}
+	return published, nil
+}
+
+// Refresh reloads all published definitions and swaps the registry snapshot
+// only after the complete catalog has been validated.
+func (s *Service) Refresh(ctx context.Context) error {
+	if s == nil || s.repo == nil || s.registry == nil {
+		return errors.New("metadata service is not configured")
+	}
+	items, err := s.repo.ListPublished(ctx)
+	if err != nil { return fmt.Errorf("reload published DocTypes: %w", err) }
+	snapshot, err := NewSnapshot(items)
+	if err != nil { return fmt.Errorf("build published metadata snapshot: %w", err) }
+	s.registry.Replace(snapshot)
+	return nil
+}
+
 // ToJSONMap converts a Definition into a JSON-compatible map.
 func ToJSONMap(def Definition) (map[string]any, error) {
 	body, err := json.Marshal(Normalize(def))

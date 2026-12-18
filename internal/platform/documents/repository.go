@@ -162,29 +162,32 @@ func (r *Repository) Update(ctx context.Context, doc Document) error {
 		return errors.New("document database is not configured")
 	}
 
-	record, err := r.client.Document.
-		Query().
+	if doc.Revision < 1 {
+		return ErrRevisionConflict
+	}
+
+	updated, err := r.client.Document.
+		Update().
 		Where(
 			document.DoctypeEQ(doc.DocType),
 			document.NameEQ(doc.Name),
+			document.RevisionEQ(doc.Revision),
 		).
-		Only(ctx)
-	if err != nil {
-		if ent.IsNotFound(err) {
-			return ErrNotFound
-		}
-		return fmt.Errorf("find document for update: %w", err)
-	}
-
-	_, err = r.client.Document.
-		UpdateOneID(record.ID).
 		SetOwner(doc.Owner).
 		SetValues(doc.Values).
 		SetDocstatus(doc.DocStatus).
-		SetRevision(doc.Revision).
+		SetRevision(doc.Revision + 1).
 		Save(ctx)
 	if err != nil {
 		return fmt.Errorf("update document: %w", err)
+	}
+	if updated == 0 {
+		if _, err := r.Get(ctx, doc.DocType, doc.Name); errors.Is(err, ErrNotFound) {
+			return ErrNotFound
+		} else if err != nil {
+			return fmt.Errorf("check document after update conflict: %w", err)
+		}
+		return ErrRevisionConflict
 	}
 
 	return nil
@@ -376,4 +379,10 @@ func (r *Repository) ListGeneric(ctx context.Context, docType string, options Li
 	}
 
 	return ListResult{Items: items, Total: total, Limit: options.Limit, Offset: options.Offset}, nil
+}
+
+// maxRevision ensures newly created generic documents start at revision one.
+func maxRevision(revision int) int {
+	if revision < 1 { return 1 }
+	return revision
 }
