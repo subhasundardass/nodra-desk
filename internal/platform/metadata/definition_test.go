@@ -203,3 +203,52 @@ func TestFieldnameIsPermanentIdentityForMigrations(t *testing.T) {
 		t.Fatalf("rename should be represented as add + remove, got %#v", plan.Operations)
 	}
 }
+
+
+// TestNormalizeTrimsPermissionAndWorkflowRoles verifies role identifiers are
+// canonicalized before validation, persistence, and runtime authorization.
+func TestNormalizeTrimsPermissionAndWorkflowRoles(t *testing.T) {
+	definition := Definition{
+		Name: "RoleNormalization",
+		Module: "Testing",
+		Fields: []Field{
+			{Fieldname: "state", Label: "State", Fieldtype: "Select", Options: []string{"Open"}},
+		},
+		Permissions: []Permission{
+			{Role: " Administrator ", Read: true},
+		},
+		Workflow: &Workflow{
+			StateField: "state",
+			States: []WorkflowState{
+				{State: "Open", DocStatus: 0, IsInitial: true},
+			},
+			Transitions: []WorkflowTransition{
+				{From: "Open", Action: "reopen", To: "Open", Roles: []string{" Administrator "}},
+			},
+		},
+	}
+	normalized := Normalize(definition)
+	if normalized.Permissions[0].Role != "Administrator" {
+		t.Fatalf("permission role = %q, want Administrator", normalized.Permissions[0].Role)
+	}
+	if normalized.Workflow.Transitions[0].Roles[0] != "Administrator" {
+		t.Fatalf("workflow role = %q, want Administrator", normalized.Workflow.Transitions[0].Roles[0])
+	}
+	if err := normalized.Validate(); err != nil {
+		t.Fatalf("normalized definition should validate: %v", err)
+	}
+}
+
+func TestValidateRejectsPermissionRolesThatNormalizeToDuplicates(t *testing.T) {
+	definition := Definition{
+		Name: "DuplicateRoles",
+		Module: "Testing",
+		Permissions: []Permission{
+			{Role: "Administrator", Read: true},
+			{Role: " Administrator ", Write: true},
+		},
+	}
+	if err := definition.Validate(); err == nil || !strings.Contains(err.Error(), "must be unique") {
+		t.Fatalf("Validate() error = %v, want duplicate normalized role error", err)
+	}
+}

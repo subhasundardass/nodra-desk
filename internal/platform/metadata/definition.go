@@ -124,6 +124,9 @@ func Normalize(def Definition) Definition {
 
 	def.SearchFields = append([]string(nil), def.SearchFields...)
 	def.Permissions = append([]Permission(nil), def.Permissions...)
+	for i := range def.Permissions {
+		def.Permissions[i].Role = strings.TrimSpace(def.Permissions[i].Role)
+	}
 
 	if def.Workflow != nil {
 		workflow := *def.Workflow
@@ -135,6 +138,9 @@ func Normalize(def Definition) Definition {
 				[]string(nil),
 				workflow.Transitions[i].Roles...,
 			)
+			for j := range workflow.Transitions[i].Roles {
+				workflow.Transitions[i].Roles[j] = strings.TrimSpace(workflow.Transitions[i].Roles[j])
+			}
 		}
 
 		def.Workflow = &workflow
