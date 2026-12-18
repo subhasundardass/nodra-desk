@@ -236,6 +236,10 @@ func (r *Runtime) validateFieldValue(
 		if _, err := json.Marshal(value); err != nil {
 			return fmt.Errorf("%s: must contain a JSON-compatible value", path)
 		}
+	default:
+		info, ok := metadata.LookupFieldType(field.Fieldtype)
+		if !ok || info.ValidateValue == nil { return fmt.Errorf("%s: field type %q has no value validator", path, field.Fieldtype) }
+		if err := info.ValidateValue(field, value); err != nil { return fmt.Errorf("%s: %w", path, err) }
 	}
 
 	return nil

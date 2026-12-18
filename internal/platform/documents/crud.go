@@ -322,8 +322,9 @@ func escapeLike(value string) string {
 	return strings.NewReplacer("\\", "\\\\", "%", "\\%", "_", "\\_").Replace(value)
 }
 func encodePhysicalValue(field metadata.Field, value any) (any, error) {
-	if value == nil {
-		return nil, nil
+	if value == nil { return nil, nil }
+	if info, ok := metadata.LookupFieldType(field.Fieldtype); ok && info.EncodeValue != nil {
+		return info.EncodeValue(field, value)
 	}
 	if field.Fieldtype == "JSON" {
 		return json.Marshal(value)
@@ -424,8 +425,9 @@ func encodePhysicalValue(field metadata.Field, value any) (any, error) {
 	return value, nil
 }
 func decodePhysicalValue(field metadata.Field, value any) (any, error) {
-	if value == nil {
-		return nil, nil
+	if value == nil { return nil, nil }
+	if info, ok := metadata.LookupFieldType(field.Fieldtype); ok && info.DecodeValue != nil {
+		return info.DecodeValue(field, value)
 	}
 	switch field.Fieldtype {
 	case "JSON":

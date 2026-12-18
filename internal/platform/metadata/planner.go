@@ -124,22 +124,6 @@ func Plan(current *VersionedDefinition, proposed Definition) (MigrationPlan, err
 }
 
 func storageType(fieldType string) string {
-	switch fieldType {
-	case "Int":
-		return "integer"
-	case "Float":
-		return "real"
-	case "Currency":
-		return "decimal"
-	case "Check":
-		return "boolean"
-	case "Date":
-		return "date"
-	case "Datetime":
-		return "timestamp"
-	case "JSON":
-		return "json"
-	default:
-		return "text"
-	}
+	if info, ok := LookupFieldType(fieldType); ok { return info.StorageType }
+	return "text"
 }

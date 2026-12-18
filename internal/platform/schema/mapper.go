@@ -200,37 +200,10 @@ func systemColumns() []ColumnSchema {
 
 // mapFieldType translates metadata field types into logical database types.
 func mapFieldType(fieldType string) (DataType, error) {
-	switch fieldType {
-	case "Int":
-		return TypeInteger, nil
-
-	case "Float":
-		return TypeReal, nil
-
-	case "Currency":
-		return TypeDecimal, nil
-
-	case "Check":
-		return TypeBoolean, nil
-
-	case "Date":
-		return TypeDate, nil
-
-	case "Datetime":
-		return TypeTimestamp, nil
-
-	case "JSON":
-		return TypeJSON, nil
-
-	case "Data", "SmallText", "Text", "Link", "Select":
-		return TypeText, nil
-
-	case "Table":
-		return "", fmt.Errorf("Table fields are relationships, not scalar columns")
-
-	default:
-		return "", fmt.Errorf("unsupported field type %q", fieldType)
-	}
+	info, ok := metadata.LookupFieldType(fieldType)
+	if !ok { return "", fmt.Errorf("unsupported field type %q", fieldType) }
+	if info.Kind == metadata.FieldTypeChildTable { return "", fmt.Errorf("%s fields are relationships, not scalar columns", fieldType) }
+	return DataType(info.SchemaType), nil
 }
 
 // physicalTableName returns the stable physical table name for a DocType.

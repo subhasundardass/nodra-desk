@@ -240,11 +240,14 @@ func (d Definition) Validate() error {
 			add(path+".label", "is required")
 		}
 
-		if !IsSupportedFieldType(field.Fieldtype) {
-			add(path+".fieldtype", "is not supported in phase 1")
+		info, supported := LookupFieldType(field.Fieldtype)
+		if !supported {
+			add(path+".fieldtype", "is not supported")
 		}
-
 		fieldTypes[field.Fieldname] = field.Fieldtype
+		if supported && info.Kind == FieldTypeChildTable && field.Fieldtype != "Table" {
+			add(path+".fieldtype", "custom child-table types are not supported by the current storage engine")
+		}
 
 		switch field.Fieldtype {
 		case "Link", "Table":
