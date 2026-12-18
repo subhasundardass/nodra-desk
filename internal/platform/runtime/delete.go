@@ -43,7 +43,7 @@ if err := r.Validate(request, "delete"); err != nil {
 	// The deleted document is passed to after_delete hooks.
 	if r.hooks != nil {
 		if err := r.hooks.Run("after_delete", &document); err != nil {
-			return err
+			return postCommitHookError("after_delete", publishedDefinition.Name, documentName, err)
 		}
 	}
 

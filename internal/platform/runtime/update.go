@@ -59,7 +59,7 @@ if err := r.Validate(request, "update"); err != nil {
 
 	if r.hooks != nil {
 		if err := r.hooks.Run("after_update", &document); err != nil {
-			return fmt.Errorf("after_update hook: %w", err)
+			return postCommitHookError("after_update", publishedDefinition.Name, document.Name, err)
 		}
 	}
 

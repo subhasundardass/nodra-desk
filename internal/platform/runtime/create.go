@@ -50,7 +50,7 @@ if err := r.Validate(request, "create"); err != nil {
 
 	if r.hooks != nil {
 		if err := r.hooks.Run("after_create", &document); err != nil {
-			return fmt.Errorf("after_create hook: %w", err)
+			return postCommitHookError("after_create", publishedDefinition.Name, document.Name, err)
 		}
 	}
 

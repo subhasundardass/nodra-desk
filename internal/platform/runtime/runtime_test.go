@@ -754,3 +754,62 @@ func TestRuntimeCancelReturnsPostCommitHookError(t *testing.T) {
 		t.Fatal("cancel was not persisted despite after hook failure")
 	}
 }
+
+func assertPostCommitHookError(t *testing.T, err error, event, name string) {
+	t.Helper()
+	if !errors.Is(err, ErrPostCommitHook) {
+		t.Fatalf("expected post-commit hook error, got %v", err)
+	}
+	var postCommit *PostCommitHookError
+	if !errors.As(err, &postCommit) {
+		t.Fatalf("expected PostCommitHookError, got %T", err)
+	}
+	if postCommit.Event != event || postCommit.DocType != "TestDocument" || postCommit.Document != name {
+		t.Fatalf("unexpected post-commit context: %#v", postCommit)
+	}
+}
+
+func TestRuntimeCreateReturnsPostCommitHookError(t *testing.T) {
+	runtime, repository := newTestRuntime(t)
+	name := "TEST-CREATE-AFTER-FAIL"
+	if err := runtime.hooks.Register("after_create", func(any) error { return errors.New("after create failed") }); err != nil {
+		t.Fatalf("register after_create: %v", err)
+	}
+	err := runtime.Create(context.Background(), Request{Resource:"TestDocument", Method:"create", Role:"Administrator", Document:name, Values:map[string]any{"title":"Created"}})
+	assertPostCommitHookError(t, err, "after_create", name)
+	if saved := getTestDocument(t, repository, name); saved.Values["title"] != "Created" {
+		t.Fatal("create was not persisted despite after hook failure")
+	}
+}
+
+func TestRuntimeUpdateReturnsPostCommitHookError(t *testing.T) {
+	runtime, repository := newTestRuntime(t)
+	name := "TEST-UPDATE-AFTER-FAIL"
+	document := documents.NewDocument("TestDocument", map[string]any{"title":"Before"})
+	document.Name = name
+	saveTestDocument(t, repository, document)
+	if err := runtime.hooks.Register("after_update", func(any) error { return errors.New("after update failed") }); err != nil {
+		t.Fatalf("register after_update: %v", err)
+	}
+	err := runtime.Update(context.Background(), Request{Resource:"TestDocument", Method:"update", Role:"Administrator", Document:name, Values:map[string]any{"title":"After"}})
+	assertPostCommitHookError(t, err, "after_update", name)
+	if saved := getTestDocument(t, repository, name); saved.Values["title"] != "After" {
+		t.Fatal("update was not persisted despite after hook failure")
+	}
+}
+
+func TestRuntimeDeleteReturnsPostCommitHookError(t *testing.T) {
+	runtime, repository := newTestRuntime(t)
+	name := "TEST-DELETE-AFTER-FAIL"
+	document := documents.NewDocument("TestDocument", map[string]any{"title":"Delete"})
+	document.Name = name
+	saveTestDocument(t, repository, document)
+	if err := runtime.hooks.Register("after_delete", func(any) error { return errors.New("after delete failed") }); err != nil {
+		t.Fatalf("register after_delete: %v", err)
+	}
+	err := runtime.Delete(context.Background(), Request{Resource:"TestDocument", Method:"delete", Role:"Administrator", Document:name})
+	assertPostCommitHookError(t, err, "after_delete", name)
+	if _, err := repository.GetPhysical(context.Background(), testDocDefinition(), name); err == nil {
+		t.Fatal("delete was not persisted despite after hook failure")
+	}
+}

@@ -17,7 +17,7 @@ type PostCommitHookError struct {
 }
 
 func (e *PostCommitHookError) Error() string {
-	return fmt.Sprintf("%s for %s %s: %v", ErrPostCommitHook, e.DocType, e.Document, e.Err)
+	return fmt.Sprintf("%s (%s) for %s %s: %v", ErrPostCommitHook, e.Event, e.DocType, e.Document, e.Err)
 }
 
 func (e *PostCommitHookError) Unwrap() error { return e.Err }
