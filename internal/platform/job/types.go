@@ -70,7 +70,8 @@ func (c Config) withDefaults() Config {
 	if c.PollInterval <= 0 { c.PollInterval = time.Second }
 	if c.LeaseDuration < 3*time.Second { c.LeaseDuration = 30*time.Second }
 	if c.RetryBaseDelay <= 0 { c.RetryBaseDelay = time.Second }
-	if c.RetryMaxDelay < c.RetryBaseDelay { c.RetryMaxDelay = time.Minute }
+	if c.RetryMaxDelay <= 0 { c.RetryMaxDelay = time.Minute }
+	if c.RetryMaxDelay < c.RetryBaseDelay { c.RetryMaxDelay = c.RetryBaseDelay }
 	if c.DefaultQueue == "" { c.DefaultQueue = "default" }
 	if c.DefaultAttempts < 1 { c.DefaultAttempts = 5 }
 	if c.DefaultTimeout <= 0 { c.DefaultTimeout = 5*time.Minute }
