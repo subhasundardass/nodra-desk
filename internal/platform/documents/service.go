@@ -215,6 +215,24 @@ func searchableListFields(definition metadata.Definition) ([]string, string) {
 	return fields, titleField
 }
 
+// searchableLinkFields keeps the display title independent from searchable fields.
+func searchableLinkFields(definition metadata.Definition) ([]string, string) {
+	searchFields, searchableTitle := searchableListFields(definition)
+	if searchableTitle != "" {
+		found := false
+		for _, field := range searchFields {
+			if field == searchableTitle {
+				found = true
+				break
+			}
+		}
+		if !found {
+			searchFields = append(searchFields, searchableTitle)
+		}
+	}
+	return searchFields, definition.TitleField
+}
+
 func definitionFieldSearchable(definition metadata.Definition, name string) bool {
 	for _, field := range definition.Fields {
 		if field.Fieldname != name {
@@ -229,7 +247,7 @@ func definitionFieldSearchable(definition metadata.Definition, name string) bool
 // SearchLinkOptionsForDefinition searches the selected persistence backend.
 func (s *Service) SearchLinkOptionsForDefinition(ctx context.Context, definition metadata.Definition, query string, limit int) ([]LinkOption, error) {
 	if (StorageResolver{}).Resolve(definition) == GenericStorage {
-		searchFields, titleField := searchableListFields(definition)
+		searchFields, titleField := searchableLinkFields(definition)
 		return s.SearchLinkOptions(ctx, definition.Name, query, searchFields, titleField, limit)
 	}
 	return s.SearchLinkOptionsPhysical(ctx, definition, query, limit)

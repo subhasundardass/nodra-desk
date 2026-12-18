@@ -37,12 +37,8 @@ func (r *Repository) SearchLinkOptions(ctx context.Context, docType, query strin
 	if limit < 1 || limit > 100 {
 		return nil, errors.New("lookup limit must be between 1 and 100")
 	}
-	fields := make([]string, 0, len(searchFields)+1)
+	fields := make([]string, 0, len(searchFields))
 	seen := map[string]bool{"name": true}
-	if titleField != "" && titleField != "name" {
-		fields = append(fields, titleField)
-		seen[titleField] = true
-	}
 	for _, field := range searchFields {
 		field = strings.TrimSpace(field)
 		if field != "" && !seen[field] {
