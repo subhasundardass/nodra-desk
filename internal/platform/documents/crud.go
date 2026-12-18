@@ -282,12 +282,8 @@ func findPhysicalField(def metadata.Definition, name string) metadata.Field {
 	return metadata.Field{}
 }
 func isTextSearchField(field metadata.Field) bool {
-	switch field.Fieldtype {
-	case "Data", "SmallText", "Text", "Link", "Select":
-		return true
-	default:
-		return false
-	}
+	info, ok := metadata.LookupFieldType(field.Fieldtype)
+	return ok && info.Searchable
 }
 func physicalTable(name string) string      { return "tbl_" + strings.ToLower(name) }
 func physicalColumn(name string) string     { return strings.ToLower(name) }

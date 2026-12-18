@@ -1,6 +1,7 @@
 package metadata
 
 import (
+	"errors"
 	"strings"
 	"testing"
 )
@@ -39,4 +40,37 @@ func TestSupportedFieldTypesReturnsIndependentSlice(t *testing.T) {
 	if SupportedFieldTypes()[0].Name != "Data" {
 		t.Fatal("mutating returned field types changed the canonical registry")
 	}
+}
+
+func TestRegisterCustomFieldType(t *testing.T) {
+	const name = "TestTag"
+	err := RegisterFieldType(FieldTypeInfo{
+		Name: name, Kind: FieldTypeScalar, SchemaType: "text", StorageType: "text",
+		Searchable: true, Filterable: true,
+		ValidateValue: func(_ Field, value any) error {
+			if _, ok := value.(string); !ok { return errors.New("must be a string") }
+			return nil
+		},
+	})
+	if err != nil { t.Fatalf("register custom field type: %v", err) }
+	if !IsSupportedFieldType(name) { t.Fatal("registered custom type was not recognized") }
+	info, ok := LookupFieldType(name)
+	if !ok || info.SchemaType != "text" || info.StorageType != "text" || !info.Searchable {
+		t.Fatalf("unexpected custom descriptor: %#v", info)
+	}
+	if err := RegisterFieldType(info); err == nil { t.Fatal("duplicate registration should fail") }
+	def := Definition{Name:"CustomRecord", Module:"Testing", Fields:[]Field{
+		{Fieldname:"tag", Label:"Tag", Fieldtype:name},
+	}}
+	if err := def.Validate(); err != nil { t.Fatalf("custom field type should validate: %v", err) }
+	if got := storageType(name); got != "text" { t.Fatalf("migration storage type = %q, want text", got) }
+	if err := info.ValidateValue(def.Fields[0], 42); err == nil { t.Fatal("custom validator should reject an integer") }
+}
+
+func TestRegisterCustomFieldTypeRejectsUnknownSchemaType(t *testing.T) {
+	err := RegisterFieldType(FieldTypeInfo{
+		Name:"InvalidSchemaType", Kind:FieldTypeScalar, SchemaType:"made_up",
+		StorageType:"made_up", ValidateValue:func(Field, any) error { return nil },
+	})
+	if err == nil { t.Fatal("expected unsupported schema type error") }
 }

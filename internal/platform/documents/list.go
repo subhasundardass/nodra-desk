@@ -85,8 +85,12 @@ func (r *Repository) ListPhysical(ctx context.Context, definition metadata.Defin
 		if strings.TrimSpace(value) == "" {
 			continue
 		}
-		if _, ok := fields[field]; !ok {
+		fieldDef, ok := fields[field]
+		if !ok {
 			return ListResult{}, fmt.Errorf("unknown filter field %q", field)
+		}
+		if info, registered := metadata.LookupFieldType(fieldDef.Fieldtype); !registered || !info.Filterable {
+			return ListResult{}, fmt.Errorf("field %q does not support filtering", field)
 		}
 	}
 

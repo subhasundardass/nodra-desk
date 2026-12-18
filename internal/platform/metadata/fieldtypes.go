@@ -66,6 +66,11 @@ func RegisterFieldType(info FieldTypeInfo) error {
 	if info.SchemaType == "" || info.StorageType == "" || info.ValidateValue == nil {
 		return fmt.Errorf("field type %q must define schema type, storage type, and value validator", info.Name)
 	}
+	switch info.SchemaType {
+	case "integer", "real", "decimal", "boolean", "date", "timestamp", "text", "json":
+	default:
+		return fmt.Errorf("field type %q has unsupported schema type %q", info.Name, info.SchemaType)
+	}
 	fieldTypeMu.Lock()
 	defer fieldTypeMu.Unlock()
 	if _, exists := fieldTypeRegistry[info.Name]; exists {
