@@ -38,6 +38,9 @@ func (s *Store) AddSchedule(ctx context.Context, schedule Schedule) error {
 	if schedule.NextRunAt.IsZero() {
 		schedule.NextRunAt = time.Now().UTC().Add(schedule.Interval)
 	}
+	// SQLite drivers may preserve the input timezone when encoding TIMESTAMP values.
+	// Normalize before persistence so scanned values compare consistently with UTC now.
+	schedule.NextRunAt = schedule.NextRunAt.UTC()
 
 	payload, err := encode(schedule.Payload)
 	if err != nil {
