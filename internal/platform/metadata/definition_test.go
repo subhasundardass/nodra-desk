@@ -72,8 +72,8 @@ func TestMigrationPlanIsPreviewOnly(t *testing.T) {
 	if plan.Executable || plan.FromVersion != 0 || plan.ToVersion != 1 || plan.Checksum == "" {
 		t.Fatalf("unexpected migration plan header: %#v", plan)
 	}
-	if len(plan.Operations) != 1+len(definition.Fields) {
-		t.Fatalf("operation count = %d, want %d", len(plan.Operations), 1+len(definition.Fields))
+	if len(plan.Operations) != 1 || plan.Operations[0].Kind != "create_generic_storage" {
+		t.Fatalf("operations = %#v, want create_generic_storage only for a DocType with child-table fields", plan.Operations)
 	}
 
 	updated := Normalize(definition)
