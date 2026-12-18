@@ -818,3 +818,64 @@ func TestRuntimeDeleteReturnsPostCommitHookError(t *testing.T) {
 		t.Fatal("delete was not persisted despite after hook failure")
 	}
 }
+
+
+func TestRuntimeRefreshMetadataUpdatesDocTypesAndPermissions(t *testing.T) {
+	runtime, _ := newTestRuntime(t)
+	ctx := context.Background()
+
+	definition := metadata.Normalize(metadata.Definition{
+		Name:   "DynamicDocument",
+		Module: "Testing",
+		Fields: []metadata.Field{
+			{Fieldname: "title", Label: "Title", Fieldtype: "Data"},
+		},
+		Permissions: []metadata.Permission{
+			{Role: "Guest", Read: true},
+		},
+	})
+
+	if _, err := runtime.metadata.repo.Publish(ctx, definition); err != nil {
+		t.Fatalf("publish dynamic DocType directly: %v", err)
+	}
+
+	request := Request{
+		Resource: "DynamicDocument",
+		Method:   "DynamicDocument.get",
+		Role:     "Guest",
+	}
+	if err := runtime.Validate(request, "read"); !errors.Is(err, ErrResourceNotRegistered) {
+		t.Fatalf("expected stale runtime snapshot to reject new DocType, got %v", err)
+	}
+
+	if err := runtime.RefreshMetadata(ctx); err != nil {
+		t.Fatalf("refresh runtime metadata: %v", err)
+	}
+	if err := runtime.Validate(request, "read"); err != nil {
+		t.Fatalf("new DocType should be available after refresh: %v", err)
+	}
+
+	definition.Permissions = []metadata.Permission{
+		{Role: "Administrator", Read: true},
+	}
+	if _, err := runtime.metadata.repo.Publish(ctx, definition); err != nil {
+		t.Fatalf("publish changed DocType permissions: %v", err)
+	}
+
+	// The old snapshot remains active until explicitly refreshed.
+	if err := runtime.Validate(request, "read"); err != nil {
+		t.Fatalf("old permission snapshot should remain active before refresh: %v", err)
+	}
+	if err := runtime.RefreshMetadata(ctx); err != nil {
+		t.Fatalf("refresh changed permissions: %v", err)
+	}
+	if err := runtime.Validate(request, "read"); !errors.Is(err, ErrPermissionDenied) {
+		t.Fatalf("expected updated metadata to deny Guest, got %v", err)
+	}
+
+	adminRequest := request
+	adminRequest.Role = "Administrator"
+	if err := runtime.Validate(adminRequest, "read"); err != nil {
+		t.Fatalf("updated metadata should allow Administrator: %v", err)
+	}
+}
