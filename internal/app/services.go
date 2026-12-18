@@ -48,6 +48,8 @@ func buildServices(ctx context.Context, db *database.Database, logger *slog.Logg
 	if startJobs {
 		if err := jobEngine.Start(ctx); err != nil { return nil, nil, fmt.Errorf("start background job engine: %w", err) }
 	}
+	transportJobEngine := jobEngine
+	if !startJobs { transportJobEngine = nil }
 	return &http.Server{
 		Handler: httptransport.New(
 			jobService,
@@ -55,7 +57,7 @@ func buildServices(ctx context.Context, db *database.Database, logger *slog.Logg
 			authService,
 			runtimeService,
 			logger,
-			jobEngine,
+			transportJobEngine,
 		).Handler(),
 	}, jobEngine, nil
 }

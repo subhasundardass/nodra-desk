@@ -1,6 +1,6 @@
 # Background jobs
 
-This package provides a platform-owned durable background execution engine, separate from application modules and HTTP transport.
+This package provides a platform-owned durable background execution engine. Application modules register handlers through `ModuleContext.Jobs`; the server composition root starts the engine and exposes authenticated HTTP controls.
 
 ## Features
 
@@ -50,6 +50,10 @@ Execution is **at least once**, not exactly once. A process can lose its lease a
 
 Delayed jobs use `EnqueueOptions.RunAt`. Recurring schedules use fixed intervals; missed intervals are coalesced into one run after restart rather than replayed in a burst. Schedule intervals must be at least one second.
 
+## HTTP API
+
+The server exposes authenticated endpoints under `/api/v1/background-jobs` for listing, enqueueing, inspecting and cancelling jobs. Recurring interval schedules are created at `/api/v1/background-schedules` and disabled with `DELETE /api/v1/background-schedules/{id}`. The older `/api/v1/jobs` endpoints remain a separate compatibility API backed by the legacy Ent module.
+
 ## Current boundaries
 
-The engine is a platform package and is not yet wired into the legacy `internal/modules/jobs` HTTP endpoints or application startup. Cron expressions, rate limiting, job middleware, dead-letter replay and multi-queue worker isolation remain separate integration work; this package does not claim those capabilities.
+Recurring schedules currently use fixed intervals, not cron expressions. Workers consume all queues in the shared pool; queue names are persisted for routing and future worker-pool isolation. Rate limiting, middleware, dead-letter replay and cron-expression scheduling are not implemented.
