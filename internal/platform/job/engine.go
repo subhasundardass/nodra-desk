@@ -61,6 +61,7 @@ func (e *Engine) ScheduleEvery(ctx context.Context,name string,payload Payload,i
 
 func (e *Engine) CancelSchedule(ctx context.Context,id string) error { return e.store.RemoveSchedule(ctx,id) }
 func (e *Engine) Get(ctx context.Context,id string) (Job,error) { return e.store.Get(ctx,id) }
+func (e *Engine) List(ctx context.Context,limit,offset int,status Status) ([]Job,error) { return e.store.List(ctx,limit,offset,status) }
 func (e *Engine) Cancel(ctx context.Context,id string) error { return e.store.Cancel(ctx,id) }
 
 func (e *Engine) Start(ctx context.Context) error {

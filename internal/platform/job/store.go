@@ -154,12 +154,11 @@ func (s *Store) Fail(ctx context.Context, id, owner, message string, retryDelay 
 func (s *Store) Cancel(ctx context.Context, id string) error {
 	now := time.Now().UTC()
 	res, err := s.db.ExecContext(ctx, s.bind(`UPDATE nodra_jobs SET
-		status=CASE WHEN status=? THEN ? ELSE status END,
-		cancel_requested=CASE WHEN status=? THEN 1 ELSE cancel_requested END,
-		updated_at=?,finished_at=CASE WHEN status=? THEN ? ELSE finished_at END
+		status=?,cancel_requested=CASE WHEN status=? THEN 1 ELSE cancel_requested END,
+		updated_at=?,finished_at=?
 		WHERE id=? AND status IN (?,?)`),
-		string(StatusQueued), string(StatusCancelled), string(StatusRunning),
-		now, string(StatusQueued), now, id, string(StatusQueued), string(StatusRunning))
+		string(StatusCancelled), string(StatusRunning), now, now, id,
+		string(StatusQueued), string(StatusRunning))
 	if err != nil { return fmt.Errorf("cancel job: %w", err) }
 	n, _ := res.RowsAffected()
 	if n == 0 {
@@ -185,4 +184,33 @@ func (s *Store) Get(ctx context.Context, id string) (Job, error) {
 	if started.Valid { j.StartedAt = &started.Time }
 	if finished.Valid { j.FinishedAt = &finished.Time }
 	return j, nil
+}
+
+func (s *Store) List(ctx context.Context, limit, offset int, status Status) ([]Job,error) {
+	if limit<1 || limit>200 { limit=50 }
+	if offset<0 { offset=0 }
+	rows,err:=s.db.QueryContext(ctx,s.bind(`SELECT id,name,queue,status,payload,result,last_error,priority,attempts,max_attempts,timeout_ms,run_at,created_at,updated_at,started_at,finished_at
+		FROM nodra_jobs WHERE (?='' OR status=?) ORDER BY created_at DESC LIMIT ? OFFSET ?`),
+		string(status),string(status),limit,offset)
+	if err!=nil { return nil,fmt.Errorf("list jobs: %w",err) }
+	defer rows.Close()
+	out:=make([]Job,0)
+	for rows.Next() {
+		var j Job
+		var payload string
+		var result,lastErr sql.NullString
+		var started,finished sql.NullTime
+		if err:=rows.Scan(&j.ID,&j.Name,&j.Queue,&j.Status,&payload,&result,&lastErr,&j.Priority,&j.Attempts,&j.MaxAttempts,&j.Timeout,&j.RunAt,&j.CreatedAt,&j.UpdatedAt,&started,&finished); err!=nil {
+			return nil,fmt.Errorf("scan job: %w",err)
+		}
+		j.Timeout*=time.Millisecond
+		if err:=json.Unmarshal([]byte(payload),&j.Payload); err!=nil { return nil,fmt.Errorf("decode job payload: %w",err) }
+		if result.Valid { if err:=json.Unmarshal([]byte(result.String),&j.Result); err!=nil { return nil,fmt.Errorf("decode job result: %w",err) } }
+		if lastErr.Valid { j.LastError=lastErr.String }
+		if started.Valid { j.StartedAt=&started.Time }
+		if finished.Valid { j.FinishedAt=&finished.Time }
+		out=append(out,j)
+	}
+	if err:=rows.Err(); err!=nil { return nil,fmt.Errorf("iterate jobs: %w",err) }
+	return out,nil
 }
