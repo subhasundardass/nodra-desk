@@ -212,6 +212,9 @@ importers:
       '@tailwindcss/vite':
         specifier: ^4.1.18
         version: 4.3.5(vite@8.4.2(@types/node@24.19.5)(jiti@2.7.0))
+      '@tanstack/router-plugin':
+        specifier: 1.170.1
+        version: 1.170.1(@tanstack/react-router@1.171.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(rolldown@1.4.0)(rollup@4.70.2)(vite@8.4.2(@types/node@24.19.5)(jiti@2.7.0))
       '@types/node':
         specifier: ^24.19.4
         version: 24.19.5

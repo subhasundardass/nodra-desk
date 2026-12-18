@@ -11,27 +11,28 @@
     "generate:bindings": "cd .. && wails3 generate bindings -ts -f \"-tags desktop\" ./cmd/desktop ./internal/transport/desktop"
   },
   "dependencies": {
+    "@radix-ui/react-slot": "^1.2.4",
+    "@tanstack/react-form": "^1.27.7",
     "@tanstack/react-query": "^5.66.0",
     "@tanstack/react-router": "^1.170.1",
     "@tanstack/react-start": "^1.170.1",
-    "@wailsio/runtime": "^3.1.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "@radix-ui/react-slot": "^1.2.4",
-    "@tanstack/react-form": "^1.27.7",
     "@tanstack/react-table": "^8.21.3",
     "@tanstack/react-virtual": "^3.13.18",
+    "@wailsio/runtime": "^3.1.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.577.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
     "tailwind-merge": "^3.4.0"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.1.18",
+    "@tanstack/router-plugin": "1.170.1",
     "@types/node": "^24.19.4",
     "@types/react": "^19.0.8",
     "@types/react-dom": "^19.0.3",
     "@vitejs/plugin-react": "^6.3.1",
-    "@tailwindcss/vite": "^4.1.18",
     "typescript": "^5.9.3",
     "vite": "^8.0.0"
   }
