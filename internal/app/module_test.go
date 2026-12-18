@@ -2,7 +2,7 @@ package app
 
 import (
 	"context"
-	"errors
+	"errors"
 	"testing"
 
 	"github.com/incurl/nodra-desk/internal/platform/hooks"
@@ -11,11 +11,12 @@ import (
 )
 
 type testModule struct {
-	name string
+	name     string
 	register func(*ModuleContext) error
 }
 
 func (m testModule) Name() string { return m.name }
+
 func (m testModule) Register(ctx *ModuleContext) error {
 	if m.register != nil {
 		return m.register(ctx)
@@ -26,8 +27,8 @@ func (m testModule) Register(ctx *ModuleContext) error {
 func TestRegisterModulesContributesSharedRegistries(t *testing.T) {
 	ctx := &ModuleContext{
 		Resources: registry.NewRegistry(),
-		Methods: methods.NewRegistry(),
-		Hooks: hooks.NewRegistry(),
+		Methods:   methods.NewRegistry(),
+		Hooks:     hooks.NewRegistry(),
 	}
 	handler := func(_ context.Context, _ methods.Call) (any, error) { return "ok", nil }
 	module := testModule{
@@ -62,8 +63,8 @@ func TestRegisterModulesContributesSharedRegistries(t *testing.T) {
 func TestRegisterModulesRejectsDuplicateNames(t *testing.T) {
 	ctx := &ModuleContext{
 		Resources: registry.NewRegistry(),
-		Methods: methods.NewRegistry(),
-		Hooks: hooks.NewRegistry(),
+		Methods:   methods.NewRegistry(),
+		Hooks:     hooks.NewRegistry(),
 	}
 	module := testModule{name: "sales"}
 	if err := registerModules(ctx, module, module); err == nil {
@@ -74,7 +75,7 @@ func TestRegisterModulesRejectsDuplicateNames(t *testing.T) {
 func TestRegisterModulesWrapsModuleErrors(t *testing.T) {
 	want := errors.New("invalid module setup")
 	err := registerModules(&ModuleContext{}, testModule{
-		name: "broken",
+		name:     "broken",
 		register: func(*ModuleContext) error { return want },
 	})
 	if !errors.Is(err, want) {
