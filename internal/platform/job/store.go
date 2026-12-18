@@ -51,6 +51,14 @@ func (s *Store) Migrate(ctx context.Context) error {
 		`CREATE INDEX IF NOT EXISTS nodra_jobs_claim_idx ON nodra_jobs (queue, status, run_at, priority)`,
 		`CREATE INDEX IF NOT EXISTS nodra_jobs_lease_idx ON nodra_jobs (status, lease_until)`,
 		`CREATE INDEX IF NOT EXISTS nodra_jobs_created_idx ON nodra_jobs (created_at)`,
+		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS nodra_job_schedules (
+			id TEXT PRIMARY KEY, name TEXT NOT NULL, queue TEXT NOT NULL, payload TEXT NOT NULL,
+			priority INTEGER NOT NULL DEFAULT 0, max_attempts INTEGER NOT NULL,
+			timeout_ms BIGINT NOT NULL, interval_ms BIGINT NOT NULL,
+			next_run_at %s NOT NULL, enabled INTEGER NOT NULL DEFAULT 1,
+			created_at %s NOT NULL, updated_at %s NOT NULL
+		)`, stamp, stamp, stamp),
+		`CREATE INDEX IF NOT EXISTS nodra_job_schedules_due_idx ON nodra_job_schedules (enabled, next_run_at)`,
 	}
 	for _, statement := range statements {
 		if _, err := s.db.ExecContext(ctx, statement); err != nil { return fmt.Errorf("migrate background jobs: %w", err) }
