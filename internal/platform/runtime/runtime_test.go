@@ -820,6 +820,76 @@ func TestRuntimeDeleteReturnsPostCommitHookError(t *testing.T) {
 }
 
 
+func TestRuntimeResolvesPublishedDocTypeWithoutStartupRegistrations(t *testing.T) {
+	runtime, _ := newTestRuntime(t)
+	ctx := context.Background()
+
+	definition := metadata.Normalize(metadata.Definition{
+		Name:   "DynamicDocument",
+		Module: "Testing",
+		Fields: []metadata.Field{
+			{Fieldname: "title", Label: "Title", Fieldtype: "Data"},
+		},
+		Permissions: []metadata.Permission{
+			{Role: "Guest", Read: true},
+		},
+	})
+	if _, err := runtime.metadata.Publish(ctx, definition); err != nil {
+		t.Fatalf("publish dynamic DocType: %v", err)
+	}
+
+	if _, ok := runtime.resources.Get("DynamicDocument"); ok {
+		t.Fatal("published DocType should not be copied into the application resource registry")
+	}
+	if _, ok := runtime.methods.Get("DynamicDocument.get"); ok {
+		t.Fatal("standard DocType operation should not be copied into the application method registry")
+	}
+
+	request := Request{
+		Resource: "DynamicDocument",
+		Method:   "DynamicDocument.get",
+		Role:     "Guest",
+		Document: "DOES-NOT-EXIST",
+	}
+	if err := runtime.Validate(request, "read"); err != nil {
+		t.Fatalf("validate standard operation for newly published DocType: %v", err)
+	}
+
+	// A module can add a custom method to the DocType without registering a
+	// duplicate Resource. Its method registration becomes available immediately.
+	if err := runtime.methods.Register(methods.Method{
+		Name:     "DynamicDocument.preview",
+		Resource: "DynamicDocument",
+		Action:   "read",
+		Handler: func(context.Context, methods.Call) (any, error) {
+			return "preview-ready", nil
+		},
+	}); err != nil {
+		t.Fatalf("register custom DocType method: %v", err)
+	}
+
+	customRequest := Request{
+		Resource: "DynamicDocument",
+		Method:   "DynamicDocument.preview",
+		Role:     "Guest",
+	}
+	if err := runtime.Validate(customRequest, "read"); err != nil {
+		t.Fatalf("validate custom method on published DocType: %v", err)
+	}
+	result, err := runtime.Call(ctx, customRequest)
+	if err != nil {
+		t.Fatalf("call custom method on published DocType: %v", err)
+	}
+	if result != "preview-ready" {
+		t.Fatalf("unexpected custom method result: %v", result)
+	}
+
+	_, err = runtime.Call(ctx, request)
+	if errors.Is(err, ErrMethodNotRegistered) {
+		t.Fatal("standard operation was not resolved from live metadata")
+	}
+}
+
 func TestRuntimeRefreshMetadataUpdatesDocTypesAndPermissions(t *testing.T) {
 	runtime, _ := newTestRuntime(t)
 	ctx := context.Background()

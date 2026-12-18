@@ -79,6 +79,11 @@ func (r *Runtime) Validate(request Request, action string) error {
 	}
 
 	allowedMethod := metadataOperation
+	if !allowedMethod && metadataResource && methodRegistered {
+		// Module methods may extend a published DocType without registering a
+		// duplicate resource entry. The method's Resource field is authoritative.
+		allowedMethod = true
+	}
 	if !allowedMethod {
 		for _, registeredMethod := range resourceMethods {
 			if registeredMethod == methodName {
