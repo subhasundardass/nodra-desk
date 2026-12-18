@@ -17,11 +17,12 @@ func (r *Runtime) Delete(ctx context.Context, request Request) error {
 		return errors.New("document name is required")
 	}
 
-	
 	publishedDefinition, err := r.physicalDefinition(request.Resource)
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 
-if err := r.Validate(request, "delete"); err != nil {
+	if err := r.Validate(request, "delete"); err != nil {
 		return err
 	}
 
@@ -38,7 +39,9 @@ if err := r.Validate(request, "delete"); err != nil {
 		}
 	}
 
-	if err := r.documents.DeleteForDefinition(ctx, publishedDefinition, documentName); err != nil { return err }
+	if err := r.documents.DeleteForDefinition(ctx, publishedDefinition, documentName); err != nil {
+		return err
+	}
 
 	// The deleted document is passed to after_delete hooks.
 	if r.hooks != nil {
