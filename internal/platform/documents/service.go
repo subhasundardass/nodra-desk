@@ -229,7 +229,8 @@ func definitionFieldSearchable(definition metadata.Definition, name string) bool
 // SearchLinkOptionsForDefinition searches the selected persistence backend.
 func (s *Service) SearchLinkOptionsForDefinition(ctx context.Context, definition metadata.Definition, query string, limit int) ([]LinkOption, error) {
 	if (StorageResolver{}).Resolve(definition) == GenericStorage {
-		return s.SearchLinkOptions(ctx, definition.Name, query, definition.SearchFields, definition.TitleField, limit)
+		searchFields, titleField := searchableListFields(definition)
+		return s.SearchLinkOptions(ctx, definition.Name, query, searchFields, titleField, limit)
 	}
 	return s.SearchLinkOptionsPhysical(ctx, definition, query, limit)
 }

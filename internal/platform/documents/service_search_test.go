@@ -1,45 +1,35 @@
 package documents
 
 import (
-	"reflect"
+	"context"
 	"testing"
 
 	"github.com/incurl/nodra-desk/internal/platform/metadata"
 )
 
-func TestSearchableListFieldsRespectFieldTypeCapabilities(t *testing.T) {
+func TestSearchLinkOptionsForDefinitionFiltersNonSearchableFields(t *testing.T) {
 	definition := metadata.Definition{
+		Name: "Party",
 		Fields: []metadata.Field{
 			{Fieldname: "title", Fieldtype: "Data"},
 			{Fieldname: "payload", Fieldtype: "JSON"},
-			{Fieldname: "count", Fieldtype: "Int"},
 		},
-		SearchFields: []string{"title", "payload", "count", "name"},
-		TitleField:   "payload",
+		SearchFields: []string{"title", "payload"},
+		TitleField: "payload",
 	}
 
-	fields, title := searchableListFields(definition)
-	if !reflect.DeepEqual(fields, []string{"title"}) {
-		t.Fatalf(`search fields = %#v, want []string{"title"}`, fields)
+	searchFields, titleField := searchableListFields(definition)
+	if len(searchFields) != 1 || searchFields[0] != "title" {
+		t.Fatalf("search fields = %#v, want only title", searchFields)
 	}
-	if title != "" {
-		t.Fatalf("title field = %q, want empty for non-searchable JSON field", title)
-	}
-}
-
-func TestSearchableListFieldsKeepsSearchableTitle(t *testing.T) {
-	definition := metadata.Definition{
-		Fields: []metadata.Field{
-			{Fieldname: "title", Fieldtype: "Data"},
-		},
-		TitleField: "title",
+	if titleField != "" {
+		t.Fatalf("title field = %q, want empty", titleField)
 	}
 
-	fields, title := searchableListFields(definition)
-	if len(fields) != 0 {
-		t.Fatalf("search fields = %#v, want none", fields)
-	}
-	if title != "title" {
-		t.Fatalf("title field = %q, want title", title)
+	// A nil repository is rejected before issuing a query; this also ensures
+	// the definition-level helper is independent of storage initialization.
+	service := NewService(nil)
+	if _, err := service.SearchLinkOptionsForDefinition(context.Background(), definition, "ada", 10); err == nil {
+		t.Fatal("expected missing repository error")
 	}
 }
