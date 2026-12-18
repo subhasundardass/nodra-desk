@@ -27,6 +27,8 @@ func (e *PostCommitHookError) Is(target error) bool {
 }
 
 func postCommitHookError(event, docType, name string, err error) error {
-	if err == nil { return nil }
+	if err == nil {
+		return nil
+	}
 	return &PostCommitHookError{Event: event, DocType: docType, Document: name, Err: err}
 }

@@ -201,8 +201,12 @@ func systemColumns() []ColumnSchema {
 // mapFieldType translates metadata field types into logical database types.
 func mapFieldType(fieldType string) (DataType, error) {
 	info, ok := metadata.LookupFieldType(fieldType)
-	if !ok { return "", fmt.Errorf("unsupported field type %q", fieldType) }
-	if info.Kind == metadata.FieldTypeChildTable { return "", fmt.Errorf("%s fields are relationships, not scalar columns", fieldType) }
+	if !ok {
+		return "", fmt.Errorf("unsupported field type %q", fieldType)
+	}
+	if info.Kind == metadata.FieldTypeChildTable {
+		return "", fmt.Errorf("%s fields are relationships, not scalar columns", fieldType)
+	}
 	return DataType(info.SchemaType), nil
 }
 

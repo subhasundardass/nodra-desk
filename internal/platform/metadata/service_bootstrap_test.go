@@ -20,8 +20,10 @@ func openMetadataTestDatabase(t *testing.T) *database.Database {
 	cfg.Storage.Driver = "local"
 	cfg.Storage.Path = t.TempDir()
 	db, err := database.Open(context.Background(), cfg)
-	if err != nil { t.Fatalf("open test database: %v", err) }
-	t.Cleanup(func(){ _ = db.Close() })
+	if err != nil {
+		t.Fatalf("open test database: %v", err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
 	return db
 }
 
@@ -29,25 +31,35 @@ func TestNewServiceDoesNotSeedExamples(t *testing.T) {
 	db := openMetadataTestDatabase(t)
 	repo := metadata.NewRepository(db.Client())
 	service, err := metadata.NewService(context.Background(), repo)
-	if err != nil { t.Fatalf("create metadata service: %v", err) }
+	if err != nil {
+		t.Fatalf("create metadata service: %v", err)
+	}
 	if _, err := service.GetPublished("SalesInvoice"); err == nil {
 		t.Fatal("normal metadata service startup must not seed bundled examples")
 	}
 	items, err := repo.ListPublished(context.Background())
-	if err != nil { t.Fatalf("list published DocTypes: %v", err) }
-	if len(items) != 0 { t.Fatalf("expected empty metadata catalog, got %d definitions", len(items)) }
+	if err != nil {
+		t.Fatalf("list published DocTypes: %v", err)
+	}
+	if len(items) != 0 {
+		t.Fatalf("expected empty metadata catalog, got %d definitions", len(items))
+	}
 }
 
 func TestSeedBundledExamplesIsExplicit(t *testing.T) {
 	db := openMetadataTestDatabase(t)
 	repo := metadata.NewRepository(db.Client())
 	seeded, err := metadata.SeedBundledExamples(context.Background(), repo)
-	if err != nil { t.Fatalf("seed bundled examples: %v", err) }
+	if err != nil {
+		t.Fatalf("seed bundled examples: %v", err)
+	}
 	if len(seeded) != 1 || seeded[0].Definition.Name != "SalesInvoice" {
 		t.Fatalf("unexpected seeded examples: %#v", seeded)
 	}
 	service, err := metadata.NewService(context.Background(), repo)
-	if err != nil { t.Fatalf("create metadata service: %v", err) }
+	if err != nil {
+		t.Fatalf("create metadata service: %v", err)
+	}
 	if _, err := service.GetPublished("SalesInvoice"); err != nil {
 		t.Fatalf("explicitly seeded example is not visible: %v", err)
 	}

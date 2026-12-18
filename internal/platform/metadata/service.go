@@ -147,9 +147,13 @@ func (s *Service) Publish(ctx context.Context, def Definition) (VersionedDefinit
 		return VersionedDefinition{}, errors.New("metadata service is not configured")
 	}
 	def, err := s.Validate(def)
-	if err != nil { return VersionedDefinition{}, err }
+	if err != nil {
+		return VersionedDefinition{}, err
+	}
 	published, err := s.repo.Publish(ctx, def)
-	if err != nil { return VersionedDefinition{}, err }
+	if err != nil {
+		return VersionedDefinition{}, err
+	}
 	if err := s.Refresh(ctx); err != nil {
 		return VersionedDefinition{}, fmt.Errorf("definition %q was published but registry refresh failed: %w", def.Name, err)
 	}
@@ -163,9 +167,13 @@ func (s *Service) Refresh(ctx context.Context) error {
 		return errors.New("metadata service is not configured")
 	}
 	items, err := s.repo.ListPublished(ctx)
-	if err != nil { return fmt.Errorf("reload published DocTypes: %w", err) }
+	if err != nil {
+		return fmt.Errorf("reload published DocTypes: %w", err)
+	}
 	snapshot, err := NewSnapshot(items)
-	if err != nil { return fmt.Errorf("build published metadata snapshot: %w", err) }
+	if err != nil {
+		return fmt.Errorf("build published metadata snapshot: %w", err)
+	}
 	s.registry.Replace(snapshot)
 	return nil
 }

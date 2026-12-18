@@ -213,8 +213,6 @@ func (d Definition) Validate() error {
 	fieldNames := map[string]bool{"name": true}
 	fieldTypes := make(map[string]string)
 
-
-
 	reserved := map[string]bool{
 		"id": true, "owner": true, "created_at": true,
 		"updated_at": true, "revision": true, "docstatus": true,

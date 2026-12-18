@@ -96,7 +96,7 @@ func Plan(current *VersionedDefinition, proposed Definition) (MigrationPlan, err
 				plan.Operations = append(plan.Operations, MigrationOperation{
 					Kind: "convert_column", Fieldname: field.Fieldname,
 					StorageType: storageType(field.Fieldtype),
-					Reason: "type changes require an explicit conversion and backfill",
+					Reason:      "type changes require an explicit conversion and backfill",
 				})
 			}
 		}
@@ -124,6 +124,8 @@ func Plan(current *VersionedDefinition, proposed Definition) (MigrationPlan, err
 }
 
 func storageType(fieldType string) string {
-	if info, ok := LookupFieldType(fieldType); ok { return info.StorageType }
+	if info, ok := LookupFieldType(fieldType); ok {
+		return info.StorageType
+	}
 	return "text"
 }

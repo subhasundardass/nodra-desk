@@ -203,7 +203,7 @@ func TestRuntimeCallCustomMethod(t *testing.T) {
 
 func testDocDefinition() metadata.Definition {
 	return metadata.Normalize(metadata.Definition{
-		Name: "TestDocument",
+		Name:   "TestDocument",
 		Module: "Testing",
 		Fields: []metadata.Field{
 			{Fieldname: "title", Label: "Title", Fieldtype: "Data", Required: true},
@@ -698,14 +698,14 @@ func TestRuntimeListFiltersSortsAndPaginates(t *testing.T) {
 
 	result, err := runtime.List(context.Background(), Request{
 		Resource: "TestDocument",
-		Method: "get",
-		Role: "Administrator",
+		Method:   "get",
+		Role:     "Administrator",
 	}, documents.ListOptions{
-		Filters: map[string]string{"description": "north"},
-		SortBy: "title",
+		Filters:   map[string]string{"description": "north"},
+		SortBy:    "title",
 		SortOrder: "DESC",
-		Limit: 1,
-		Offset: 0,
+		Limit:     1,
+		Offset:    0,
 	})
 	if err != nil {
 		t.Fatalf("list documents: %v", err)
@@ -718,7 +718,6 @@ func TestRuntimeListFiltersSortsAndPaginates(t *testing.T) {
 	}
 }
 
-
 func TestRuntimeSubmitReturnsPostCommitHookError(t *testing.T) {
 	runtime, repository := newTestRuntime(t)
 	document := documents.NewDocument("TestDocument", map[string]any{"title": "Submit me"})
@@ -727,10 +726,14 @@ func TestRuntimeSubmitReturnsPostCommitHookError(t *testing.T) {
 	if err := runtime.hooks.Register("after_submit", func(any) error { return errors.New("external notification failed") }); err != nil {
 		t.Fatalf("register after_submit: %v", err)
 	}
-	err := runtime.Submit(context.Background(), Request{Resource:"TestDocument", Method:"submit", Role:"Administrator", Document:document.Name})
-	if !errors.Is(err, ErrPostCommitHook) { t.Fatalf("expected post-commit hook error, got %v", err) }
+	err := runtime.Submit(context.Background(), Request{Resource: "TestDocument", Method: "submit", Role: "Administrator", Document: document.Name})
+	if !errors.Is(err, ErrPostCommitHook) {
+		t.Fatalf("expected post-commit hook error, got %v", err)
+	}
 	var postCommit *PostCommitHookError
-	if !errors.As(err, &postCommit) { t.Fatalf("expected PostCommitHookError, got %T", err) }
+	if !errors.As(err, &postCommit) {
+		t.Fatalf("expected PostCommitHookError, got %T", err)
+	}
 	if postCommit.Event != "after_submit" || postCommit.DocType != "TestDocument" || postCommit.Document != document.Name {
 		t.Fatalf("unexpected post-commit context: %#v", postCommit)
 	}
@@ -748,8 +751,10 @@ func TestRuntimeCancelReturnsPostCommitHookError(t *testing.T) {
 	if err := runtime.hooks.Register("after_cancel", func(any) error { return errors.New("external notification failed") }); err != nil {
 		t.Fatalf("register after_cancel: %v", err)
 	}
-	err := runtime.Cancel(context.Background(), Request{Resource:"TestDocument", Method:"cancel", Role:"Administrator", Document:document.Name})
-	if !errors.Is(err, ErrPostCommitHook) { t.Fatalf("expected post-commit hook error, got %v", err) }
+	err := runtime.Cancel(context.Background(), Request{Resource: "TestDocument", Method: "cancel", Role: "Administrator", Document: document.Name})
+	if !errors.Is(err, ErrPostCommitHook) {
+		t.Fatalf("expected post-commit hook error, got %v", err)
+	}
 	if saved := getTestDocument(t, repository, document.Name); saved.DocStatus != documents.DocStatusCancelled {
 		t.Fatal("cancel was not persisted despite after hook failure")
 	}

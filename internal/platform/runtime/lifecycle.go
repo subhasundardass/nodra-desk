@@ -18,7 +18,9 @@ func (r *Runtime) Submit(ctx context.Context, request Request) error {
 	}
 
 	publishedDefinition, err := r.physicalDefinition(request.Resource)
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 
 	if err := r.Validate(request, "submit"); err != nil {
 		return err
@@ -53,7 +55,9 @@ func (r *Runtime) Submit(ctx context.Context, request Request) error {
 	}
 
 	// Persist both hook changes and the new document status.
-	if err := r.documents.UpdateForDefinition(ctx, publishedDefinition, document); err != nil { return err }
+	if err := r.documents.UpdateForDefinition(ctx, publishedDefinition, document); err != nil {
+		return err
+	}
 
 	document, err = r.getPhysicalDocument(ctx, request.Resource, documentName)
 	if err != nil {
@@ -80,7 +84,9 @@ func (r *Runtime) Cancel(ctx context.Context, request Request) error {
 	}
 
 	publishedDefinition, err := r.physicalDefinition(request.Resource)
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 
 	if err := r.Validate(request, "cancel"); err != nil {
 		return err
@@ -110,7 +116,9 @@ func (r *Runtime) Cancel(ctx context.Context, request Request) error {
 	}
 
 	// Persist both hook changes and the new document status.
-	if err := r.documents.UpdateForDefinition(ctx, publishedDefinition, document); err != nil { return err }
+	if err := r.documents.UpdateForDefinition(ctx, publishedDefinition, document); err != nil {
+		return err
+	}
 
 	document, err = r.getPhysicalDocument(ctx, request.Resource, documentName)
 	if err != nil {

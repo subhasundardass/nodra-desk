@@ -238,8 +238,12 @@ func (r *Runtime) validateFieldValue(
 		}
 	default:
 		info, ok := metadata.LookupFieldType(field.Fieldtype)
-		if !ok || info.ValidateValue == nil { return fmt.Errorf("%s: field type %q has no value validator", path, field.Fieldtype) }
-		if err := info.ValidateValue(field, value); err != nil { return fmt.Errorf("%s: %w", path, err) }
+		if !ok || info.ValidateValue == nil {
+			return fmt.Errorf("%s: field type %q has no value validator", path, field.Fieldtype)
+		}
+		if err := info.ValidateValue(field, value); err != nil {
+			return fmt.Errorf("%s: %w", path, err)
+		}
 	}
 
 	return nil
