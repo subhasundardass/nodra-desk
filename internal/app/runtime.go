@@ -14,10 +14,11 @@ import (
 	platformruntime "github.com/incurl/nodra-desk/internal/platform/runtime"
 )
 
-func NewRuntime(
-	ctx context.Context,
-	db *database.Database,
-) (*platformruntime.Runtime, error) {
+func NewRuntime(ctx context.Context, db *database.Database) (*platformruntime.Runtime, error) {
+	return NewRuntimeWithModules(ctx, db)
+}
+
+func NewRuntimeWithModules(ctx context.Context, db *database.Database, modules ...Module) (*platformruntime.Runtime, error) {
 	if db == nil {
 		return nil, fmt.Errorf("database is required")
 	}
@@ -97,6 +98,8 @@ func NewRuntime(
 	)
 
 	hookRegistry := hooks.NewRegistry()
+	moduleContext := &ModuleContext{Metadata: docTypeService, Documents: documentService, Resources: resourceRegistry, Methods: methodRegistry, Hooks: hookRegistry}
+	if err := registerModules(moduleContext, modules...); err != nil { return nil, err }
 
 	return platformruntime.New(
 		resourceRegistry,
