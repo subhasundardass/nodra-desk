@@ -37,7 +37,7 @@ func main() {
 	}
 	defer db.Close()
 
-	server, err := app.NewServices(ctx, db, logger)
+	server, jobEngine, err := app.NewServicesWithJobs(ctx, db, logger)
 	if err != nil {
 		logger.Error("application services startup failed", "error", err)
 		os.Exit(1)
@@ -45,7 +45,7 @@ func main() {
 
 	server.Addr = cfg.HTTP.Address
 
-	application := app.New(server, logger)
+	application := app.New(server, logger, jobEngine)
 
 	if err := application.Run(ctx); err != nil &&
 		!errors.Is(err, context.Canceled) {

@@ -6,6 +6,7 @@ import (
  platformdocuments "github.com/incurl/nodra-desk/internal/platform/documents"
  "github.com/incurl/nodra-desk/internal/platform/hooks"
  platformmetadata "github.com/incurl/nodra-desk/internal/platform/metadata"
+ platformjob "github.com/incurl/nodra-desk/internal/platform/job"
  "github.com/incurl/nodra-desk/internal/platform/methods"
  "github.com/incurl/nodra-desk/internal/platform/registry"
 )
@@ -21,6 +22,7 @@ type ModuleContext struct {
  Resources *registry.Registry
  Methods *methods.Registry
  Hooks *hooks.Registry
+ Jobs *platformjob.Engine
 }
 
 func registerModules(ctx *ModuleContext, modules ...Module) error {

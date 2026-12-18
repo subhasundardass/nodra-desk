@@ -7,6 +7,7 @@ import (
 	"github.com/incurl/nodra-desk/internal/infrastructure/database"
 	platformdocuments "github.com/incurl/nodra-desk/internal/platform/documents"
 	"github.com/incurl/nodra-desk/internal/platform/hooks"
+ platformjob "github.com/incurl/nodra-desk/internal/platform/job"
 	platformmetadata "github.com/incurl/nodra-desk/internal/platform/metadata"
 	"github.com/incurl/nodra-desk/internal/platform/methods"
 	"github.com/incurl/nodra-desk/internal/platform/registry"
@@ -43,23 +44,31 @@ func NewRuntimeWithModules(ctx context.Context, db *database.Database, modules .
 	)
 
 	hookRegistry := hooks.NewRegistry()
+	jobStore, err := platformjob.NewStore(db.SQLDB(), db.Dialect())
+	if err != nil { return nil, fmt.Errorf("initialize job store: %w", err) }
+	if err := jobStore.Migrate(ctx); err != nil { return nil, fmt.Errorf("migrate job store: %w", err) }
+	jobEngine, err := platformjob.NewEngine(jobStore, nil, platformjob.Config{})
+	if err != nil { return nil, fmt.Errorf("initialize job engine: %w", err) }
 	moduleContext := &ModuleContext{
 		Metadata:  docTypeService,
 		Documents: documentService,
 		Resources: resourceRegistry,
 		Methods:   methodRegistry,
 		Hooks:     hookRegistry,
+		Jobs:      jobEngine,
 	}
 	if err := registerModules(moduleContext, modules...); err != nil {
 		return nil, err
 	}
 
-	return platformruntime.New(
+	platformRuntime := platformruntime.New(
 		resourceRegistry,
 		methodRegistry,
 		docTypeService,
 		nil,
 		documentService,
 		hookRegistry,
-	), nil
+	)
+	platformRuntime.SetJobEngine(jobEngine)
+	return platformRuntime, nil
 }

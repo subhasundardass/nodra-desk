@@ -9,17 +9,24 @@ import (
 	"github.com/incurl/nodra-desk/internal/infrastructure/database"
 	"github.com/incurl/nodra-desk/internal/infrastructure/database/entjobs"
 	"github.com/incurl/nodra-desk/internal/modules/jobs"
+ platformjob "github.com/incurl/nodra-desk/internal/platform/job"
 	platformauth "github.com/incurl/nodra-desk/internal/platform/auth"
 	httptransport "github.com/incurl/nodra-desk/internal/transport/http"
 )
 
-func NewServices(
-	ctx context.Context,
-	db *database.Database,
-	logger *slog.Logger,
-) (*http.Server, error) {
+func NewServices(ctx context.Context, db *database.Database, logger *slog.Logger, modules ...Module) (*http.Server, error) {
+	server, _, err := buildServices(ctx, db, logger, false, modules...)
+	return server, err
+}
+
+// NewServicesWithJobs builds the HTTP server and starts the platform job workers.
+func NewServicesWithJobs(ctx context.Context, db *database.Database, logger *slog.Logger, modules ...Module) (*http.Server, *platformjob.Engine, error) {
+	return buildServices(ctx, db, logger, true, modules...)
+}
+
+func buildServices(ctx context.Context, db *database.Database, logger *slog.Logger, startJobs bool, modules ...Module) (*http.Server, *platformjob.Engine, error) {
 	if db == nil {
-		return nil, fmt.Errorf("database is required")
+		return nil, nil, fmt.Errorf("database is required")
 	}
 
 	client := db.Client()
@@ -32,11 +39,15 @@ func NewServices(
 	jobService := jobs.NewService(entjobs.New(client))
 
 	// Shared runtime and its metadata service.
-	runtimeService, err := NewRuntime(ctx, db)
+	runtimeService, err := NewRuntimeWithModules(ctx, db, modules...)
 	if err != nil {
-		return nil, fmt.Errorf("initialize runtime: %w", err)
+		return nil, nil, fmt.Errorf("initialize runtime: %w", err)
 	}
 
+	jobEngine := runtimeService.JobEngine()
+	if startJobs {
+		if err := jobEngine.Start(ctx); err != nil { return nil, nil, fmt.Errorf("start background job engine: %w", err) }
+	}
 	return &http.Server{
 		Handler: httptransport.New(
 			jobService,
@@ -45,5 +56,5 @@ func NewServices(
 			runtimeService,
 			logger,
 		).Handler(),
-	}, nil
+	}, jobEngine, nil
 }

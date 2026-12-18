@@ -7,6 +7,7 @@ import (
 
 	"github.com/incurl/nodra-desk/internal/platform/documents"
 	"github.com/incurl/nodra-desk/internal/platform/hooks"
+ platformjob "github.com/incurl/nodra-desk/internal/platform/job"
 	"github.com/incurl/nodra-desk/internal/platform/metadata"
 	"github.com/incurl/nodra-desk/internal/platform/methods"
 	"github.com/incurl/nodra-desk/internal/platform/permissions"
@@ -21,6 +22,7 @@ type Runtime struct {
 	permissions *permissions.Service
 	documents   *documents.Service
 	hooks       *hooks.Registry
+	jobs        *platformjob.Engine
 }
 
 // New creates a runtime with its required platform dependencies.
@@ -43,6 +45,17 @@ func New(
 		documents:   documentService,
 		hooks:       hookRegistry,
 	}
+}
+
+// SetJobEngine attaches the platform background job engine to the runtime.
+func (r *Runtime) SetJobEngine(engine *platformjob.Engine) {
+	if r != nil { r.jobs = engine }
+}
+
+// JobEngine returns the platform background job engine.
+func (r *Runtime) JobEngine() *platformjob.Engine {
+	if r == nil { return nil }
+	return r.jobs
 }
 
 // MetadataService returns the metadata service shared by runtime and transports.
