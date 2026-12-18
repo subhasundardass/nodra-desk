@@ -38,9 +38,11 @@ func (e *Engine) execute(parent context.Context, j Job, owner string) {
 	ctx, cancel := context.WithTimeout(parent, j.Timeout)
 	defer cancel()
 	heartbeatDone := make(chan struct{})
-	go e.heartbeat(ctx, j, owner, cancel, heartbeatDone)
+	heartbeatStopped := make(chan struct{})
+	go func() { defer close(heartbeatStopped); e.heartbeat(ctx, j, owner, cancel, heartbeatDone) }()
 	result, runErr := handler(ctx, j.Payload)
 	close(heartbeatDone)
+	<-heartbeatStopped
 	if ctx.Err() != nil && runErr == nil { runErr = ctx.Err() }
 	if runErr != nil {
 		if errors.Is(runErr, context.Canceled) && parent.Err() != nil { return }
