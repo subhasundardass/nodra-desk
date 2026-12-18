@@ -40,8 +40,5 @@ func (r *Runtime) SearchLinks(ctx context.Context, request Request, query string
 	if published.Definition.IsChild || published.Definition.IsVirtual || published.Definition.IsSingle { return nil, ErrResourceNotRegistered }
 	request.Method = doctype + ".get"
 	if err := r.Validate(request, "read"); err != nil { return nil, err }
-	if hasTableFields(published.Definition) {
-		return r.documents.SearchLinkOptions(ctx, doctype, query, published.Definition.SearchFields, published.Definition.TitleField, limit)
-	}
-	return r.documents.SearchLinkOptionsPhysical(ctx, published.Definition, query, limit)
+	return r.documents.SearchLinkOptionsForDefinition(ctx, published.Definition, query, limit)
 }
