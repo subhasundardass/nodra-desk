@@ -46,13 +46,7 @@ if err := r.Validate(request, "create"); err != nil {
 		return err
 	}
 
-	if hasTableFields(publishedDefinition) {
-		if err := r.documents.Create(ctx, document); err != nil {
-			return err
-		}
-	} else if err := r.documents.CreatePhysical(ctx, publishedDefinition, document); err != nil {
-		return err
-	}
+	if err := r.documents.CreateForDefinition(ctx, publishedDefinition, document); err != nil { return err }
 
 	if r.hooks != nil {
 		if err := r.hooks.Run("after_create", &document); err != nil {

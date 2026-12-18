@@ -55,13 +55,7 @@ if err := r.Validate(request, "update"); err != nil {
 		return err
 	}
 
-	if hasTableFields(publishedDefinition) {
-		if err := r.documents.Update(ctx, document); err != nil {
-			return err
-		}
-	} else if err := r.documents.UpdatePhysical(ctx, publishedDefinition, document); err != nil {
-		return err
-	}
+	if err := r.documents.UpdateForDefinition(ctx, publishedDefinition, document); err != nil { return err }
 
 	if r.hooks != nil {
 		if err := r.hooks.Run("after_update", &document); err != nil {
