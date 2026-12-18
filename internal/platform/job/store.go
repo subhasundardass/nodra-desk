@@ -132,7 +132,14 @@ func (s *Store) Complete(ctx context.Context, id, owner string, result Result) e
 		string(StatusSucceeded), encoded, now, now, id, string(StatusRunning), owner)
 	if err != nil { return fmt.Errorf("complete job: %w", err) }
 	n, _ := res.RowsAffected()
-	if n == 0 { return ErrNotFound }
+	if n == 0 {
+		var status string
+		checkErr := s.db.QueryRowContext(ctx, s.bind(`SELECT status FROM nodra_jobs WHERE id=?`), id).Scan(&status)
+		if errors.Is(checkErr, sql.ErrNoRows) { return ErrNotFound }
+		if checkErr != nil { return checkErr }
+		if status == string(StatusCancelled) { return nil }
+		return ErrNotFound
+	}
 	return nil
 }
 
