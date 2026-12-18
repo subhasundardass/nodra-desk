@@ -122,7 +122,7 @@ func (r *Repository) Create(ctx context.Context, doc Document) error {
 		SetOwner(doc.Owner).
 		SetValues(doc.Values).
 		SetDocstatus(doc.DocStatus).
-		SetRevision(doc.Revision).
+		SetRevision(maxRevision(doc.Revision)).
 		Save(ctx)
 	if err != nil {
 		return fmt.Errorf("create document: %w", err)
