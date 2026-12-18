@@ -34,7 +34,7 @@ func (s *Store) AddSchedule(ctx context.Context,schedule Schedule) error {
 		(id,name,queue,payload,priority,max_attempts,timeout_ms,interval_ms,next_run_at,enabled,created_at,updated_at)
 		VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`),
 		schedule.ID,schedule.Name,schedule.Queue,payload,schedule.Priority,schedule.Attempts,
-		schedule.Timeout.Milliseconds(),schedule.Interval.Milliseconds(),schedule.NextRunAt,true,now,now)
+		schedule.Timeout.Milliseconds(),schedule.Interval.Milliseconds(),schedule.NextRunAt,1,now,now)
 	if err!=nil { return fmt.Errorf("create job schedule: %w",err) }
 	return nil
 }

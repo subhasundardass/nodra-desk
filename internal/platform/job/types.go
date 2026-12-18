@@ -68,7 +68,7 @@ type Config struct {
 func (c Config) withDefaults() Config {
 	if c.Concurrency < 1 { c.Concurrency = 1 }
 	if c.PollInterval <= 0 { c.PollInterval = time.Second }
-	if c.LeaseDuration <= 0 { c.LeaseDuration = 30*time.Second }
+	if c.LeaseDuration < 3*time.Second { c.LeaseDuration = 30*time.Second }
 	if c.RetryBaseDelay <= 0 { c.RetryBaseDelay = time.Second }
 	if c.RetryMaxDelay < c.RetryBaseDelay { c.RetryMaxDelay = time.Minute }
 	if c.DefaultQueue == "" { c.DefaultQueue = "default" }
