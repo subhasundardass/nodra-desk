@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/incurl/nodra-desk/internal/platform/documents"
-	platformruntime "github.com/incurl/nodra-desk/internal/platform/runtime"
+	"github.com/incurl/nodra-desk/platform/documents"
+	platformruntime "github.com/incurl/nodra-desk/platform/runtime"
 )
 
 type documentRequest struct {

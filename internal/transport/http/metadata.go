@@ -5,7 +5,7 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/incurl/nodra-desk/internal/platform/metadata"
+	"github.com/incurl/nodra-desk/platform/metadata"
 )
 
 func (s *Server) listDocTypes(w http.ResponseWriter, _ *http.Request) {

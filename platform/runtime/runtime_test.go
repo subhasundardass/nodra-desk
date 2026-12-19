@@ -9,11 +9,11 @@ import (
 	"entgo.io/ent/dialect"
 	entsql "entgo.io/ent/dialect/sql"
 	"github.com/incurl/nodra-desk/ent"
-	"github.com/incurl/nodra-desk/internal/platform/documents"
-	"github.com/incurl/nodra-desk/internal/platform/hooks"
-	"github.com/incurl/nodra-desk/internal/platform/metadata"
-	"github.com/incurl/nodra-desk/internal/platform/methods"
-	platformregistry "github.com/incurl/nodra-desk/internal/platform/registry"
+	"github.com/incurl/nodra-desk/platform/documents"
+	"github.com/incurl/nodra-desk/platform/hooks"
+	"github.com/incurl/nodra-desk/platform/metadata"
+	"github.com/incurl/nodra-desk/platform/methods"
+	platformregistry "github.com/incurl/nodra-desk/platform/registry"
 	_ "modernc.org/sqlite"
 )
 

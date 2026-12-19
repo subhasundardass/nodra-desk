@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"time"
 
-	platformjob "github.com/incurl/nodra-desk/internal/platform/job"
+	platformjob "github.com/incurl/nodra-desk/platform/job"
 )
 
 func (s *Server) listBackgroundJobs(w http.ResponseWriter, r *http.Request) {

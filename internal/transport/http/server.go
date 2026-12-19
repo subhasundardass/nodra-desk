@@ -4,10 +4,10 @@ import (
 	"log/slog"
 
 	"github.com/incurl/nodra-desk/internal/modules/jobs"
-	platformauth "github.com/incurl/nodra-desk/internal/platform/auth"
-	platformjob "github.com/incurl/nodra-desk/internal/platform/job"
-	"github.com/incurl/nodra-desk/internal/platform/metadata"
-	platformruntime "github.com/incurl/nodra-desk/internal/platform/runtime"
+	platformauth "github.com/incurl/nodra-desk/platform/auth"
+	platformjob "github.com/incurl/nodra-desk/platform/job"
+	"github.com/incurl/nodra-desk/platform/metadata"
+	platformruntime "github.com/incurl/nodra-desk/platform/runtime"
 )
 
 type Server struct {

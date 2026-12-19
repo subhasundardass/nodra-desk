@@ -3,7 +3,7 @@ package documents
 import (
 	"context"
 	"errors"
-	"github.com/incurl/nodra-desk/internal/platform/metadata"
+	"github.com/incurl/nodra-desk/platform/metadata"
 )
 
 // Service handles document operations.

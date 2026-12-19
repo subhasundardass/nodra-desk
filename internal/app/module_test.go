@@ -3,9 +3,9 @@ package app
 import (
 	"context"
 	"errors"
-	"github.com/incurl/nodra-desk/internal/platform/hooks"
-	"github.com/incurl/nodra-desk/internal/platform/methods"
-	"github.com/incurl/nodra-desk/internal/platform/registry"
+	"github.com/incurl/nodra-desk/platform/hooks"
+	"github.com/incurl/nodra-desk/platform/methods"
+	"github.com/incurl/nodra-desk/platform/registry"
 	"testing"
 )
 

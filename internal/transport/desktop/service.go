@@ -4,12 +4,12 @@ import (
 	"context"
 	"errors"
 
-	"github.com/incurl/nodra-desk/internal/platform/documents"
+	"github.com/incurl/nodra-desk/platform/documents"
 
 	"github.com/incurl/nodra-desk/internal/modules/jobs"
-	platformauth "github.com/incurl/nodra-desk/internal/platform/auth"
-	"github.com/incurl/nodra-desk/internal/platform/metadata"
-	platformruntime "github.com/incurl/nodra-desk/internal/platform/runtime"
+	platformauth "github.com/incurl/nodra-desk/platform/auth"
+	"github.com/incurl/nodra-desk/platform/metadata"
+	platformruntime "github.com/incurl/nodra-desk/platform/runtime"
 )
 
 type Service struct {
