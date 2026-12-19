@@ -5,7 +5,7 @@ import (
 	"os"
 	"text/tabwriter"
 
-	"github.com/incurl/nodra-desk/internal/platform/migrations"
+	"github.com/incurl/nodra-desk/platform/migrations"
 	"github.com/spf13/cobra"
 )
 
