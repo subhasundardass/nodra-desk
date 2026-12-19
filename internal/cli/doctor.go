@@ -6,7 +6,7 @@ import (
 
 	"github.com/incurl/nodra-desk/internal/config"
 	"github.com/incurl/nodra-desk/internal/infrastructure/database"
-	"github.com/incurl/nodra-desk/internal/platform/metadata"
+	"github.com/incurl/nodra-desk/platform/metadata"
 	"github.com/spf13/cobra"
 )
 
