@@ -906,3 +906,62 @@ input[type="number"],
 
 /* Shared Input component uses the same global control tokens. */
 .erp-input { height: var(--erp-input-height) !important; }
+
+
+/* Keep the application viewport fixed while the workspace content scrolls.
+   The status footer spans the full window, including the navigation sidebar. */
+@media (min-width: 761px) {
+  .app-shell {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .app-main {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .page-content {
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding-bottom: 43px;
+  }
+}
+
+.app-footer {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  width: 100%;
+}
+
+@media (max-width: 760px) {
+  .app-shell {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .sidebar {
+    flex: 0 0 auto;
+  }
+
+  .app-main {
+    height: auto;
+    min-height: 0;
+    flex: 1 1 0;
+    overflow: hidden;
+  }
+
+  .page-content {
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding-bottom: 50px;
+  }
+}

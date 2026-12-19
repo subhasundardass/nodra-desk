@@ -142,8 +142,8 @@ function RootComponent() {
               <Outlet />
             </main>
 
-            <AppFooter />
           </div>
+          <AppFooter />
     </div>
   );
 }
