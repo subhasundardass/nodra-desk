@@ -17,6 +17,7 @@ import (
 func NewRuntime(ctx context.Context, db *database.Database) (*platformruntime.Runtime, error) {
 	return NewRuntimeWithModules(ctx, db)
 }
+
 func NewRuntimeWithModules(ctx context.Context, db *database.Database, modules ...Module) (*platformruntime.Runtime, error) {
 	if db == nil { return nil, fmt.Errorf("database is required") }
 	client := db.Client()
@@ -33,8 +34,12 @@ func NewRuntimeWithModules(ctx context.Context, db *database.Database, modules .
 	if err != nil { return nil, fmt.Errorf("initialize job engine: %w", err) }
 	moduleContext := &ModuleContext{Metadata: docTypeService, Documents: documentService,
 		Resources: resourceRegistry, Methods: methodRegistry, Hooks: hookRegistry}
-	if err := registerModules(moduleContext, modules...); err != nil { return nil, err }
+	if err := registerModules(ctx, moduleContext, modules...); err != nil {
+		_ = jobEngine.Shutdown(ctx)
+		return nil, err
+	}
 	platformRuntime := platformruntime.New(resourceRegistry, methodRegistry, docTypeService, nil, documentService, hookRegistry)
 	platformRuntime.SetJobEngine(jobEngine)
+	platformRuntime.SetShutdownHook(moduleContext.lifecycle.Shutdown)
 	return platformRuntime, nil
 }

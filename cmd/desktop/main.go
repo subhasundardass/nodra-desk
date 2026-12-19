@@ -37,4 +37,5 @@ func main() {
 	})
 	wailsApp.Window.New()
 	if err := wailsApp.Run(); err != nil { log.Printf("desktop application failed: %v", err) }
+	if err := runtimeService.Shutdown(context.Background()); err != nil { log.Printf("application shutdown failed: %v", err) }
 }
