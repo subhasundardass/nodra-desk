@@ -1,40 +1,50 @@
 package app
 
 import (
- "fmt"
- "strings"
- platformdocuments "github.com/incurl/nodra-desk/platform/documents"
- "github.com/incurl/nodra-desk/platform/hooks"
- platformmetadata "github.com/incurl/nodra-desk/platform/metadata"
- platformjob "github.com/incurl/nodra-desk/platform/job"
- "github.com/incurl/nodra-desk/platform/methods"
- "github.com/incurl/nodra-desk/platform/registry"
+	"fmt"
+	platformdocuments "github.com/incurl/nodra-desk/platform/documents"
+	"github.com/incurl/nodra-desk/platform/hooks"
+	platformjob "github.com/incurl/nodra-desk/platform/job"
+	platformmetadata "github.com/incurl/nodra-desk/platform/metadata"
+	"github.com/incurl/nodra-desk/platform/methods"
+	"github.com/incurl/nodra-desk/platform/registry"
+	"strings"
 )
 
 type Module interface {
- Name() string
- Register(*ModuleContext) error
+	Name() string
+	Register(*ModuleContext) error
 }
 
 type ModuleContext struct {
- Metadata *platformmetadata.Service
- Documents *platformdocuments.Service
- Resources *registry.Registry
- Methods *methods.Registry
- Hooks *hooks.Registry
- Jobs *platformjob.Engine
+	Metadata  *platformmetadata.Service
+	Documents *platformdocuments.Service
+	Resources *registry.Registry
+	Methods   *methods.Registry
+	Hooks     *hooks.Registry
+	Jobs      *platformjob.Engine
 }
 
 func registerModules(ctx *ModuleContext, modules ...Module) error {
- if ctx == nil { return fmt.Errorf("module context is required") }
- registered := make(map[string]struct{}, len(modules))
- for _, module := range modules {
-  if module == nil { return fmt.Errorf("application module is nil") }
-  name := strings.TrimSpace(module.Name())
-  if name == "" { return fmt.Errorf("application module name is required") }
-  if _, exists := registered[name]; exists { return fmt.Errorf("application module %q is registered more than once", name) }
-  registered[name] = struct{}{}
-  if err := module.Register(ctx); err != nil { return fmt.Errorf("register application module %q: %w", name, err) }
- }
- return nil
+	if ctx == nil {
+		return fmt.Errorf("module context is required")
+	}
+	registered := make(map[string]struct{}, len(modules))
+	for _, module := range modules {
+		if module == nil {
+			return fmt.Errorf("application module is nil")
+		}
+		name := strings.TrimSpace(module.Name())
+		if name == "" {
+			return fmt.Errorf("application module name is required")
+		}
+		if _, exists := registered[name]; exists {
+			return fmt.Errorf("application module %q is registered more than once", name)
+		}
+		registered[name] = struct{}{}
+		if err := module.Register(ctx); err != nil {
+			return fmt.Errorf("register application module %q: %w", name, err)
+		}
+	}
+	return nil
 }

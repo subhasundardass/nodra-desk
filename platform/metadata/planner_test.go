@@ -7,7 +7,7 @@ import (
 
 func plannerDefinition() Definition {
 	return Definition{
-		Name: "PlannerRecord",
+		Name:   "PlannerRecord",
 		Module: "Testing",
 		Fields: []Field{{Fieldname: "title", Label: "Title", Fieldtype: "Data"}},
 	}
@@ -47,11 +47,11 @@ func TestPlanStorageModeChangeRequiresExplicitMigration(t *testing.T) {
 	generic.IsSingle = true
 
 	cases := []struct {
-		name string
-		from Definition
-		to Definition
+		name     string
+		from     Definition
+		to       Definition
 		wantFrom string
-		wantTo string
+		wantTo   string
 	}{
 		{name: "physical to generic", from: physical, to: generic, wantFrom: "physical", wantTo: "generic"},
 		{name: "generic to physical", from: generic, to: physical, wantFrom: "generic", wantTo: "physical"},

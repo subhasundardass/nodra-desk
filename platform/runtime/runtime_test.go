@@ -780,7 +780,7 @@ func TestRuntimeCreateReturnsPostCommitHookError(t *testing.T) {
 	if err := runtime.hooks.Register("after_create", func(any) error { return errors.New("after create failed") }); err != nil {
 		t.Fatalf("register after_create: %v", err)
 	}
-	err := runtime.Create(context.Background(), Request{Resource:"TestDocument", Method:"create", Role:"Administrator", Document:name, Values:map[string]any{"title":"Created"}})
+	err := runtime.Create(context.Background(), Request{Resource: "TestDocument", Method: "create", Role: "Administrator", Document: name, Values: map[string]any{"title": "Created"}})
 	assertPostCommitHookError(t, err, "after_create", name)
 	if saved := getTestDocument(t, repository, name); saved.Values["title"] != "Created" {
 		t.Fatal("create was not persisted despite after hook failure")
@@ -790,13 +790,13 @@ func TestRuntimeCreateReturnsPostCommitHookError(t *testing.T) {
 func TestRuntimeUpdateReturnsPostCommitHookError(t *testing.T) {
 	runtime, repository := newTestRuntime(t)
 	name := "TEST-UPDATE-AFTER-FAIL"
-	document := documents.NewDocument("TestDocument", map[string]any{"title":"Before"})
+	document := documents.NewDocument("TestDocument", map[string]any{"title": "Before"})
 	document.Name = name
 	saveTestDocument(t, repository, document)
 	if err := runtime.hooks.Register("after_update", func(any) error { return errors.New("after update failed") }); err != nil {
 		t.Fatalf("register after_update: %v", err)
 	}
-	err := runtime.Update(context.Background(), Request{Resource:"TestDocument", Method:"update", Role:"Administrator", Document:name, Values:map[string]any{"title":"After"}})
+	err := runtime.Update(context.Background(), Request{Resource: "TestDocument", Method: "update", Role: "Administrator", Document: name, Values: map[string]any{"title": "After"}})
 	assertPostCommitHookError(t, err, "after_update", name)
 	if saved := getTestDocument(t, repository, name); saved.Values["title"] != "After" {
 		t.Fatal("update was not persisted despite after hook failure")
@@ -806,19 +806,18 @@ func TestRuntimeUpdateReturnsPostCommitHookError(t *testing.T) {
 func TestRuntimeDeleteReturnsPostCommitHookError(t *testing.T) {
 	runtime, repository := newTestRuntime(t)
 	name := "TEST-DELETE-AFTER-FAIL"
-	document := documents.NewDocument("TestDocument", map[string]any{"title":"Delete"})
+	document := documents.NewDocument("TestDocument", map[string]any{"title": "Delete"})
 	document.Name = name
 	saveTestDocument(t, repository, document)
 	if err := runtime.hooks.Register("after_delete", func(any) error { return errors.New("after delete failed") }); err != nil {
 		t.Fatalf("register after_delete: %v", err)
 	}
-	err := runtime.Delete(context.Background(), Request{Resource:"TestDocument", Method:"delete", Role:"Administrator", Document:name})
+	err := runtime.Delete(context.Background(), Request{Resource: "TestDocument", Method: "delete", Role: "Administrator", Document: name})
 	assertPostCommitHookError(t, err, "after_delete", name)
 	if _, err := repository.GetPhysical(context.Background(), testDocDefinition(), name); err == nil {
 		t.Fatal("delete was not persisted despite after hook failure")
 	}
 }
-
 
 func TestRuntimeResolvesPublishedDocTypeWithoutStartupRegistrations(t *testing.T) {
 	runtime, _ := newTestRuntime(t)
@@ -894,17 +893,17 @@ func TestRuntimeCustomHandlerTakesPrecedenceOverStandardOperationSuffix(t *testi
 	runtime, _ := newTestRuntime(t)
 	ctx := context.Background()
 	definition := metadata.Normalize(metadata.Definition{
-		Name: "HandlerDocument",
-		Module: "Testing",
+		Name:        "HandlerDocument",
+		Module:      "Testing",
 		Permissions: []metadata.Permission{{Role: "Guest", Read: true}},
 	})
 	if _, err := runtime.metadata.Publish(ctx, definition); err != nil {
 		t.Fatalf("publish DocType: %v", err)
 	}
 	if err := runtime.methods.Register(methods.Method{
-		Name: "HandlerDocument.get",
+		Name:     "HandlerDocument.get",
 		Resource: "HandlerDocument",
-		Action: "read",
+		Action:   "read",
 		Handler: func(context.Context, methods.Call) (any, error) {
 			return "custom-handler", nil
 		},
@@ -913,8 +912,8 @@ func TestRuntimeCustomHandlerTakesPrecedenceOverStandardOperationSuffix(t *testi
 	}
 	result, err := runtime.Call(ctx, Request{
 		Resource: "HandlerDocument",
-		Method: "HandlerDocument.get",
-		Role: "Guest",
+		Method:   "HandlerDocument.get",
+		Role:     "Guest",
 	})
 	if err != nil {
 		t.Fatalf("call custom handler: %v", err)
@@ -978,7 +977,6 @@ func TestRuntimeRefreshMetadataUpdatesDocTypesAndPermissions(t *testing.T) {
 	}
 }
 
-
 // TestRuntimeDoesNotDispatchApplicationResourceAsDocTypeOperation verifies
 // standard-looking method names on application resources are not sent to the
 // published DocType lifecycle.
@@ -1015,13 +1013,12 @@ func TestRuntimeDoesNotDispatchApplicationResourceAsDocTypeOperation(t *testing.
 	}
 }
 
-
 // TestRuntimeListRejectsNonFilterableFields verifies filter capabilities are
 // enforced consistently before selecting a storage backend.
 func TestRuntimeListRejectsNonFilterableFields(t *testing.T) {
 	runtime, _ := newTestRuntime(t)
 	definition := metadata.Definition{
-		Name: "UnfilterableDocument",
+		Name:   "UnfilterableDocument",
 		Module: "Testing",
 		Fields: []metadata.Field{
 			{Fieldname: "payload", Label: "Payload", Fieldtype: "JSON"},
@@ -1033,11 +1030,11 @@ func TestRuntimeListRejectsNonFilterableFields(t *testing.T) {
 	}
 	_, err := runtime.List(context.Background(), Request{
 		Resource: "UnfilterableDocument",
-		Method: "get",
-		Role: "Administrator",
+		Method:   "get",
+		Role:     "Administrator",
 	}, documents.ListOptions{
 		Filters: map[string]string{"payload": "value"},
-		Limit: 10,
+		Limit:   10,
 	})
 	if !errors.Is(err, ErrInvalidRequest) {
 		t.Fatalf("List() error = %v, want ErrInvalidRequest for non-filterable field", err)

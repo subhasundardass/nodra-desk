@@ -62,56 +62,56 @@ func Plan(current *VersionedDefinition, proposed Definition) (MigrationPlan, err
 		if oldMode, newMode := storageMode(current.Definition), storageMode(proposed); oldMode != newMode {
 			plan.Breaking = true
 			plan.Operations = append(plan.Operations, MigrationOperation{
-				Kind: "change_storage_mode",
+				Kind:   "change_storage_mode",
 				Reason: fmt.Sprintf("changing storage mode from %s to %s requires an explicit data migration; no automatic migration is performed", oldMode, newMode),
 			})
 		} else {
-		oldFields := make(map[string]Field, len(current.Definition.Fields))
-		newFields := make(map[string]Field, len(proposed.Fields))
-		for _, field := range current.Definition.Fields {
-			oldFields[field.Fieldname] = field
-		}
-		for _, field := range proposed.Fields {
-			newFields[field.Fieldname] = field
-			old, exists := oldFields[field.Fieldname]
-			if !exists {
-				operation := MigrationOperation{
-					Kind: "add_column", Fieldname: field.Fieldname,
-					StorageType: storageType(field.Fieldtype),
-				}
-				if field.Fieldtype == "Table" {
-					operation = MigrationOperation{
-						Kind: "create_child_storage", Fieldname: field.Fieldname,
-						Target: field.Options.(string),
-						Reason: "child storage requires the target DocType definition",
-					}
-				}
-				if field.Required && field.Default == nil {
-					plan.Breaking = true
-					operation.Reason = "required fields need a default or explicit backfill for existing records"
-				}
-				plan.Operations = append(plan.Operations, operation)
-				continue
+			oldFields := make(map[string]Field, len(current.Definition.Fields))
+			newFields := make(map[string]Field, len(proposed.Fields))
+			for _, field := range current.Definition.Fields {
+				oldFields[field.Fieldname] = field
 			}
-			if old.Fieldtype != field.Fieldtype {
+			for _, field := range proposed.Fields {
+				newFields[field.Fieldname] = field
+				old, exists := oldFields[field.Fieldname]
+				if !exists {
+					operation := MigrationOperation{
+						Kind: "add_column", Fieldname: field.Fieldname,
+						StorageType: storageType(field.Fieldtype),
+					}
+					if field.Fieldtype == "Table" {
+						operation = MigrationOperation{
+							Kind: "create_child_storage", Fieldname: field.Fieldname,
+							Target: field.Options.(string),
+							Reason: "child storage requires the target DocType definition",
+						}
+					}
+					if field.Required && field.Default == nil {
+						plan.Breaking = true
+						operation.Reason = "required fields need a default or explicit backfill for existing records"
+					}
+					plan.Operations = append(plan.Operations, operation)
+					continue
+				}
+				if old.Fieldtype != field.Fieldtype {
+					plan.Breaking = true
+					plan.Operations = append(plan.Operations, MigrationOperation{
+						Kind: "convert_column", Fieldname: field.Fieldname,
+						StorageType: storageType(field.Fieldtype),
+						Reason:      "type changes require an explicit conversion and backfill",
+					})
+				}
+			}
+			for fieldname, field := range oldFields {
+				if _, exists := newFields[fieldname]; exists {
+					continue
+				}
 				plan.Breaking = true
 				plan.Operations = append(plan.Operations, MigrationOperation{
-					Kind: "convert_column", Fieldname: field.Fieldname,
-					StorageType: storageType(field.Fieldtype),
-					Reason:      "type changes require an explicit conversion and backfill",
+					Kind: "remove_field", Fieldname: field.Fieldname,
+					Reason: "fieldname is the permanent identity; removing or renaming a field is destructive and is never applied automatically",
 				})
 			}
-		}
-		for fieldname, field := range oldFields {
-			if _, exists := newFields[fieldname]; exists {
-				continue
-			}
-			plan.Breaking = true
-			plan.Operations = append(plan.Operations, MigrationOperation{
-				Kind: "remove_field", Fieldname: field.Fieldname,
-				Reason: "fieldname is the permanent identity; removing or renaming a field is destructive and is never applied automatically",
-			})
-		}
 		}
 	}
 	if len(plan.Operations) == 0 {
@@ -133,7 +133,6 @@ func storageType(fieldType string) string {
 	return "text"
 }
 
- 
 // storageMode mirrors the document storage resolver without introducing a
 // dependency from metadata onto the documents package.
 func storageMode(definition Definition) string {

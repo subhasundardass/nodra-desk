@@ -75,7 +75,7 @@ func TestCompileBetweenJoinGroupHaving(t *testing.T) {
 
 func TestCompileRejectsUnsafeIdentifiersAndOperators(t *testing.T) {
 	tests := []struct {
-		name string
+		name  string
 		build func() *Builder
 	}{
 		{"identifier injection", func() *Builder { return New(SQLite).From("customer; DROP TABLE customer") }},

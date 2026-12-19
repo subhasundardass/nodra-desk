@@ -6,9 +6,9 @@ import (
 	"io"
 	"os"
 
-	"github.com/incurl/nodra-desk/internal/platform/metadata"
 	"github.com/incurl/nodra-desk/internal/config"
 	"github.com/incurl/nodra-desk/internal/infrastructure/database"
+	"github.com/incurl/nodra-desk/internal/platform/metadata"
 	"github.com/spf13/cobra"
 )
 
@@ -68,7 +68,6 @@ func newDocTypeValidateCommand() *cobra.Command {
 		},
 	}
 }
-
 
 // newDocTypePublishCommand validates and publishes a DocType definition file.
 func newDocTypePublishCommand() *cobra.Command {

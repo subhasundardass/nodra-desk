@@ -54,12 +54,12 @@ func TestExecutorCreatesCompleteSQLiteDocTypeTable(t *testing.T) {
 	columns := make(map[string]bool)
 	for rows.Next() {
 		var (
-			cid       int
-			name      string
-			dataType  string
-			notNull   int
+			cid          int
+			name         string
+			dataType     string
+			notNull      int
 			defaultValue sql.NullString
-			primaryKey int
+			primaryKey   int
 		)
 		if err := rows.Scan(&cid, &name, &dataType, &notNull, &defaultValue, &primaryKey); err != nil {
 			t.Fatalf("scan table column: %v", err)

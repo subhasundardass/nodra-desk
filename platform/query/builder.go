@@ -14,7 +14,7 @@ import (
 type Dialect string
 
 const (
-	SQLite Dialect = "sqlite"
+	SQLite   Dialect = "sqlite"
 	Postgres Dialect = "postgres"
 )
 
@@ -83,19 +83,19 @@ type join struct {
 // Builder accumulates a SELECT query. Every mutator returns the builder so
 // calls can be chained. Invalid input is reported by Compile.
 type Builder struct {
-	dialect  Dialect
-	distinct bool
+	dialect    Dialect
+	distinct   bool
 	fields     []string
 	aggregates []aggregateSelection
-	table    string
-	joins    []join
-	where    []condition
-	groupBy  []string
-	having   []condition
-	orderBy  []order
-	limit    *int
-	offset   *int
-	err      error
+	table      string
+	joins      []join
+	where      []condition
+	groupBy    []string
+	having     []condition
+	orderBy    []order
+	limit      *int
+	offset     *int
+	err        error
 }
 
 type aggregateSelection struct {

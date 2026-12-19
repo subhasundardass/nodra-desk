@@ -97,18 +97,24 @@ func (s *Service) Call(ctx context.Context, token string, request platformruntim
 	return s.runtime.Call(ctx, request)
 }
 
-
 // SearchLinkOptions performs an authenticated Link lookup in desktop mode.
 func (s *Service) SearchLinkOptions(ctx context.Context, token, doctype, query string, limit int) ([]documents.LinkOption, error) {
-	if s.auth == nil { return nil, errors.New("authentication service is required") }
-	if s.runtime == nil { return nil, errors.New("runtime is required") }
+	if s.auth == nil {
+		return nil, errors.New("authentication service is required")
+	}
+	if s.runtime == nil {
+		return nil, errors.New("runtime is required")
+	}
 	user, err := s.auth.Authenticate(ctx, token)
-	if err != nil { return nil, err }
+	if err != nil {
+		return nil, err
+	}
 	roles := make([]string, 0, len(user.Roles))
-	for _, role := range user.Roles { roles = append(roles, role.Name) }
-	return s.runtime.SearchLinks(ctx, platformruntime.Request{Resource:doctype, Roles:roles}, query, limit)
+	for _, role := range user.Roles {
+		roles = append(roles, role.Name)
+	}
+	return s.runtime.SearchLinks(ctx, platformruntime.Request{Resource: doctype, Roles: roles}, query, limit)
 }
-
 
 // GetDocument retrieves a document through the authenticated runtime.
 func (s *Service) GetDocument(ctx context.Context, token, doctype, name string) (documents.Document, error) {
@@ -167,7 +173,6 @@ func (s *Service) CancelDocument(ctx context.Context, token, doctype, name strin
 	return err
 }
 
-
 // ListDocuments returns a permission-checked page of documents in desktop mode.
 func (s *Service) ListDocuments(ctx context.Context, token, doctype, search string, filters map[string]string, sortBy, sortOrder string, limit, offset int) (documents.ListResult, error) {
 	if s.auth == nil {
@@ -186,13 +191,13 @@ func (s *Service) ListDocuments(ctx context.Context, token, doctype, search stri
 	}
 	return s.runtime.List(ctx, platformruntime.Request{
 		Resource: doctype,
-		Roles: roles,
+		Roles:    roles,
 	}, documents.ListOptions{
-		Search: search,
-		Filters: filters,
-		SortBy: sortBy,
+		Search:    search,
+		Filters:   filters,
+		SortBy:    sortBy,
 		SortOrder: sortOrder,
-		Limit: limit,
-		Offset: offset,
+		Limit:     limit,
+		Offset:    offset,
 	})
 }

@@ -159,27 +159,35 @@ func (s *Service) SearchLinkOptionsPhysical(ctx context.Context, definition meta
 	return s.repo.SearchLinkOptionsPhysical(ctx, definition, search, limit)
 }
 
- // CreateForDefinition writes through the backend selected for this DocType.
+// CreateForDefinition writes through the backend selected for this DocType.
 func (s *Service) CreateForDefinition(ctx context.Context, definition metadata.Definition, doc Document) error {
-	if (StorageResolver{}).Resolve(definition) == GenericStorage { return s.Create(ctx, doc) }
+	if (StorageResolver{}).Resolve(definition) == GenericStorage {
+		return s.Create(ctx, doc)
+	}
 	return s.CreatePhysical(ctx, definition, doc)
 }
 
 // GetForDefinition reads through the backend selected for this DocType.
 func (s *Service) GetForDefinition(ctx context.Context, definition metadata.Definition, name string) (Document, error) {
-	if (StorageResolver{}).Resolve(definition) == GenericStorage { return s.Get(ctx, definition.Name, name) }
+	if (StorageResolver{}).Resolve(definition) == GenericStorage {
+		return s.Get(ctx, definition.Name, name)
+	}
 	return s.GetPhysical(ctx, definition, name)
 }
 
 // UpdateForDefinition updates through the backend selected for this DocType.
 func (s *Service) UpdateForDefinition(ctx context.Context, definition metadata.Definition, doc Document) error {
-	if (StorageResolver{}).Resolve(definition) == GenericStorage { return s.Update(ctx, doc) }
+	if (StorageResolver{}).Resolve(definition) == GenericStorage {
+		return s.Update(ctx, doc)
+	}
 	return s.UpdatePhysical(ctx, definition, doc)
 }
 
 // DeleteForDefinition deletes through the backend selected for this DocType.
 func (s *Service) DeleteForDefinition(ctx context.Context, definition metadata.Definition, name string) error {
-	if (StorageResolver{}).Resolve(definition) == GenericStorage { return s.Delete(ctx, definition.Name, name) }
+	if (StorageResolver{}).Resolve(definition) == GenericStorage {
+		return s.Delete(ctx, definition.Name, name)
+	}
 	return s.DeletePhysical(ctx, definition, name)
 }
 

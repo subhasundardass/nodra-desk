@@ -21,7 +21,9 @@ func TestGenericRepositoryUpdateRejectsStaleRevision(t *testing.T) {
 	cfg.Storage.Path = t.TempDir()
 
 	db, err := database.Open(context.Background(), cfg)
-	if err != nil { t.Fatalf("open test database: %v", err) }
+	if err != nil {
+		t.Fatalf("open test database: %v", err)
+	}
 	defer db.Close()
 
 	repository := documents.NewRepository(db.Client())
@@ -32,8 +34,12 @@ func TestGenericRepositoryUpdateRejectsStaleRevision(t *testing.T) {
 	}
 
 	current, err := repository.Get(context.Background(), "Test", doc.Name)
-	if err != nil { t.Fatalf("get created document: %v", err) }
-	if current.Revision != 1 { t.Fatalf("new document revision = %d, want 1", current.Revision) }
+	if err != nil {
+		t.Fatalf("get created document: %v", err)
+	}
+	if current.Revision != 1 {
+		t.Fatalf("new document revision = %d, want 1", current.Revision)
+	}
 
 	stale := current
 	stale.Values = map[string]any{"title": "stale"}
@@ -47,7 +53,13 @@ func TestGenericRepositoryUpdateRejectsStaleRevision(t *testing.T) {
 	}
 
 	saved, err := repository.Get(context.Background(), "Test", doc.Name)
-	if err != nil { t.Fatalf("get updated document: %v", err) }
-	if saved.Revision != 2 { t.Fatalf("saved revision = %d, want 2", saved.Revision) }
-	if saved.Values["title"] != "stale" { t.Fatalf("stale write overwrote current value: %#v", saved.Values["title"]) }
+	if err != nil {
+		t.Fatalf("get updated document: %v", err)
+	}
+	if saved.Revision != 2 {
+		t.Fatalf("saved revision = %d, want 2", saved.Revision)
+	}
+	if saved.Values["title"] != "stale" {
+		t.Fatalf("stale write overwrote current value: %#v", saved.Values["title"])
+	}
 }

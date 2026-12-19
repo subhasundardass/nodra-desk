@@ -7,7 +7,7 @@ import (
 
 	"github.com/incurl/nodra-desk/platform/documents"
 	"github.com/incurl/nodra-desk/platform/hooks"
- platformjob "github.com/incurl/nodra-desk/platform/job"
+	platformjob "github.com/incurl/nodra-desk/platform/job"
 	"github.com/incurl/nodra-desk/platform/metadata"
 	"github.com/incurl/nodra-desk/platform/methods"
 	"github.com/incurl/nodra-desk/platform/permissions"
@@ -49,12 +49,16 @@ func New(
 
 // SetJobEngine attaches the platform background job engine to the runtime.
 func (r *Runtime) SetJobEngine(engine *platformjob.Engine) {
-	if r != nil { r.jobs = engine }
+	if r != nil {
+		r.jobs = engine
+	}
 }
 
 // JobEngine returns the platform background job engine.
 func (r *Runtime) JobEngine() *platformjob.Engine {
-	if r == nil { return nil }
+	if r == nil {
+		return nil
+	}
 	return r.jobs
 }
 

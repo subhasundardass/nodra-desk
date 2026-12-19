@@ -108,7 +108,6 @@ func (r *Repository) EnsurePublished(
 	return result, nil
 }
 
-
 // Publish stores a new immutable published revision for a DocType.
 // Publishing an unchanged definition is idempotent and does not create a revision.
 func (r *Repository) Publish(ctx context.Context, def Definition) (VersionedDefinition, error) {

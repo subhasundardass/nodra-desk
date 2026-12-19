@@ -27,15 +27,15 @@ func TestRepositoryPublishCreatesAndUpdatesImmutableRevisions(t *testing.T) {
 
 	repository := metadata.NewRepository(db.Client())
 	definition := metadata.Definition{
-		Name: "Test",
-		Module: "Custom",
-		TitleField: "title",
+		Name:         "Test",
+		Module:       "Custom",
+		TitleField:   "title",
 		SearchFields: []string{"title"},
 		Fields: []metadata.Field{{
 			Fieldname: "title",
-			Label: "Title",
+			Label:     "Title",
 			Fieldtype: "Data",
-			Required: true,
+			Required:  true,
 		}},
 	}
 

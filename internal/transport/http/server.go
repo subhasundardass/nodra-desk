@@ -4,18 +4,18 @@ import (
 	"log/slog"
 
 	"github.com/incurl/nodra-desk/internal/modules/jobs"
- platformjob "github.com/incurl/nodra-desk/internal/platform/job"
 	platformauth "github.com/incurl/nodra-desk/internal/platform/auth"
+	platformjob "github.com/incurl/nodra-desk/internal/platform/job"
 	"github.com/incurl/nodra-desk/internal/platform/metadata"
 	platformruntime "github.com/incurl/nodra-desk/internal/platform/runtime"
 )
 
 type Server struct {
-	jobs     *jobs.Service
-	metadata *metadata.Service
-	auth     *platformauth.Service
-	runtime  *platformruntime.Runtime
-	logger   *slog.Logger
+	jobs           *jobs.Service
+	metadata       *metadata.Service
+	auth           *platformauth.Service
+	runtime        *platformruntime.Runtime
+	logger         *slog.Logger
 	backgroundJobs *platformjob.Engine
 }
 
@@ -32,13 +32,15 @@ func New(
 	}
 
 	var backgroundJobs *platformjob.Engine
-	if len(background)>0 { backgroundJobs=background[0] }
+	if len(background) > 0 {
+		backgroundJobs = background[0]
+	}
 	return &Server{
-		jobs:     j,
-		metadata: m,
-		auth:     a,
-		runtime:  r,
-		logger:   logger,
+		jobs:           j,
+		metadata:       m,
+		auth:           a,
+		runtime:        r,
+		logger:         logger,
 		backgroundJobs: backgroundJobs,
 	}
 }

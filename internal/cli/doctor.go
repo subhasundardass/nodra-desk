@@ -50,4 +50,3 @@ func newDoctorCommand() *cobra.Command {
 	cmd.Flags().StringVar(&configPath, "config", os.Getenv("NODRA_DESK_CONFIG"), "Application configuration file")
 	return cmd
 }
-

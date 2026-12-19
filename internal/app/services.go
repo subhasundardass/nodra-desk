@@ -9,9 +9,9 @@ import (
 	"github.com/incurl/nodra-desk/internal/infrastructure/database"
 	"github.com/incurl/nodra-desk/internal/infrastructure/database/entjobs"
 	"github.com/incurl/nodra-desk/internal/modules/jobs"
-	platformjob "github.com/incurl/nodra-desk/platform/job"
-	platformauth "github.com/incurl/nodra-desk/platform/auth"
 	httptransport "github.com/incurl/nodra-desk/internal/transport/http"
+	platformauth "github.com/incurl/nodra-desk/platform/auth"
+	platformjob "github.com/incurl/nodra-desk/platform/job"
 )
 
 func NewServices(ctx context.Context, db *database.Database, logger *slog.Logger, modules ...Module) (*http.Server, error) {

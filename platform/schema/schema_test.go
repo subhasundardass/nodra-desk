@@ -482,7 +482,6 @@ func TestPlannerDetectsRemovedColumn(t *testing.T) {
 	}
 }
 
-
 func TestPlannerPreservesCustomIndexes(t *testing.T) {
 	existing := &TableSchema{
 		Name: "tbl_customer",

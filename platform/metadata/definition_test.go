@@ -204,12 +204,11 @@ func TestFieldnameIsPermanentIdentityForMigrations(t *testing.T) {
 	}
 }
 
-
 // TestNormalizeTrimsPermissionAndWorkflowRoles verifies role identifiers are
 // canonicalized before validation, persistence, and runtime authorization.
 func TestNormalizeTrimsPermissionAndWorkflowRoles(t *testing.T) {
 	definition := Definition{
-		Name: "RoleNormalization",
+		Name:   "RoleNormalization",
 		Module: "Testing",
 		Fields: []Field{
 			{Fieldname: "state", Label: "State", Fieldtype: "Select", Options: []string{"Open"}},
@@ -241,7 +240,7 @@ func TestNormalizeTrimsPermissionAndWorkflowRoles(t *testing.T) {
 
 func TestValidateRejectsPermissionRolesThatNormalizeToDuplicates(t *testing.T) {
 	definition := Definition{
-		Name: "DuplicateRoles",
+		Name:   "DuplicateRoles",
 		Module: "Testing",
 		Permissions: []Permission{
 			{Role: "Administrator", Read: true},

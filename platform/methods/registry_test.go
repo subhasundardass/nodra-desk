@@ -94,7 +94,6 @@ func TestNilRegistry(t *testing.T) {
 	}
 }
 
-
 // TestRegistryNormalizesMethodIdentity verifies registration and lookup use
 // trimmed method and resource names consistently.
 func TestRegistryNormalizesMethodIdentity(t *testing.T) {

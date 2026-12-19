@@ -379,6 +379,8 @@ func (r *Repository) ListGeneric(ctx context.Context, docType string, options Li
 
 // maxRevision ensures newly created generic documents start at revision one.
 func maxRevision(revision int) int {
-	if revision < 1 { return 1 }
+	if revision < 1 {
+		return 1
+	}
 	return revision
 }

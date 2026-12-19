@@ -51,7 +51,6 @@ func (s *Server) documentRequest(
 	}, nil
 }
 
-
 func (s *Server) listDocuments(w http.ResponseWriter, r *http.Request) {
 	request, err := s.documentRequest(r, "get")
 	if err != nil {
@@ -85,12 +84,12 @@ func (s *Server) listDocuments(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	result, err := s.runtime.List(r.Context(), request, documents.ListOptions{
-		Search: r.URL.Query().Get("q"),
-		Filters: filters,
-		SortBy: r.URL.Query().Get("sort_by"),
+		Search:    r.URL.Query().Get("q"),
+		Filters:   filters,
+		SortBy:    r.URL.Query().Get("sort_by"),
 		SortOrder: r.URL.Query().Get("sort_order"),
-		Limit: limit,
-		Offset: offset,
+		Limit:     limit,
+		Offset:    offset,
 	})
 	if err != nil {
 		writeDocumentError(w, err)
@@ -368,24 +367,42 @@ func (s *Server) callMethod(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-
 // searchLinks returns reference options visible to the authenticated user.
 func (s *Server) searchLinks(w http.ResponseWriter, r *http.Request) {
 	user, ok := authenticatedUser(r.Context())
-	if !ok { writeJSON(w, http.StatusUnauthorized, map[string]string{"error":"unauthorized"}); return }
+	if !ok {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return
+	}
 	doctype := strings.TrimSpace(r.PathValue("doctype"))
-	if doctype == "" { writeJSON(w, http.StatusBadRequest, map[string]string{"error":"doctype is required"}); return }
+	if doctype == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "doctype is required"})
+		return
+	}
 	query := strings.TrimSpace(r.URL.Query().Get("q"))
-	if len(query) > 100 { writeJSON(w, http.StatusBadRequest, map[string]string{"error":"search query is too long"}); return }
+	if len(query) > 100 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "search query is too long"})
+		return
+	}
 	limit := 20
 	if raw := r.URL.Query().Get("limit"); raw != "" {
 		value, err := strconv.Atoi(raw)
-		if err != nil || value < 1 || value > 100 { writeJSON(w, http.StatusBadRequest, map[string]string{"error":"limit must be between 1 and 100"}); return }
+		if err != nil || value < 1 || value > 100 {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "limit must be between 1 and 100"})
+			return
+		}
 		limit = value
 	}
 	roles := make([]string, 0, len(user.Roles))
-	for _, role := range user.Roles { if name := strings.TrimSpace(role.Name); name != "" { roles = append(roles, name) } }
-	options, err := s.runtime.SearchLinks(r.Context(), platformruntime.Request{Resource:doctype, Roles:roles}, query, limit)
-	if err != nil { writeDocumentError(w, err); return }
+	for _, role := range user.Roles {
+		if name := strings.TrimSpace(role.Name); name != "" {
+			roles = append(roles, name)
+		}
+	}
+	options, err := s.runtime.SearchLinks(r.Context(), platformruntime.Request{Resource: doctype, Roles: roles}, query, limit)
+	if err != nil {
+		writeDocumentError(w, err)
+		return
+	}
 	writeJSON(w, http.StatusOK, options)
 }

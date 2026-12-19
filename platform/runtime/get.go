@@ -29,16 +29,25 @@ func (r *Runtime) Get(
 	return r.getPhysicalDocument(ctx, request.Resource, documentName)
 }
 
-
 // SearchLinks checks target DocType read permission before returning references.
 func (r *Runtime) SearchLinks(ctx context.Context, request Request, query string, limit int) ([]documents.LinkOption, error) {
-	if r == nil || r.metadata == nil || r.documents == nil { return nil, errors.New("runtime link lookup is not configured") }
+	if r == nil || r.metadata == nil || r.documents == nil {
+		return nil, errors.New("runtime link lookup is not configured")
+	}
 	doctype := strings.TrimSpace(request.Resource)
-	if doctype == "" || len(query) > 100 || limit < 1 || limit > 100 { return nil, ErrInvalidRequest }
+	if doctype == "" || len(query) > 100 || limit < 1 || limit > 100 {
+		return nil, ErrInvalidRequest
+	}
 	published, err := r.metadata.GetPublished(doctype)
-	if err != nil { return nil, ErrResourceNotRegistered }
-	if published.Definition.IsChild || published.Definition.IsVirtual || published.Definition.IsSingle { return nil, ErrResourceNotRegistered }
+	if err != nil {
+		return nil, ErrResourceNotRegistered
+	}
+	if published.Definition.IsChild || published.Definition.IsVirtual || published.Definition.IsSingle {
+		return nil, ErrResourceNotRegistered
+	}
 	request.Method = doctype + ".get"
-	if err := r.Validate(request, "read"); err != nil { return nil, err }
+	if err := r.Validate(request, "read"); err != nil {
+		return nil, err
+	}
 	return r.documents.SearchLinkOptionsForDefinition(ctx, published.Definition, query, limit)
 }
