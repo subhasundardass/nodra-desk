@@ -3,12 +3,12 @@ package app
 import (
  "fmt"
  "strings"
- platformdocuments "github.com/incurl/nodra-desk/internal/platform/documents"
- "github.com/incurl/nodra-desk/internal/platform/hooks"
- platformmetadata "github.com/incurl/nodra-desk/internal/platform/metadata"
- platformjob "github.com/incurl/nodra-desk/internal/platform/job"
- "github.com/incurl/nodra-desk/internal/platform/methods"
- "github.com/incurl/nodra-desk/internal/platform/registry"
+ platformdocuments "github.com/incurl/nodra-desk/platform/documents"
+ "github.com/incurl/nodra-desk/platform/hooks"
+ platformmetadata "github.com/incurl/nodra-desk/platform/metadata"
+ platformjob "github.com/incurl/nodra-desk/platform/job"
+ "github.com/incurl/nodra-desk/platform/methods"
+ "github.com/incurl/nodra-desk/platform/registry"
 )
 
 type Module interface {
