@@ -9,8 +9,8 @@ import (
 	"github.com/incurl/nodra-desk/internal/infrastructure/database"
 	"github.com/incurl/nodra-desk/internal/infrastructure/database/entjobs"
 	"github.com/incurl/nodra-desk/internal/modules/jobs"
- platformjob "github.com/incurl/nodra-desk/internal/platform/job"
-	platformauth "github.com/incurl/nodra-desk/internal/platform/auth"
+	platformjob "github.com/incurl/nodra-desk/platform/job"
+	platformauth "github.com/incurl/nodra-desk/platform/auth"
 	httptransport "github.com/incurl/nodra-desk/internal/transport/http"
 )
 
@@ -46,10 +46,14 @@ func buildServices(ctx context.Context, db *database.Database, logger *slog.Logg
 
 	jobEngine := runtimeService.JobEngine()
 	if startJobs {
-		if err := jobEngine.Start(ctx); err != nil { return nil, nil, fmt.Errorf("start background job engine: %w", err) }
+		if err := jobEngine.Start(ctx); err != nil {
+			return nil, nil, fmt.Errorf("start background job engine: %w", err)
+		}
 	}
 	transportJobEngine := jobEngine
-	if !startJobs { transportJobEngine = nil }
+	if !startJobs {
+		transportJobEngine = nil
+	}
 	return &http.Server{
 		Handler: httptransport.New(
 			jobService,
