@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
-	"github.com/incurl/nodra-desk/internal/platform/documents"
-	"github.com/incurl/nodra-desk/internal/platform/metadata"
+	"github.com/incurl/nodra-desk/platform/documents"
+	"github.com/incurl/nodra-desk/platform/metadata"
 )
 
 func (r *Runtime) physicalDefinition(resource string) (metadata.Definition, error) {

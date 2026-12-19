@@ -13,9 +13,9 @@ import (
 	"github.com/incurl/nodra-desk/internal/infrastructure/database"
 	"github.com/incurl/nodra-desk/internal/infrastructure/database/entjobs"
 	"github.com/incurl/nodra-desk/internal/modules/jobs"
-	platformauth "github.com/incurl/nodra-desk/internal/platform/auth"
-	platformmetadata "github.com/incurl/nodra-desk/internal/platform/metadata"
 	"github.com/incurl/nodra-desk/internal/transport/desktop"
+	platformauth "github.com/incurl/nodra-desk/platform/auth"
+	platformmetadata "github.com/incurl/nodra-desk/platform/metadata"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 

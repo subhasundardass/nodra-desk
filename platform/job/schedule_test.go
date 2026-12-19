@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	platformjob "github.com/incurl/nodra-desk/internal/platform/job"
+	platformjob "github.com/incurl/nodra-desk/platform/job"
 )
 
 func TestRecurringScheduleDispatchesDurableJob(t *testing.T) {

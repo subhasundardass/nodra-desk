@@ -9,7 +9,7 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	platformjob "github.com/incurl/nodra-desk/internal/platform/job"
+	platformjob "github.com/incurl/nodra-desk/platform/job"
 )
 
 func newTestStore(t *testing.T) *platformjob.Store {

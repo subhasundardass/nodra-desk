@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/incurl/nodra-desk/internal/platform/metadata"
-	"github.com/incurl/nodra-desk/internal/platform/methods"
+	"github.com/incurl/nodra-desk/platform/metadata"
+	"github.com/incurl/nodra-desk/platform/methods"
 )
 
 // Validate checks whether a request is registered and authorized.

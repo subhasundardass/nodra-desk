@@ -9,7 +9,7 @@ import (
 	"entgo.io/ent/dialect"
 	_ "modernc.org/sqlite"
 
-	"github.com/incurl/nodra-desk/internal/platform/metadata"
+	"github.com/incurl/nodra-desk/platform/metadata"
 )
 
 func TestPhysicalCRUDAndLinkLookup(t *testing.T) {

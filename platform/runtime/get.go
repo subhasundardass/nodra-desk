@@ -5,7 +5,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/incurl/nodra-desk/internal/platform/documents"
+	"github.com/incurl/nodra-desk/platform/documents"
 )
 
 // Get retrieves a document after checking read permission.

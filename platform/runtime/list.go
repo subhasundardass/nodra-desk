@@ -4,8 +4,8 @@ import (
 	"context"
 	"strings"
 
-	"github.com/incurl/nodra-desk/internal/platform/documents"
-	"github.com/incurl/nodra-desk/internal/platform/metadata"
+	"github.com/incurl/nodra-desk/platform/documents"
+	"github.com/incurl/nodra-desk/platform/metadata"
 )
 
 // List returns a permission-checked page from the physical table belonging

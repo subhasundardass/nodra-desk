@@ -3,7 +3,7 @@ package schema
 import (
 	"testing"
 
-	"github.com/incurl/nodra-desk/internal/platform/metadata"
+	"github.com/incurl/nodra-desk/platform/metadata"
 )
 
 // TestMapperMapsDefinition verifies that DocType metadata is converted into

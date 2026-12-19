@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/incurl/nodra-desk/internal/platform/documents"
-	"github.com/incurl/nodra-desk/internal/platform/metadata"
+	"github.com/incurl/nodra-desk/platform/documents"
+	"github.com/incurl/nodra-desk/platform/metadata"
 )
 
 // validateDocument checks document values against the published DocType.

@@ -7,7 +7,7 @@ import (
 
 	"github.com/incurl/nodra-desk/internal/config"
 	"github.com/incurl/nodra-desk/internal/infrastructure/database"
-	"github.com/incurl/nodra-desk/internal/platform/documents"
+	"github.com/incurl/nodra-desk/platform/documents"
 )
 
 func TestGenericRepositoryUpdateRejectsStaleRevision(t *testing.T) {

@@ -1,6 +1,6 @@
 package documents
 
-import "github.com/incurl/nodra-desk/internal/platform/metadata"
+import "github.com/incurl/nodra-desk/platform/metadata"
 
 // StorageBackend identifies the persistence strategy selected for a DocType.
 type StorageBackend uint8

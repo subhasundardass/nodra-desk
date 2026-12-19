@@ -3,7 +3,7 @@ package migrations
 import (
 	"time"
 
-	"github.com/incurl/nodra-desk/internal/platform/schema"
+	"github.com/incurl/nodra-desk/platform/schema"
 )
 
 // MigrationScope identifies the type of migration.
