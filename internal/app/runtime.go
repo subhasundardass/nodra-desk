@@ -5,13 +5,13 @@ import (
 	"fmt"
 
 	"github.com/incurl/nodra-desk/internal/infrastructure/database"
-	platformdocuments "github.com/incurl/nodra-desk/internal/platform/documents"
-	"github.com/incurl/nodra-desk/internal/platform/hooks"
- platformjob "github.com/incurl/nodra-desk/internal/platform/job"
-	platformmetadata "github.com/incurl/nodra-desk/internal/platform/metadata"
-	"github.com/incurl/nodra-desk/internal/platform/methods"
-	"github.com/incurl/nodra-desk/internal/platform/registry"
-	platformruntime "github.com/incurl/nodra-desk/internal/platform/runtime"
+	platformdocuments "github.com/incurl/nodra-desk/platform/documents"
+	"github.com/incurl/nodra-desk/platform/hooks"
+ platformjob "github.com/incurl/nodra-desk/platform/job"
+	platformmetadata "github.com/incurl/nodra-desk/platform/metadata"
+	"github.com/incurl/nodra-desk/platform/methods"
+	"github.com/incurl/nodra-desk/platform/registry"
+	platformruntime "github.com/incurl/nodra-desk/platform/runtime"
 )
 
 func NewRuntime(ctx context.Context, db *database.Database) (*platformruntime.Runtime, error) {
