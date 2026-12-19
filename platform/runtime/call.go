@@ -5,7 +5,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/incurl/nodra-desk/internal/platform/methods"
+	"github.com/incurl/nodra-desk/platform/methods"
 )
 
 // Call executes a registered method while accepting canonical qualified names

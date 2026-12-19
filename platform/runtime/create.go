@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/incurl/nodra-desk/internal/platform/documents"
+	"github.com/incurl/nodra-desk/platform/documents"
 )
 
 // Create validates, authorizes, and persists a new document.

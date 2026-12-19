@@ -8,7 +8,7 @@ import (
 
 	"github.com/incurl/nodra-desk/ent"
 	entmigration "github.com/incurl/nodra-desk/ent/migration"
-	"github.com/incurl/nodra-desk/internal/platform/schema"
+	"github.com/incurl/nodra-desk/platform/schema"
 )
 
 var ErrNotFound = errors.New("migration not found")

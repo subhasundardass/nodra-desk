@@ -7,7 +7,7 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	platformjob "github.com/incurl/nodra-desk/internal/platform/job"
+	platformjob "github.com/incurl/nodra-desk/platform/job"
 )
 
 func TestEngineExecutesRegisteredHandler(t *testing.T) {

@@ -10,8 +10,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/incurl/nodra-desk/internal/platform/metadata"
-	"github.com/incurl/nodra-desk/internal/platform/schema"
+	"github.com/incurl/nodra-desk/platform/metadata"
+	"github.com/incurl/nodra-desk/platform/schema"
 )
 
 // Service coordinates schema mapping, introspection, migration planning,
