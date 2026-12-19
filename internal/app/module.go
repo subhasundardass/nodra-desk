@@ -4,7 +4,6 @@ import (
 	"fmt"
 	platformdocuments "github.com/incurl/nodra-desk/platform/documents"
 	"github.com/incurl/nodra-desk/platform/hooks"
-	platformjob "github.com/incurl/nodra-desk/platform/job"
 	platformmetadata "github.com/incurl/nodra-desk/platform/metadata"
 	"github.com/incurl/nodra-desk/platform/methods"
 	"github.com/incurl/nodra-desk/platform/registry"
@@ -22,29 +21,20 @@ type ModuleContext struct {
 	Resources *registry.Registry
 	Methods   *methods.Registry
 	Hooks     *hooks.Registry
-	Jobs      *platformjob.Engine
 }
 
 func registerModules(ctx *ModuleContext, modules ...Module) error {
-	if ctx == nil {
-		return fmt.Errorf("module context is required")
-	}
+	if ctx == nil { return fmt.Errorf("module context is required") }
 	registered := make(map[string]struct{}, len(modules))
 	for _, module := range modules {
-		if module == nil {
-			return fmt.Errorf("application module is nil")
-		}
+		if module == nil { return fmt.Errorf("application module is nil") }
 		name := strings.TrimSpace(module.Name())
-		if name == "" {
-			return fmt.Errorf("application module name is required")
-		}
-		if _, exists := registered[name]; exists {
-			return fmt.Errorf("application module %q is registered more than once", name)
-		}
+		if name == "" { return fmt.Errorf("application module name is required") }
+		if _, exists := registered[name]; exists { return fmt.Errorf("application module %q is registered more than once", name) }
 		registered[name] = struct{}{}
-		if err := module.Register(ctx); err != nil {
-			return fmt.Errorf("register application module %q: %w", name, err)
-		}
+	}
+	for _, module := range modules {
+		if err := module.Register(ctx); err != nil { return fmt.Errorf("register application module %q: %w", module.Name(), err) }
 	}
 	return nil
 }

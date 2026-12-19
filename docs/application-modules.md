@@ -1,19 +1,20 @@
 # Application modules
 
-Nodra Desk keeps its Go + Wails runtime. Application-specific behavior is installed into the shared platform runtime through Go modules.
+Nodra Desk is a modular monolith: one application, one shared platform runtime, and one database. Modules own application-specific behavior; they are not separate services and do not own private database infrastructure.
 
-A module implements `app.Module` and registers resources, executable methods, and lifecycle hooks against shared platform services.
+A module registers its resources, methods, and hooks through the startup context.
 
 ```go
 type SalesModule struct{}
 func (SalesModule) Name() string { return "sales" }
 func (SalesModule) Register(ctx *app.ModuleContext) error {
- return ctx.Methods.Register(methods.Method{
-  Name: "Sales Invoice.recalculate", Resource: "Sales Invoice",
-  Action: "update", Handler: recalculateInvoice,
- })
+	return ctx.Methods.Register(methods.Method{
+		Name: "Sales Invoice.recalculate", Resource: "Sales Invoice",
+		Action: "update", Handler: recalculateInvoice,
+	})
 }
-runtime, err := app.NewRuntimeWithModules(ctx, db, SalesModule{})
 ```
 
-The existing `app.NewRuntime(ctx, db)` remains supported. Register modules once during startup and pass the resulting runtime to both HTTP and Wails adapters. Empty or duplicate names and module initialization errors fail startup.
+Modules are registered once during application startup. Duplicate or empty module names and registration errors fail startup. The module context exposes shared metadata, document operations, and registries. It does not expose the platform background job engine: that engine is shared infrastructure, not an application module service.
+
+HTTP and desktop transports depend on transport-facing job interfaces. Concrete application-module implementations are wired in internal/app, keeping transports independent of module packages.

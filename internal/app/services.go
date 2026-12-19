@@ -18,50 +18,23 @@ func NewServices(ctx context.Context, db *database.Database, logger *slog.Logger
 	server, _, err := buildServices(ctx, db, logger, false, modules...)
 	return server, err
 }
-
-// NewServicesWithJobs builds the HTTP server and starts the platform job workers.
 func NewServicesWithJobs(ctx context.Context, db *database.Database, logger *slog.Logger, modules ...Module) (*http.Server, *platformjob.Engine, error) {
 	return buildServices(ctx, db, logger, true, modules...)
 }
-
 func buildServices(ctx context.Context, db *database.Database, logger *slog.Logger, startJobs bool, modules ...Module) (*http.Server, *platformjob.Engine, error) {
-	if db == nil {
-		return nil, nil, fmt.Errorf("database is required")
-	}
-
+	if db == nil { return nil, nil, fmt.Errorf("database is required") }
 	client := db.Client()
-
-	// Authentication.
-	authRepository := platformauth.NewRepository(client)
-	authService := platformauth.NewService(authRepository)
-
-	// Jobs (application-specific demo module).
-	jobService := jobs.NewService(entjobs.New(client))
-
-	// Shared runtime and its metadata service.
+	authService := platformauth.NewService(platformauth.NewRepository(client))
+	applicationJobs := jobs.NewService(entjobs.New(client))
 	runtimeService, err := NewRuntimeWithModules(ctx, db, modules...)
-	if err != nil {
-		return nil, nil, fmt.Errorf("initialize runtime: %w", err)
-	}
-
+	if err != nil { return nil, nil, fmt.Errorf("initialize runtime: %w", err) }
 	jobEngine := runtimeService.JobEngine()
 	if startJobs {
-		if err := jobEngine.Start(ctx); err != nil {
-			return nil, nil, fmt.Errorf("start background job engine: %w", err)
-		}
+		if err := jobEngine.Start(ctx); err != nil { return nil, nil, fmt.Errorf("start background job engine: %w", err) }
 	}
 	transportJobEngine := jobEngine
-	if !startJobs {
-		transportJobEngine = nil
-	}
-	return &http.Server{
-		Handler: httptransport.New(
-			jobService,
-			runtimeService.MetadataService(),
-			authService,
-			runtimeService,
-			logger,
-			transportJobEngine,
-		).Handler(),
-	}, jobEngine, nil
+	if !startJobs { transportJobEngine = nil }
+	return &http.Server{Handler: httptransport.New(
+		NewJobService(applicationJobs), runtimeService.MetadataService(), authService, runtimeService, logger, transportJobEngine,
+	).Handler()}, jobEngine, nil
 }

@@ -15,48 +15,26 @@ import (
 	"github.com/incurl/nodra-desk/internal/modules/jobs"
 	"github.com/incurl/nodra-desk/internal/transport/desktop"
 	platformauth "github.com/incurl/nodra-desk/platform/auth"
-	platformmetadata "github.com/incurl/nodra-desk/platform/metadata"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 func main() {
 	ctx := context.Background()
 	cfg, err := config.Load(os.Getenv("NODRA_DESK_CONFIG"))
-	if err != nil {
-		log.Fatal(err)
-	}
+	if err != nil { log.Fatal(err) }
 	db, err := database.Open(ctx, cfg)
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer func() {
-		if err := db.Close(); err != nil {
-			log.Printf("database shutdown failed: %v", err)
-		}
-	}()
-
+	if err != nil { log.Fatal(err) }
+	defer func() { if err := db.Close(); err != nil { log.Printf("database shutdown failed: %v", err) } }()
 	runtimeService, err := app.NewRuntime(ctx, db)
-	if err != nil {
-		log.Fatalf("runtime initialization failed: %v", err)
-	}
-	metadataService, err := platformmetadata.NewService(ctx, platformmetadata.NewRepository(db.Client()))
-	if err != nil {
-		log.Fatalf("metadata initialization failed: %v", err)
-	}
+	if err != nil { log.Fatalf("runtime initialization failed: %v", err) }
 	authService := platformauth.NewService(platformauth.NewRepository(db.Client()))
-	// Jobs is retained temporarily as a demo module.
-	jobService := jobs.NewService(entjobs.New(db.Client()))
-
-	desktopService := desktop.NewService(jobService, authService, runtimeService, metadataService)
+	applicationJobs := jobs.NewService(entjobs.New(db.Client()))
+	desktopService := desktop.NewService(app.NewJobService(applicationJobs), authService, runtimeService, runtimeService.MetadataService())
 	wailsApp := application.New(application.Options{
 		Name: cfg.App.Name,
-		Assets: application.AssetOptions{
-			Handler: frontendassets.Handler(),
-		},
+		Assets: application.AssetOptions{Handler: frontendassets.Handler()},
 		Services: []application.Service{application.NewService(desktopService)},
 	})
 	wailsApp.Window.New()
-	if err := wailsApp.Run(); err != nil {
-		log.Printf("desktop application failed: %v", err)
-	}
+	if err := wailsApp.Run(); err != nil { log.Printf("desktop application failed: %v", err) }
 }

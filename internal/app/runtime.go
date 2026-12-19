@@ -17,64 +17,24 @@ import (
 func NewRuntime(ctx context.Context, db *database.Database) (*platformruntime.Runtime, error) {
 	return NewRuntimeWithModules(ctx, db)
 }
-
 func NewRuntimeWithModules(ctx context.Context, db *database.Database, modules ...Module) (*platformruntime.Runtime, error) {
-	if db == nil {
-		return nil, fmt.Errorf("database is required")
-	}
-
+	if db == nil { return nil, fmt.Errorf("database is required") }
 	client := db.Client()
-
-	docTypeService, err := platformmetadata.NewService(
-		ctx,
-		platformmetadata.NewRepository(client),
-	)
-	if err != nil {
-		return nil, fmt.Errorf("initialize metadata service: %w", err)
-	}
-
-	// Registries contain application-owned resources and methods only.
-	// Published DocTypes and their standard operations are resolved directly
-	// from the live metadata snapshot by the runtime.
+	docTypeService, err := platformmetadata.NewService(ctx, platformmetadata.NewRepository(client))
+	if err != nil { return nil, fmt.Errorf("initialize metadata service: %w", err) }
 	resourceRegistry := registry.NewRegistry()
 	methodRegistry := methods.NewRegistry()
-
-	documentService := platformdocuments.NewService(
-		platformdocuments.NewRepositoryWithDB(client, db.SQLDB(), db.Dialect()),
-	)
-
+	documentService := platformdocuments.NewService(platformdocuments.NewRepositoryWithDB(client, db.SQLDB(), db.Dialect()))
 	hookRegistry := hooks.NewRegistry()
 	jobStore, err := platformjob.NewStore(db.SQLDB(), db.Dialect())
-	if err != nil {
-		return nil, fmt.Errorf("initialize job store: %w", err)
-	}
-	if err := jobStore.Migrate(ctx); err != nil {
-		return nil, fmt.Errorf("migrate job store: %w", err)
-	}
+	if err != nil { return nil, fmt.Errorf("initialize job store: %w", err) }
+	if err := jobStore.Migrate(ctx); err != nil { return nil, fmt.Errorf("migrate job store: %w", err) }
 	jobEngine, err := platformjob.NewEngine(jobStore, nil, platformjob.Config{})
-	if err != nil {
-		return nil, fmt.Errorf("initialize job engine: %w", err)
-	}
-	moduleContext := &ModuleContext{
-		Metadata:  docTypeService,
-		Documents: documentService,
-		Resources: resourceRegistry,
-		Methods:   methodRegistry,
-		Hooks:     hookRegistry,
-		Jobs:      jobEngine,
-	}
-	if err := registerModules(moduleContext, modules...); err != nil {
-		return nil, err
-	}
-
-	platformRuntime := platformruntime.New(
-		resourceRegistry,
-		methodRegistry,
-		docTypeService,
-		nil,
-		documentService,
-		hookRegistry,
-	)
+	if err != nil { return nil, fmt.Errorf("initialize job engine: %w", err) }
+	moduleContext := &ModuleContext{Metadata: docTypeService, Documents: documentService,
+		Resources: resourceRegistry, Methods: methodRegistry, Hooks: hookRegistry}
+	if err := registerModules(moduleContext, modules...); err != nil { return nil, err }
+	platformRuntime := platformruntime.New(resourceRegistry, methodRegistry, docTypeService, nil, documentService, hookRegistry)
 	platformRuntime.SetJobEngine(jobEngine)
 	return platformRuntime, nil
 }

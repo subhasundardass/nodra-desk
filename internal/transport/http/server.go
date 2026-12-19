@@ -3,7 +3,7 @@ package httptransport
 import (
 	"log/slog"
 
-	"github.com/incurl/nodra-desk/internal/modules/jobs"
+	transportjobs "github.com/incurl/nodra-desk/internal/transport/jobs"
 	platformauth "github.com/incurl/nodra-desk/platform/auth"
 	platformjob "github.com/incurl/nodra-desk/platform/job"
 	"github.com/incurl/nodra-desk/platform/metadata"
@@ -11,7 +11,7 @@ import (
 )
 
 type Server struct {
-	jobs           *jobs.Service
+	jobs           transportjobs.Service
 	metadata       *metadata.Service
 	auth           *platformauth.Service
 	runtime        *platformruntime.Runtime
@@ -20,7 +20,7 @@ type Server struct {
 }
 
 func New(
-	j *jobs.Service,
+	j transportjobs.Service,
 	m *metadata.Service,
 	a *platformauth.Service,
 	r *platformruntime.Runtime,
@@ -30,17 +30,12 @@ func New(
 	if logger == nil {
 		logger = slog.Default()
 	}
-
 	var backgroundJobs *platformjob.Engine
 	if len(background) > 0 {
 		backgroundJobs = background[0]
 	}
 	return &Server{
-		jobs:           j,
-		metadata:       m,
-		auth:           a,
-		runtime:        r,
-		logger:         logger,
-		backgroundJobs: backgroundJobs,
+		jobs: j, metadata: m, auth: a, runtime: r,
+		logger: logger, backgroundJobs: backgroundJobs,
 	}
 }
