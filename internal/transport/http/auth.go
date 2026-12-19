@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strings"
 
-	platformauth "github.com/incurl/nodra-desk/internal/platform/auth"
+	platformauth "github.com/incurl/nodra-desk/platform/auth"
 )
 
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
