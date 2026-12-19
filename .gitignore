@@ -9,3 +9,4 @@ go.sum
 frontend/src/routeTree.gen.ts
 /config.yaml
 *.tsbuildinfo
+test-output.txt
