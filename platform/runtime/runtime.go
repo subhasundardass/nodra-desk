@@ -5,13 +5,13 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/incurl/nodra-desk/internal/platform/documents"
-	"github.com/incurl/nodra-desk/internal/platform/hooks"
- platformjob "github.com/incurl/nodra-desk/internal/platform/job"
-	"github.com/incurl/nodra-desk/internal/platform/metadata"
-	"github.com/incurl/nodra-desk/internal/platform/methods"
-	"github.com/incurl/nodra-desk/internal/platform/permissions"
-	platformregistry "github.com/incurl/nodra-desk/internal/platform/registry"
+	"github.com/incurl/nodra-desk/platform/documents"
+	"github.com/incurl/nodra-desk/platform/hooks"
+ platformjob "github.com/incurl/nodra-desk/platform/job"
+	"github.com/incurl/nodra-desk/platform/metadata"
+	"github.com/incurl/nodra-desk/platform/methods"
+	"github.com/incurl/nodra-desk/platform/permissions"
+	platformregistry "github.com/incurl/nodra-desk/platform/registry"
 )
 
 // Runtime coordinates the platform services and registries.
