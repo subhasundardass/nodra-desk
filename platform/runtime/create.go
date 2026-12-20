@@ -21,7 +21,7 @@ func (r *Runtime) CreateWithResult(ctx context.Context, request Request) (string
 		return "", errors.New("runtime document service is required")
 	}
 
-	publishedDefinition, documentName, err := r.resolveDocumentName(request.Resource, request.Document)
+	publishedDefinition, documentName, err := r.resolveNewDocumentName(request.Resource, request.Document)
 	if err != nil {
 		return "", err
 	}
@@ -55,6 +55,19 @@ func (r *Runtime) CreateWithResult(ctx context.Context, request Request) (string
 	// Revalidate the final document after trusted hook modifications.
 	if err := r.validateDocument(ctx, document, nil); err != nil {
 		return "", err
+	}
+
+	switch publishedDefinition.NamingRule {
+	case "field":
+		document.Name, err = documents.NameFromField(document.Values[publishedDefinition.NamingField])
+		if err != nil {
+			return "", fmt.Errorf("generate document name from %s: %w", publishedDefinition.NamingField, err)
+		}
+	case "hash":
+		document.Name, err = documents.GenerateHashName()
+		if err != nil {
+			return "", err
+		}
 	}
 
 	generatedName, err := r.documents.CreateWithNameSeries(ctx, publishedDefinition, document)
