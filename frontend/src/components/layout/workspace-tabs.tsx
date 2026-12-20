@@ -5,16 +5,17 @@ export interface WorkspaceTab {
   id: string;
   to: AppRoute;
   title: string;
+  search?: { doctype?: string };
 }
 
 export function WorkspaceTabs({
   tabs,
-  activePath,
+  activeId,
   onSelect,
   onClose,
 }: {
   tabs: WorkspaceTab[];
-  activePath: AppRoute | null;
+  activeId: string | null;
   onSelect: (tab: WorkspaceTab) => void;
   onClose: (tabId: string) => void;
 }) {
@@ -24,7 +25,7 @@ export function WorkspaceTabs({
     <nav className="workspace-tabs" aria-label="Open workspaces">
       <div className="workspace-tabs-list">
         {tabs.map((tab) => {
-          const active = tab.to === activePath;
+          const active = tab.id === activeId;
           return (
             <div className={`workspace-tab${active ? " active" : ""}`} key={tab.id}>
               <button

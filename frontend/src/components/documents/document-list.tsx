@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronUp, Filter, LoaderCircle, Search } from "lucide-react";
 
-import { listDocuments } from "../../api";
+import { getApiErrorMessage, listDocuments } from "../../api";
 import type { DocTypeFieldDefinition } from "../../api";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -13,11 +13,53 @@ type Props = {
   onOpen: (name: string) => void;
 };
 
-function displayValue(value: unknown): string {
+function displayValue(value: unknown, field?: DocTypeFieldDefinition): string {
   if (value === null || value === undefined || value === "") return "—";
-  if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (typeof value === "object") return JSON.stringify(value);
-  return String(value);
+
+  switch (field?.fieldtype) {
+    case "Check":
+      return value === true || value === 1 || value === "1" ? "Yes" : "No";
+    case "Date": {
+      const raw = String(value);
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(raw)
+        ? new Date(`${raw}T00:00:00`)
+        : new Date(raw);
+      return Number.isNaN(date.getTime())
+        ? raw
+        : new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date);
+    }
+    case "Datetime": {
+      const date = new Date(String(value));
+      return Number.isNaN(date.getTime())
+        ? String(value)
+        : new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
+    }
+    case "Int":
+    case "Float":
+    case "Currency": {
+      const number = typeof value === "number" ? value : Number(value);
+      if (!Number.isFinite(number)) return String(value);
+      const precision = field.precision ?? (field.fieldtype === "Int" ? 0 : field.fieldtype === "Currency" ? 2 : 3);
+      return new Intl.NumberFormat(undefined, {
+        minimumFractionDigits: field.fieldtype === "Currency" ? precision : 0,
+        maximumFractionDigits: precision,
+      }).format(number);
+    }
+    default:
+      if (typeof value === "boolean") return value ? "Yes" : "No";
+      if (typeof value === "object") return JSON.stringify(value);
+      return String(value);
+  }
+}
+
+function selectOptions(field: DocTypeFieldDefinition | undefined): string[] {
+  if (!field || field.fieldtype !== "Select") return [];
+  if (Array.isArray(field.options)) {
+    return field.options.filter((item): item is string => typeof item === "string");
+  }
+  return typeof field.options === "string"
+    ? field.options.split(/\r?\n/).map((item) => item.trim()).filter(Boolean)
+    : [];
 }
 
 function statusLabel(status: number): string {
@@ -46,6 +88,8 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
     () => fields.filter((field) => field.in_standard_filter && field.fieldtype !== "Table"),
     [fields],
   );
+  const selectedFilter = filterFields.find((field) => field.fieldname === filterField);
+  const filterOptions = selectOptions(selectedFilter);
 
   const query = useQuery({
     queryKey: ["documents", doctype, search, appliedFilters, sortBy, sortOrder, page],
@@ -71,11 +115,8 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
   }
 
   function applyFilter() {
-    if (!filterField || !filterValue.trim()) {
-      setAppliedFilters({});
-    } else {
-      setAppliedFilters({ [filterField]: filterValue.trim() });
-    }
+    if (!filterField || !filterValue.trim()) return;
+    setAppliedFilters((current) => ({ ...current, [filterField]: filterValue.trim() }));
     setPage(0);
   }
 
@@ -125,18 +166,36 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
             className="erp-input h-[var(--erp-control-height)] min-w-36 px-2 text-xs"
             aria-label="Filter field"
             value={filterField}
-            onChange={(event) => setFilterField(event.target.value)}
+            onChange={(event) => { setFilterField(event.target.value); setFilterValue(""); }}
           >
             <option value="">Select filter</option>
             {filterFields.map((field) => <option key={field.fieldname} value={field.fieldname}>{field.label}</option>)}
           </select>
-          <Input
-            className="max-w-52"
-            aria-label="Filter value"
-            value={filterValue}
-            onChange={(event) => setFilterValue(event.target.value)}
-            placeholder="Filter value"
-          />
+          {selectedFilter?.fieldtype === "Select" ? (
+            <select
+              className="erp-input h-[var(--erp-control-height)] min-w-36 px-2 text-xs"
+              aria-label="Filter value"
+              value={filterValue}
+              onChange={(event) => setFilterValue(event.target.value)}
+            >
+              <option value="">Select value</option>
+              {filterOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+            </select>
+          ) : (
+            <Input
+              className="max-w-52"
+              aria-label="Filter value"
+              type={selectedFilter?.fieldtype === "Date"
+                ? "date"
+                : ["Int", "Float", "Currency"].includes(selectedFilter?.fieldtype ?? "")
+                  ? "number"
+                  : "text"}
+              step={selectedFilter?.fieldtype === "Int" ? "1" : "any"}
+              value={filterValue}
+              onChange={(event) => setFilterValue(event.target.value)}
+              placeholder="Filter value"
+            />
+          )}
           <Button type="button" size="sm" variant="outline" onClick={applyFilter}>Apply</Button>
           <Button
             type="button"
@@ -149,12 +208,39 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
         </div>
       ) : null}
 
+      {Object.entries(appliedFilters).length > 0 ? (
+        <div className="flex flex-wrap items-center gap-1 px-3 pb-3" aria-label="Applied filters">
+          {Object.entries(appliedFilters).map(([fieldname, value]) => {
+            const label = fields.find((field) => field.fieldname === fieldname)?.label ?? fieldname;
+            return (
+              <button
+                key={fieldname}
+                type="button"
+                className="inline-flex items-center gap-1 border border-[#d6d6d6] bg-[#f5f5f5] px-2 py-1 text-[11px] text-[#444] hover:bg-[#ebebeb]"
+                onClick={() => {
+                  setAppliedFilters((current) => {
+                    const next = { ...current };
+                    delete next[fieldname];
+                    return next;
+                  });
+                  setPage(0);
+                }}
+                aria-label={`Remove ${label} filter`}
+                title={`Remove ${label} filter`}
+              >
+                {label}: {value} <span aria-hidden="true">×</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+
       {query.isLoading ? (
         <p className="flex items-center gap-2 px-3 py-6 text-xs text-[#777]">
           <LoaderCircle size={14} className="animate-spin" /> Loading documents…
         </p>
       ) : query.isError ? (
-        <p className="px-3 py-6 text-xs text-red-700" role="alert">{query.error.message}</p>
+        <p className="px-3 py-6 text-xs text-red-700" role="alert">{getApiErrorMessage(query.error, "Could not load documents")}</p>
       ) : (
         <div className="max-w-full overflow-x-auto">
           <table className="form-catalogue-table">
@@ -185,10 +271,10 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
                     </button>
                   </td>
                   {columns.map((field) => (
-                    <td key={field.fieldname}>{displayValue(document.values?.[field.fieldname])}</td>
+                    <td key={field.fieldname}>{displayValue(document.values?.[field.fieldname], field)}</td>
                   ))}
                   <td>{statusLabel(document.docstatus)}</td>
-                  <td>{document.updated_at ? new Date(document.updated_at).toLocaleString() : "—"}</td>
+                  <td>{document.updated_at ? displayValue(document.updated_at, { fieldname: "updated_at", label: "Modified", fieldtype: "Datetime" }) : "—"}</td>
                 </tr>
               ))}
               {!query.data?.items.length ? (
