@@ -6,7 +6,6 @@ import { ArrowUpRight, Database, FilePlus2, LoaderCircle } from "lucide-react";
 import { getApiErrorMessage, listDocTypes } from "../api";
 import { DocumentList } from "../components/documents/document-list";
 import { WorkspaceHeader, WorkspaceSection } from "../components/ui/workspace";
-import "./documents.css";
 
 export const Route = createFileRoute("/documents")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -41,11 +40,11 @@ function DocumentsPage() {
         title="Documents"
         description="Browse and manage records across your published DocTypes."
         actions={
-          <div className="erp-toolbar documents-header-toolbar">
-            <label className="documents-doctype-label" htmlFor="documents-doctype">DocType</label>
+          <div className="erp-toolbar">
+            <label className="erp-form-field-label" htmlFor="documents-doctype">DocType</label>
             <select
               id="documents-doctype"
-              className="documents-doctype-select"
+              className="erp-input"
               value={activeName}
               onChange={(event) => void navigate({ to: "/documents", search: { doctype: event.target.value } })}
               disabled={query.isLoading || !resources.length}
@@ -56,12 +55,12 @@ function DocumentsPage() {
                 </option>
               ))}
             </select>
-            {active && <span className="documents-version">v{active.version}</span>}
+            {active && <span className="erp-badge erp-badge--secondary">v{active.version}</span>}
             {active && (
               <Link
                 to="/doctype-form"
                 search={{ doctype: activeName, name: undefined }}
-                className="erp-toolbar-button documents-new-button"
+                className="erp-button erp-button--secondary erp-button--sm"
               >
                 <FilePlus2 size={14} /> New document
               </Link>
@@ -83,10 +82,10 @@ function DocumentsPage() {
           <>
             <div className="document-list-context">
               <div>
-                <h2 className="text-sm font-semibold text-[#292929]">{active.definition.name}</h2>
-                <p className="text-[11px] text-[#777]">{active.definition.description || `Module: ${active.definition.module}`}</p>
+                <h2 className="text-sm font-semibold">{active.definition.name}</h2>
+                <p className="text-xs text-muted-foreground">{active.definition.description || `Module: ${active.definition.module}`}</p>
               </div>
-              <Link to="/doctype-detail" search={{ doctype: activeName }} className="inline-flex items-center gap-1 text-xs text-[#005fb8] hover:underline">
+              <Link to="/doctype-detail" search={{ doctype: activeName }} className="erp-button erp-button--ghost erp-button--sm">
                 DocType details <ArrowUpRight size={12} />
               </Link>
             </div>
