@@ -178,6 +178,11 @@ func (i *SQLIntrospector) inspectSQLiteTable(
 		return TableSchema{}, fmt.Errorf("close SQLite column rows: %w", err)
 	}
 
+	type sqliteIndex struct {
+		name   string
+		unique bool
+	}
+
 	indexRows, err := i.db.QueryContext(
 		ctx,
 		"PRAGMA index_list("+quoted+")",
@@ -186,6 +191,11 @@ func (i *SQLIntrospector) inspectSQLiteTable(
 		return TableSchema{}, fmt.Errorf("inspect SQLite indexes: %w", err)
 	}
 
+	// Collect index names first and close the result set before inspecting
+	// individual indexes. This is required when the SQLite pool has one
+	// connection (the framework default), otherwise the nested query waits
+	// forever for the connection held by indexRows.
+	indexes := make([]sqliteIndex, 0)
 	for indexRows.Next() {
 		var (
 			sequence int
@@ -212,13 +222,7 @@ func (i *SQLIntrospector) inspectSQLiteTable(
 			continue
 		}
 
-		index, err := i.inspectSQLiteIndex(ctx, name, unique > 0)
-		if err != nil {
-			indexRows.Close()
-			return TableSchema{}, err
-		}
-
-		result.Indexes = append(result.Indexes, index)
+		indexes = append(indexes, sqliteIndex{name: name, unique: unique > 0})
 	}
 
 	if err := indexRows.Err(); err != nil {
@@ -228,6 +232,14 @@ func (i *SQLIntrospector) inspectSQLiteTable(
 
 	if err := indexRows.Close(); err != nil {
 		return TableSchema{}, fmt.Errorf("close SQLite index rows: %w", err)
+	}
+
+	for _, item := range indexes {
+		index, err := i.inspectSQLiteIndex(ctx, item.name, item.unique)
+		if err != nil {
+			return TableSchema{}, err
+		}
+		result.Indexes = append(result.Indexes, index)
 	}
 
 	return result, nil
