@@ -376,3 +376,142 @@ make server-build
 For Linux desktop builds, install the GTK and WebKitGTK development packages required by the selected Wails release.
 
 The HTTP server and frontend checks do not require desktop native libraries.
+
+
+## Nodra CLI
+
+Nodra includes a standalone command-line interface for generating DocType definitions, validating and publishing metadata, inspecting the database, and synchronizing physical DocType schemas.
+
+### Build and run
+
+Build the CLI binary:
+
+```sh
+make cli-build
+```
+
+The executable is created at `build/nodra`. Run it directly:
+
+```sh
+./build/nodra --help
+```
+
+You can also build and run a command through Make:
+
+```sh
+make cli CLI_ARGS="--help"
+make cli CLI_ARGS="doctor"
+make cli CLI_ARGS="doctype list"
+```
+
+Install the CLI into `GOBIN` (or `GOPATH/bin`):
+
+```sh
+make cli-install
+```
+
+### Command reference
+
+| Command | Description |
+| --- | --- |
+| `nodra version` | Print CLI version, commit, and build date. |
+| `nodra generate doctype <Name>` | Generate a starter DocType JSON definition. |
+| `nodra doctype validate <path>` | Validate a DocType JSON definition without publishing it. |
+| `nodra doctype publish <path>` | Validate and publish a DocType metadata revision. |
+| `nodra doctype list` | List published DocTypes from the configured database. |
+| `nodra db status` | Check database connectivity without running migrations. |
+| `nodra db migrate` | Synchronize published DocType tables, columns, and indexes. |
+| `nodra doctor` | Check configuration, database connectivity, and the published DocType catalog. |
+
+Use `nodra --help` or `nodra <command> --help` for command-specific help.
+
+### Generate a DocType
+
+Generate a starter definition:
+
+```sh
+nodra generate doctype Customer
+```
+
+By default, this creates `doctypes/custom/Customer/doctype.json`.
+
+Choose a module, add a description, or set an explicit output path:
+
+```sh
+nodra generate doctype Customer \
+  --module CRM \
+  --description "Customer records" \
+  --output doctypes/crm/Customer/doctype.json
+```
+
+The generator refuses to overwrite an existing file.
+
+### Validate and publish
+
+Validate a definition without connecting to the database:
+
+```sh
+nodra doctype validate doctypes/crm/Customer/doctype.json
+```
+
+Publish it to the configured application database:
+
+```sh
+nodra doctype publish doctypes/crm/Customer/doctype.json
+```
+
+Publishing stores a metadata revision. It does not create or alter the physical DocType table. Run `nodra db migrate` afterward to synchronize the physical schema.
+
+### List published DocTypes
+
+List all published definitions:
+
+```sh
+nodra doctype list
+```
+
+Filter by module or output JSON:
+
+```sh
+nodra doctype list --module CRM
+nodra doctype list --format json
+nodra doctype list --module CRM --format json
+```
+
+### Database and diagnostics
+
+Check database connectivity without running migrations:
+
+```sh
+nodra db status
+```
+
+Synchronize published DocType tables, columns, and indexes:
+
+```sh
+nodra db migrate
+```
+
+Run environment diagnostics:
+
+```sh
+nodra doctor
+```
+
+The migration command applies supported schema changes. Breaking or unsupported changes are reported for manual review rather than applied automatically.
+
+### Configuration
+
+Database-related commands accept `--config`. If omitted, the CLI uses `NODRA_DESK_CONFIG`; otherwise it uses the application's default configuration lookup.
+
+Examples:
+
+```sh
+nodra doctor --config config.yaml
+nodra db status --config config.yaml
+nodra doctype list --config config.yaml
+nodra doctype publish doctypes/crm/Customer/doctype.json --config config.yaml
+nodra db migrate --config config.yaml
+```
+
+`doctype validate` only validates the local JSON file and does not require a database connection.
