@@ -3868,15 +3868,26 @@ table.erp-data-table :focus-visible {
 }
 .sidebar-settings-item svg { flex: 0 0 15px; color: #687786; }
 .app-shell.sidebar-collapsed .sidebar-settings {
+  display: flex !important;
+  visibility: visible !important;
+  position: relative;
+  z-index: 12;
+  flex: 0 0 auto;
+  align-self: stretch;
   margin-top: auto;
   padding: 6px 0;
 }
 .app-shell.sidebar-collapsed .sidebar-settings-trigger {
+  display: flex !important;
+  visibility: visible !important;
   width: 30px;
   height: 26px;
+  flex: 0 0 30px;
+  align-items: center;
   justify-content: center;
   margin: 0 auto;
   padding: 0;
+  opacity: 1;
 }
 .app-shell.sidebar-collapsed .sidebar-settings-trigger span { display: none; }
 .app-shell.sidebar-collapsed .sidebar-bottom { display: none; }
