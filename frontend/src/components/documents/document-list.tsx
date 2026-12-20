@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, ChevronDown, Filter, LoaderCircle, Search, X } from "lucide-react";
@@ -79,6 +79,32 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
   const [page, setPage] = useState(0);
   const pageSize = 20;
+
+  useEffect(() => {
+    if (!openFilterColumn) return;
+
+    function handlePointerDown(event: PointerEvent) {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (target.closest(".document-column-menu-portal, .document-column-menu-trigger")) return;
+      setOpenFilterColumn(null);
+      setFilterMenuPosition(null);
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpenFilterColumn(null);
+        setFilterMenuPosition(null);
+      }
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [openFilterColumn]);
 
   const columns = useMemo(() => {
     const configured = fields.filter((field) => field.in_list_view && field.fieldtype !== "Table");
