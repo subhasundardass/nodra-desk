@@ -152,6 +152,11 @@ func Normalize(def Definition) Definition {
 	return def
 }
 
+// CloneFieldDefault returns an independent copy of a JSON-compatible field default.
+func CloneFieldDefault(value any) any {
+	return cloneJSONValue(value)
+}
+
 // cloneJSONValue returns an independent copy of a JSON-compatible value.
 func cloneJSONValue(value any) any {
 	if value == nil {
