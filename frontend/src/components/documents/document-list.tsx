@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronUp, Filter, LoaderCircle, Search } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Filter, LoaderCircle, Search, X } from "lucide-react";
 
 import { getApiErrorMessage, listDocuments } from "../../api";
 import type { DocTypeFieldDefinition } from "../../api";
@@ -71,6 +71,7 @@ function statusLabel(status: number): string {
 export function DocumentList({ doctype, fields, onOpen }: Props) {
   const [search, setSearch] = useState("");
   const [columnDrafts, setColumnDrafts] = useState<Record<string, { operator: string; value: string }>>({});
+  const [openFilterColumn, setOpenFilterColumn] = useState<string | null>(null);
   const [appliedFilters, setAppliedFilters] = useState<Record<string, string>>({});
   const [sortBy, setSortBy] = useState("name");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
@@ -104,13 +105,99 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
     }));
   }
 
-  function applyColumnFilters() {
-    const next: Record<string, string> = {};
-    for (const [fieldname, filter] of Object.entries(columnDrafts)) {
-      if (filter.value.trim()) next[fieldname + "__" + filter.operator] = filter.value.trim();
+  function applyColumnFilter(fieldname: string) {
+    const draft = columnDrafts[fieldname];
+    const next = { ...appliedFilters };
+    for (const key of Object.keys(next)) {
+      if (key.startsWith(fieldname + "__")) delete next[key];
+    }
+    if (draft?.value.trim()) {
+      next[fieldname + "__" + draft.operator] = draft.value.trim();
     }
     setAppliedFilters(next);
     setPage(0);
+    setOpenFilterColumn(null);
+  }
+
+  function clearColumnFilter(fieldname: string) {
+    setAppliedFilters((current) => {
+      const next = { ...current };
+      for (const key of Object.keys(next)) {
+        if (key.startsWith(fieldname + "__")) delete next[key];
+      }
+      return next;
+    });
+    setColumnDrafts((current) => ({ ...current, [fieldname]: { operator: fieldname === "name" ? "like" : "eq", value: "" } }));
+    setPage(0);
+    setOpenFilterColumn(null);
+  }
+
+  function hasColumnFilter(fieldname: string) {
+    return Object.keys(appliedFilters).some((key) => key.startsWith(fieldname + "__"));
+  }
+
+  function renderColumnMenu(fieldname: string, fieldType: string, label: string) {
+    const draft = columnDrafts[fieldname] ?? { operator: fieldname === "name" ? "like" : "eq", value: "" };
+    const active = hasColumnFilter(fieldname);
+    const field = fields.find((item) => item.fieldname === fieldname);
+    return (
+      <div className="relative inline-flex items-center gap-1">
+        <button
+          type="button"
+          className={`document-column-menu-trigger ${active ? "is-filtered" : ""}`}
+          aria-label={`Filter ${label}`}
+          aria-expanded={openFilterColumn === fieldname}
+          title={active ? `${label} is filtered` : `Sort or filter ${label}`}
+          onClick={() => setOpenFilterColumn((current) => current === fieldname ? null : fieldname)}
+        >
+          {active ? <Filter size={12} /> : <ChevronDown size={13} />}
+        </button>
+        {openFilterColumn === fieldname ? (
+          <div className="document-column-menu" role="dialog" aria-label={`${label} sort and filter`}>
+            <div className="document-column-menu-title">
+              <strong>{label}</strong>
+              <button type="button" onClick={() => setOpenFilterColumn(null)} aria-label="Close menu"><X size={13} /></button>
+            </div>
+            <button type="button" className="document-column-menu-action" onClick={() => { setSortBy(fieldname); setSortOrder("asc"); setPage(0); setOpenFilterColumn(null); }}>
+              <ArrowUp size={13} /> Sort A to Z / Smallest to Largest
+            </button>
+            <button type="button" className="document-column-menu-action" onClick={() => { setSortBy(fieldname); setSortOrder("desc"); setPage(0); setOpenFilterColumn(null); }}>
+              <ArrowDown size={13} /> Sort Z to A / Largest to Smallest
+            </button>
+            <div className="document-column-menu-divider" />
+            <label className="document-column-menu-label">Filter condition</label>
+            <select
+              className="erp-input h-8 w-full px-2 text-xs"
+              value={draft.operator}
+              onChange={(event) => updateColumnDraft(fieldname, { operator: event.target.value })}
+            >
+              {availableOperators(fieldType).map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+            </select>
+            {field?.fieldtype === "Select" && selectOptions(field).length > 0 ? (
+              <select className="erp-input h-8 w-full px-2 text-xs" value={draft.value} onChange={(event) => updateColumnDraft(fieldname, { value: event.target.value })}>
+                <option value="">Select a value…</option>
+                {selectOptions(field).map((option) => <option key={option} value={option}>{option}</option>)}
+              </select>
+            ) : (
+              <Input
+                className="h-8 w-full text-xs"
+                aria-label={`Filter value for ${label}`}
+                type={fieldType === "Date" ? "date" : ["Int", "Float", "Currency"].includes(fieldType) ? "number" : "text"}
+                step={fieldType === "Int" ? "1" : "any"}
+                value={draft.value}
+                onChange={(event) => updateColumnDraft(fieldname, { value: event.target.value })}
+                placeholder="Enter filter value…"
+              />
+            )}
+            <div className="document-column-menu-footer">
+              <button type="button" className="document-column-menu-clear" onClick={() => clearColumnFilter(fieldname)}>Clear filter</button>
+              <Button type="button" size="sm" onClick={() => applyColumnFilter(fieldname)}>Apply</Button>
+            </div>
+            {active ? <p className="document-column-menu-hint">A filter is currently active on this column.</p> : null}
+          </div>
+        ) : null}
+      </div>
+    );
   }
 
   const query = useQuery({
@@ -175,42 +262,7 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2 border-b border-[#e5e5e5] px-3 py-2">
-        <span className="flex items-center gap-1 text-[11px] text-[#666]"><Filter size={13} /> Column-wise search</span>
-        <div className="flex items-center gap-1">
-          <Button type="button" size="sm" variant="outline" onClick={applyColumnFilters}>Apply filters</Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => { setColumnDrafts({}); setAppliedFilters({}); setPage(0); }}>Clear all</Button>
-        </div>
-      </div>
 
-      {Object.entries(appliedFilters).length > 0 ? (
-        <div className="flex flex-wrap items-center gap-1 px-3 pb-3" aria-label="Applied filters">
-          {Object.entries(appliedFilters).map(([filterKey, value]) => {
-            const [fieldname, operator = "eq"] = filterKey.split("__");
-            const label = fieldname === "name" ? "Name" : fields.find((field) => field.fieldname === fieldname)?.label ?? fieldname;
-            return (
-              <button
-                key={filterKey}
-                type="button"
-                className="inline-flex items-center gap-1 border border-[#d6d6d6] bg-[#f5f5f5] px-2 py-1 text-[11px] text-[#444] hover:bg-[#ebebeb]"
-                onClick={() => {
-                  setAppliedFilters((current) => {
-                    const next = { ...current };
-                    delete next[filterKey];
-                    return next;
-                  });
-                  setColumnDrafts((current) => ({ ...current, [fieldname]: { operator, value: "" } }));
-                  setPage(0);
-                }}
-                aria-label={`Remove ${label} filter`}
-                title={`Remove ${label} filter`}
-              >
-                {label} {operator.toUpperCase()} {value} <span aria-hidden="true">×</span>
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
 
       {query.isLoading ? (
         <p className="flex items-center gap-2 px-3 py-6 text-xs text-[#777]">
@@ -224,51 +276,23 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
             <thead>
               <tr>
                 <th>
-                  <button type="button" className="font-semibold" onClick={() => toggleSort("name")}>Name</button>
+                  <div className="flex items-center gap-1">
+                    <button type="button" className="font-semibold" onClick={() => toggleSort("name")}>Name</button>
+                    {renderColumnMenu("name", "Data", "Name")}
+                  </div>
                 </th>
                 {columns.map((field) => (
                   <th key={field.fieldname}>
-                    <button type="button" className="font-semibold" onClick={() => toggleSort(field.fieldname)}>{field.label}</button>
+                    <div className="flex items-center gap-1">
+                      <button type="button" className="font-semibold" onClick={() => toggleSort(field.fieldname)}>{field.label}</button>
+                      {renderColumnMenu(field.fieldname, field.fieldtype, field.label)}
+                    </div>
                   </th>
                 ))}
                 <th>Status</th>
                 <th>Modified</th>
               </tr>
-              <tr className="document-column-filter-row">
-                <th>
-                  <div className="grid min-w-32 gap-1">
-                    <select className="erp-input h-7 px-1 text-[10px]" aria-label="Name search operator" value={columnDrafts.name?.operator ?? "like"} onChange={(event) => updateColumnDraft("name", { operator: event.target.value })}>
-                      {availableOperators("Data").map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-                    </select>
-                    <Input className="h-7 text-[11px]" aria-label="Search Name" value={columnDrafts.name?.value ?? ""} onChange={(event) => updateColumnDraft("name", { value: event.target.value })} placeholder="Search…" />
-                  </div>
-                </th>
-                {columns.map((field) => {
-                  if (field.fieldtype === "JSON") return <th key={field.fieldname} />;
-                  const draft = columnDrafts[field.fieldname] ?? { operator: "eq", value: "" };
-                  return (
-                    <th key={field.fieldname}>
-                      <div className="grid min-w-32 gap-1">
-                        <select className="erp-input h-7 px-1 text-[10px]" aria-label={field.label + " operator"} value={draft.operator} onChange={(event) => updateColumnDraft(field.fieldname, { operator: event.target.value })}>
-                          {availableOperators(field.fieldtype).map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-                        </select>
-                        {field.fieldtype === "Select" && selectOptions(field).length > 0 ? (
-                          <select className="erp-input h-7 px-1 text-[11px]" aria-label={field.label + " search value"} value={draft.value} onChange={(event) => updateColumnDraft(field.fieldname, { value: event.target.value })}>
-                            <option value="">All values</option>
-                            {selectOptions(field).map((option) => <option key={option} value={option}>{option}</option>)}
-                          </select>
-                        ) : (
-                          <Input className="h-7 text-[11px]" aria-label={"Search " + field.label} type={field.fieldtype === "Date" ? "date" : ["Int", "Float", "Currency"].includes(field.fieldtype) ? "number" : "text"} step={field.fieldtype === "Int" ? "1" : "any"} value={draft.value} onChange={(event) => updateColumnDraft(field.fieldname, { value: event.target.value })} placeholder="Search…" />
-                        )}
-                      </div>
-                    </th>
-                  );
-                })}
-                <th />
-                <th />
-              </tr>
-            </thead>
-            <tbody>
+            </thead>            <tbody>
               {(query.data?.items ?? []).map((document) => (
                 <tr key={document.name}>
                   <td>
