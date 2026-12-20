@@ -60,6 +60,7 @@ export type DocTypeDefinition = {
   description?: string;
   naming_rule?: string;
   naming_series?: string;
+  naming_field?: string;
   title_field?: string;
   search_fields?: string[];
   is_child?: boolean;
