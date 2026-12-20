@@ -53,6 +53,17 @@ func (s *Service) ChangePassword(ctx context.Context, token string, request plat
 	return s.auth.ChangePassword(ctx, user.ID, request)
 }
 
+func (s *Service) UpdateProfile(ctx context.Context, token string, request platformauth.UpdateProfileRequest) (platformauth.UserDTO, error) {
+	if s.auth == nil {
+		return platformauth.UserDTO{}, errors.New("authentication service is required")
+	}
+	user, err := s.auth.Authenticate(ctx, token)
+	if err != nil {
+		return platformauth.UserDTO{}, err
+	}
+	return s.auth.UpdateProfile(ctx, user.ID, request)
+}
+
 func (s *Service) Logout(ctx context.Context, token string) error {
 	if s.auth == nil {
 		return errors.New("authentication service is required")
