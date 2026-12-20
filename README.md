@@ -14,17 +14,17 @@ The repository currently provides:
 
 ## Technology
 
-| Area | Technology |
-| --- | --- |
-| Backend | Go 1.26+ |
-| ORM | Ent |
-| Databases | SQLite and PostgreSQL |
-| Desktop | Wails v3 |
-| Frontend | React, TypeScript, Vite |
-| Frontend libraries | TanStack Router, Query, Form, and Table |
-| Styling | Tailwind CSS and shared UI components |
-| CLI | Cobra |
-| Production schema migrations | Atlas SQL migrations |
+| Area                         | Technology                              |
+| ---------------------------- | --------------------------------------- |
+| Backend                      | Go 1.26+                                |
+| ORM                          | Ent                                     |
+| Databases                    | SQLite and PostgreSQL                   |
+| Desktop                      | Wails v3                                |
+| Frontend                     | React, TypeScript, Vite                 |
+| Frontend libraries           | TanStack Router, Query, Form, and Table |
+| Styling                      | Tailwind CSS and shared UI components   |
+| CLI                          | Cobra                                   |
+| Production schema migrations | Atlas SQL migrations                    |
 
 The frontend is built as static assets and embedded into the desktop application. Desktop calls are exposed through generated Wails bindings; browser deployments use the Go HTTP API. Neither client contains a separate copy of the business runtime.
 
@@ -273,32 +273,32 @@ Desktop builds require the native Wails platform dependencies. On Linux, install
 
 The standalone server exposes these route groups:
 
-| Method | Route | Purpose |
-| --- | --- | --- |
-| GET | `/healthz` | Health check |
-| POST | `/api/v1/auth/login` | Authenticate and create a session |
-| POST | `/api/v1/auth/change-password` | Change password and revoke the user's sessions |
-| GET, POST | `/api/v1/jobs` | List and create demo Jobs |
-| GET | `/api/v1/jobs/{id}` | Get a demo Job |
-| POST | `/api/v1/jobs/{id}/cancel` | Cancel a demo Job |
-| GET, POST | `/api/v1/background-jobs` | List and enqueue background jobs |
-| GET | `/api/v1/background-jobs/{id}` | Get a background job |
-| POST | `/api/v1/background-jobs/{id}/cancel` | Cancel a background job |
-| POST | `/api/v1/background-schedules` | Create a background schedule |
-| DELETE | `/api/v1/background-schedules/{id}` | Cancel a background schedule |
-| GET | `/api/v1/meta/doctypes` | List published DocTypes |
-| GET | `/api/v1/meta/doctypes/{name}` | Get published DocType metadata |
-| POST | `/api/v1/meta/doctypes/validate` | Validate DocType metadata |
-| POST | `/api/v1/meta/doctypes/{name}/migration-plan` | Plan a DocType schema change |
-| GET | `/api/v1/links/{doctype}` | Search Link-field options |
-| GET | `/api/v1/documents/{doctype}` | List documents |
-| GET | `/api/v1/documents/{doctype}/{name}` | Get a document |
-| POST | `/api/v1/documents/{doctype}` | Create a document |
-| PUT | `/api/v1/documents/{doctype}/{name}` | Update a document |
-| DELETE | `/api/v1/documents/{doctype}/{name}` | Delete a document |
-| POST | `/api/v1/documents/{doctype}/{name}/submit` | Submit a document |
-| POST | `/api/v1/documents/{doctype}/{name}/cancel` | Cancel a document |
-| POST | `/api/v1/methods/{method}` | Call a registered method |
+| Method    | Route                                         | Purpose                                        |
+| --------- | --------------------------------------------- | ---------------------------------------------- |
+| GET       | `/healthz`                                    | Health check                                   |
+| POST      | `/api/v1/auth/login`                          | Authenticate and create a session              |
+| POST      | `/api/v1/auth/change-password`                | Change password and revoke the user's sessions |
+| GET, POST | `/api/v1/jobs`                                | List and create demo Jobs                      |
+| GET       | `/api/v1/jobs/{id}`                           | Get a demo Job                                 |
+| POST      | `/api/v1/jobs/{id}/cancel`                    | Cancel a demo Job                              |
+| GET, POST | `/api/v1/background-jobs`                     | List and enqueue background jobs               |
+| GET       | `/api/v1/background-jobs/{id}`                | Get a background job                           |
+| POST      | `/api/v1/background-jobs/{id}/cancel`         | Cancel a background job                        |
+| POST      | `/api/v1/background-schedules`                | Create a background schedule                   |
+| DELETE    | `/api/v1/background-schedules/{id}`           | Cancel a background schedule                   |
+| GET       | `/api/v1/meta/doctypes`                       | List published DocTypes                        |
+| GET       | `/api/v1/meta/doctypes/{name}`                | Get published DocType metadata                 |
+| POST      | `/api/v1/meta/doctypes/validate`              | Validate DocType metadata                      |
+| POST      | `/api/v1/meta/doctypes/{name}/migration-plan` | Plan a DocType schema change                   |
+| GET       | `/api/v1/links/{doctype}`                     | Search Link-field options                      |
+| GET       | `/api/v1/documents/{doctype}`                 | List documents                                 |
+| GET       | `/api/v1/documents/{doctype}/{name}`          | Get a document                                 |
+| POST      | `/api/v1/documents/{doctype}`                 | Create a document                              |
+| PUT       | `/api/v1/documents/{doctype}/{name}`          | Update a document                              |
+| DELETE    | `/api/v1/documents/{doctype}/{name}`          | Delete a document                              |
+| POST      | `/api/v1/documents/{doctype}/{name}/submit`   | Submit a document                              |
+| POST      | `/api/v1/documents/{doctype}/{name}/cancel`   | Cancel a document                              |
+| POST      | `/api/v1/methods/{method}`                    | Call a registered method                       |
 
 Except for the public health check and login route, application requests normally use bearer-session authentication. The Jobs list and create routes are currently additional middleware exceptions as noted above. Document list requests support `q`, `filters`, `sort_by`, `sort_order`, `limit`, and `offset` query parameters.
 
@@ -369,16 +369,16 @@ make cli-install
 
 ### Commands
 
-| Command | Description |
-| --- | --- |
-| `nodra version` | Print version, commit, and build date |
-| `nodra generate doctype <Name>` | Generate a starter DocType JSON file |
-| `nodra doctype validate <path>` | Validate a local DocType definition |
-| `nodra doctype publish <path>` | Validate and publish a metadata revision |
-| `nodra doctype list` | List published DocTypes |
-| `nodra db status` | Check database connectivity |
-| `nodra db migrate` | Synchronize published DocType tables, columns, and indexes |
-| `nodra doctor` | Run configuration and database diagnostics |
+| Command                         | Description                                                |
+| ------------------------------- | ---------------------------------------------------------- |
+| `nodra version`                 | Print version, commit, and build date                      |
+| `nodra generate doctype <Name>` | Generate a starter DocType JSON file                       |
+| `nodra doctype validate <path>` | Validate a local DocType definition                        |
+| `nodra doctype publish <path>`  | Validate and publish a metadata revision                   |
+| `nodra doctype list`            | List published DocTypes                                    |
+| `nodra db status`               | Check database connectivity                                |
+| `nodra db migrate`              | Synchronize published DocType tables, columns, and indexes |
+| `nodra doctor`                  | Run configuration and database diagnostics                 |
 
 ### Generate, validate, and publish a DocType
 
@@ -436,17 +436,17 @@ nodra db migrate --config config.yaml
 
 Useful Make targets:
 
-| Target | Purpose |
-| --- | --- |
-| `make generate` | Regenerate Ent code and Wails TypeScript bindings |
-| `make bindings` | Regenerate Wails TypeScript bindings |
-| `make frontend-install` | Install frontend dependencies |
-| `make frontend-build` | Generate bindings and build/type-check the frontend |
-| `make test` | Run Go tests |
-| `make vet` | Run `go vet ./...` |
-| `make server-build` | Build the standalone HTTP server |
-| `make desktop-build` | Build the Wails desktop application |
-| `make cli-build` | Build the CLI |
+| Target                  | Purpose                                             |
+| ----------------------- | --------------------------------------------------- |
+| `make generate`         | Regenerate Ent code and Wails TypeScript bindings   |
+| `make bindings`         | Regenerate Wails TypeScript bindings                |
+| `make frontend-install` | Install frontend dependencies                       |
+| `make frontend-build`   | Generate bindings and build/type-check the frontend |
+| `make test`             | Run Go tests                                        |
+| `make vet`              | Run `go vet ./...`                                  |
+| `make server-build`     | Build the standalone HTTP server                    |
+| `make desktop-build`    | Build the Wails desktop application                 |
+| `make cli-build`        | Build the CLI                                       |
 
 Run the main checks:
 
