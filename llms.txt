@@ -1,0 +1,74 @@
+# Nodra Desk
+
+> Nodra Desk is a Go-based, metadata-driven application framework for business applications with a Wails v3 desktop client and a standalone HTTP API.
+
+Nodra Desk is a modular monolith. Desktop and HTTP transports adapt requests to one shared Go runtime. Application-specific functionality belongs in application modules; reusable capabilities belong in platform packages.
+
+## Start here
+
+- [Repository README](README.md): project overview, setup, CLI, routes, database and development commands.
+- [AI development guide](docs/ai-development-guide.md): rules for AI coding agents, architecture boundaries and safe change workflow.
+- [Documentation index](docs/README.md): maintained engineering documentation.
+- [Framework architecture](docs/architecture/framework.md): package responsibilities, runtime flow and module lifecycle.
+- [DocType metadata](docs/architecture/metadata.md): definitions, field types, validation, publication and permissions.
+- [Document storage](docs/architecture/storage.md): physical DocType tables, system tables and child-table compatibility behavior.
+- [Application modules](docs/application-modules.md): module contract, registration and lifecycle.
+- [UI design system](docs/ui-design-system.md): mandatory frontend styling and component rules.
+- [Query builder](platform/query/README.md): parameterized SQL construction and query-safety boundaries.
+- [Physical document storage](platform/documents/PHYSICAL_STORAGE.md): implemented physical-storage behavior and limitations.
+- [Database migrations](migrations/README.md): Ent development schema and Atlas production migration workflow.
+- [Database backup operations](docs/operations/database-backups.md): production database and recovery procedures.
+
+## Architecture at a glance
+
+- Go backend; Ent ORM; SQLite and PostgreSQL.
+- Wails v3 desktop executable and standalone Go HTTP server.
+- React and TypeScript frontend using TanStack Router, Query, Form and Table.
+- Shared runtime coordinates metadata, documents, permissions, resource/method registries, hooks and background jobs.
+- Application modules are composed in `internal/app`; reusable framework capabilities live under `platform/`.
+- DocType definitions are the source of truth for runtime resources and generated application tables.
+- Physical application DocType tables use `tbl_<doctype>`; framework/system tables do not use the `tbl_` prefix.
+- Scalar and Single DocTypes use physical tables. DocTypes with a `Table` field still use a generic compatibility persistence path; do not claim physical child-row persistence is complete.
+
+## Important implementation boundaries
+
+- Do not duplicate business rules in HTTP and Wails transports.
+- Do not trust client-supplied roles for authorization; use the authenticated server-side identity.
+- UI visibility is not an authorization boundary; enforce permissions in the runtime.
+- The query builder is not an authorization layer. Validate fields, filters, sorting and joins against published metadata before querying.
+- Bind SQL values. Derive and quote identifiers from validated metadata; never interpolate request-provided SQL fragments.
+- Publishing DocType metadata and synchronizing its physical schema are separate operations. Use `nodra db migrate` after publishing schema changes.
+- Ent schema generation, DocType schema synchronization and Atlas production migrations are distinct workflows.
+- Follow `docs/ui-design-system.md` for every frontend/module UI change. Do not casually modify global styles or shared components.
+- Jobs under `internal/modules/jobs` is demo application functionality; the worker engine under `platform/job` is a platform capability.
+
+## Build and verify
+
+Common checks:
+
+```sh
+make test
+make vet
+make frontend-build
+make server-build
+```
+
+Desktop builds additionally require Wails native dependencies:
+
+```sh
+make desktop-build
+```
+
+CLI:
+
+```sh
+make cli CLI_ARGS="doctor"
+make cli CLI_ARGS="doctype list"
+make cli CLI_ARGS="db status"
+```
+
+## Repository context
+
+The current development branch used as the documentation baseline for this guide is `home`. Check the target branch and inspect the current source before making changes; do not assume the default branch has the same implementation. The repository default branch may differ from the active development branch.
+
+When documentation conflicts with implementation, inspect source and tests, then update the relevant documentation. Mark historical plans as historical and proposals as proposals. Never describe planned behavior as implemented.
