@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
-	"github.com/incurl/nodra-desk/platform/documents"
 	platformauth "github.com/incurl/nodra-desk/platform/auth"
+	"github.com/incurl/nodra-desk/platform/documents"
 	"github.com/incurl/nodra-desk/platform/metadata"
 	platformruntime "github.com/incurl/nodra-desk/platform/runtime"
 )
@@ -29,100 +29,205 @@ func NewService(
 }
 
 func (s *Service) Login(ctx context.Context, request platformauth.LoginRequest) (platformauth.LoginResponse, error) {
-	if s.auth == nil { return platformauth.LoginResponse{}, errors.New("authentication service is required") }
+	if s.auth == nil {
+		return platformauth.LoginResponse{}, errors.New("authentication service is required")
+	}
 	return s.auth.Login(ctx, request)
 }
 
 func (s *Service) GetCurrentSession(ctx context.Context, token string) (platformauth.SessionDTO, error) {
-	if s.auth == nil { return platformauth.SessionDTO{}, errors.New("authentication service is required") }
+	if s.auth == nil {
+		return platformauth.SessionDTO{}, errors.New("authentication service is required")
+	}
 	return s.auth.CurrentSession(ctx, token)
 }
 
 func (s *Service) ChangePassword(ctx context.Context, token string, request platformauth.ChangePasswordRequest) error {
-	if s.auth == nil { return errors.New("authentication service is required") }
+	if s.auth == nil {
+		return errors.New("authentication service is required")
+	}
 	user, err := s.auth.Authenticate(ctx, token)
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 	return s.auth.ChangePassword(ctx, user.ID, request)
 }
 
 func (s *Service) Logout(ctx context.Context, token string) error {
-	if s.auth == nil { return errors.New("authentication service is required") }
+	if s.auth == nil {
+		return errors.New("authentication service is required")
+	}
 	return s.auth.Logout(ctx, token)
 }
 
 func (s *Service) GetDocTypes(ctx context.Context, token string) ([]metadata.VersionedDefinition, error) {
-	if s.auth == nil { return nil, errors.New("authentication service is required") }
-	if _, err := s.auth.Authenticate(ctx, token); err != nil { return nil, err }
-	if s.metadata == nil { return nil, errors.New("metadata service is required") }
+	if s.auth == nil {
+		return nil, errors.New("authentication service is required")
+	}
+	if _, err := s.auth.Authenticate(ctx, token); err != nil {
+		return nil, err
+	}
+	if s.metadata == nil {
+		return nil, errors.New("metadata service is required")
+	}
 	return s.metadata.ListPublished(), nil
 }
 
 func (s *Service) GetDocType(ctx context.Context, token, name string) (metadata.VersionedDefinition, error) {
-	if s.auth == nil { return metadata.VersionedDefinition{}, errors.New("authentication service is required") }
-	if _, err := s.auth.Authenticate(ctx, token); err != nil { return metadata.VersionedDefinition{}, err }
-	if s.metadata == nil { return metadata.VersionedDefinition{}, errors.New("metadata service is required") }
+	if s.auth == nil {
+		return metadata.VersionedDefinition{}, errors.New("authentication service is required")
+	}
+	if _, err := s.auth.Authenticate(ctx, token); err != nil {
+		return metadata.VersionedDefinition{}, err
+	}
+	if s.metadata == nil {
+		return metadata.VersionedDefinition{}, errors.New("metadata service is required")
+	}
 	return s.metadata.GetPublished(name)
 }
 
 func (s *Service) Call(ctx context.Context, token string, request platformruntime.Request) (any, error) {
-	if s.auth == nil { return nil, errors.New("authentication service is required") }
-	if s.runtime == nil { return nil, errors.New("runtime is required") }
+	if s.auth == nil {
+		return nil, errors.New("authentication service is required")
+	}
+	if s.runtime == nil {
+		return nil, errors.New("runtime is required")
+	}
 	user, err := s.auth.Authenticate(ctx, token)
-	if err != nil { return nil, err }
+	if err != nil {
+		return nil, err
+	}
+
 	roles := make([]string, 0, len(user.Roles))
-	for _, role := range user.Roles { roles = append(roles, role.Name) }
+	for _, role := range user.Roles {
+		roles = append(roles, role.Name)
+	}
+
 	request.Role = ""
 	request.Roles = roles
 	return s.runtime.Call(ctx, request)
 }
 
 func (s *Service) SearchLinkOptions(ctx context.Context, token, doctype, query string, limit int) ([]documents.LinkOption, error) {
-	if s.auth == nil { return nil, errors.New("authentication service is required") }
-	if s.runtime == nil { return nil, errors.New("runtime is required") }
+	if s.auth == nil {
+		return nil, errors.New("authentication service is required")
+	}
+	if s.runtime == nil {
+		return nil, errors.New("runtime is required")
+	}
 	user, err := s.auth.Authenticate(ctx, token)
-	if err != nil { return nil, err }
+	if err != nil {
+		return nil, err
+	}
+
 	roles := make([]string, 0, len(user.Roles))
-	for _, role := range user.Roles { roles = append(roles, role.Name) }
-	return s.runtime.SearchLinks(ctx, platformruntime.Request{Resource: doctype, Roles: roles}, query, limit)
+	for _, role := range user.Roles {
+		roles = append(roles, role.Name)
+	}
+
+	return s.runtime.SearchLinks(ctx, platformruntime.Request{
+		Resource: doctype,
+		Roles:    roles,
+	}, query, limit)
 }
 
 func (s *Service) GetDocument(ctx context.Context, token, doctype, name string) (documents.Document, error) {
-	result, err := s.Call(ctx, token, platformruntime.Request{Resource: doctype, Method: doctype + ".get", Document: name})
-	if err != nil { return documents.Document{}, err }
+	result, err := s.Call(ctx, token, platformruntime.Request{
+		Resource: doctype,
+		Method:   doctype + ".get",
+		Document: name,
+	})
+	if err != nil {
+		return documents.Document{}, err
+	}
+
 	document, ok := result.(documents.Document)
-	if !ok { return documents.Document{}, errors.New("runtime returned an invalid document") }
+	if !ok {
+		return documents.Document{}, errors.New("runtime returned an invalid document")
+	}
 	return document, nil
 }
 
 func (s *Service) CreateDocument(ctx context.Context, token, doctype, name string, values map[string]any) error {
-	_, err := s.Call(ctx, token, platformruntime.Request{Resource: doctype, Method: doctype + ".create", Document: name, Values: values})
-	return err
-}
-func (s *Service) UpdateDocument(ctx context.Context, token, doctype, name string, values map[string]any) error {
-	_, err := s.Call(ctx, token, platformruntime.Request{Resource: doctype, Method: doctype + ".update", Document: name, Values: values})
-	return err
-}
-func (s *Service) DeleteDocument(ctx context.Context, token, doctype, name string) error {
-	_, err := s.Call(ctx, token, platformruntime.Request{Resource: doctype, Method: doctype + ".delete", Document: name})
-	return err
-}
-func (s *Service) SubmitDocument(ctx context.Context, token, doctype, name string) error {
-	_, err := s.Call(ctx, token, platformruntime.Request{Resource: doctype, Method: doctype + ".submit", Document: name})
-	return err
-}
-func (s *Service) CancelDocument(ctx context.Context, token, doctype, name string) error {
-	_, err := s.Call(ctx, token, platformruntime.Request{Resource: doctype, Method: doctype + ".cancel", Document: name})
+	_, err := s.Call(ctx, token, platformruntime.Request{
+		Resource: doctype,
+		Method:   doctype + ".create",
+		Document: name,
+		Values:   values,
+	})
 	return err
 }
 
-func (s *Service) ListDocuments(ctx context.Context, token, doctype, search string, filters map[string]string, sortBy, sortOrder string, limit, offset int) (documents.ListResult, error) {
-	if s.auth == nil { return documents.ListResult{}, errors.New("authentication service is required") }
-	if s.runtime == nil { return documents.ListResult{}, errors.New("runtime is required") }
+func (s *Service) UpdateDocument(ctx context.Context, token, doctype, name string, values map[string]any) error {
+	_, err := s.Call(ctx, token, platformruntime.Request{
+		Resource: doctype,
+		Method:   doctype + ".update",
+		Document: name,
+		Values:   values,
+	})
+	return err
+}
+
+func (s *Service) DeleteDocument(ctx context.Context, token, doctype, name string) error {
+	_, err := s.Call(ctx, token, platformruntime.Request{
+		Resource: doctype,
+		Method:   doctype + ".delete",
+		Document: name,
+	})
+	return err
+}
+
+func (s *Service) SubmitDocument(ctx context.Context, token, doctype, name string) error {
+	_, err := s.Call(ctx, token, platformruntime.Request{
+		Resource: doctype,
+		Method:   doctype + ".submit",
+		Document: name,
+	})
+	return err
+}
+
+func (s *Service) CancelDocument(ctx context.Context, token, doctype, name string) error {
+	_, err := s.Call(ctx, token, platformruntime.Request{
+		Resource: doctype,
+		Method:   doctype + ".cancel",
+		Document: name,
+	})
+	return err
+}
+
+func (s *Service) ListDocuments(
+	ctx context.Context,
+	token, doctype, search string,
+	filters map[string]string,
+	sortBy, sortOrder string,
+	limit, offset int,
+) (documents.ListResult, error) {
+	if s.auth == nil {
+		return documents.ListResult{}, errors.New("authentication service is required")
+	}
+	if s.runtime == nil {
+		return documents.ListResult{}, errors.New("runtime is required")
+	}
+
 	user, err := s.auth.Authenticate(ctx, token)
-	if err != nil { return documents.ListResult{}, err }
+	if err != nil {
+		return documents.ListResult{}, err
+	}
+
 	roles := make([]string, 0, len(user.Roles))
-	for _, role := range user.Roles { roles = append(roles, role.Name) }
-	return s.runtime.List(ctx, platformruntime.Request{Resource: doctype, Roles: roles}, documents.ListOptions{
-		Search: search, Filters: filters, SortBy: sortBy, SortOrder: sortOrder, Limit: limit, Offset: offset,
+	for _, role := range user.Roles {
+		roles = append(roles, role.Name)
+	}
+
+	return s.runtime.List(ctx, platformruntime.Request{
+		Resource: doctype,
+		Roles:    roles,
+	}, documents.ListOptions{
+		Search:    search,
+		Filters:   filters,
+		SortBy:    sortBy,
+		SortOrder: sortOrder,
+		Limit:     limit,
+		Offset:    offset,
 	})
 }

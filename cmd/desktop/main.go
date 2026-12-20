@@ -18,6 +18,7 @@ import (
 
 func main() {
 	ctx := context.Background()
+
 	cfg, err := config.Load(os.Getenv("NODRA_DESK_CONFIG"))
 	if err != nil {
 		log.Fatal(err)
@@ -38,8 +39,15 @@ func main() {
 		log.Fatalf("runtime initialization failed: %v", err)
 	}
 
-	authService := platformauth.NewService(platformauth.NewRepository(db.Client()))
-	desktopService := desktop.NewService(authService, runtimeService, runtimeService.MetadataService())
+	authService := platformauth.NewService(
+		platformauth.NewRepository(db.Client()),
+	)
+
+	desktopService := desktop.NewService(
+		authService,
+		runtimeService,
+		runtimeService.MetadataService(),
+	)
 
 	wailsApp := application.New(application.Options{
 		Name:   cfg.App.Name,
@@ -50,9 +58,11 @@ func main() {
 	})
 
 	wailsApp.Window.New()
+
 	if err := wailsApp.Run(); err != nil {
 		log.Printf("desktop application failed: %v", err)
 	}
+
 	if err := runtimeService.Shutdown(context.Background()); err != nil {
 		log.Printf("application shutdown failed: %v", err)
 	}
