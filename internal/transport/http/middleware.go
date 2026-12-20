@@ -160,3 +160,21 @@ func isPublicRoute(r *http.Request) bool {
 		return false
 	}
 }
+
+
+// requireAdministrator restricts platform-level administrative operations to
+// users assigned the built-in Administrator role.
+func requireAdministrator(w http.ResponseWriter, r *http.Request) bool {
+	user, ok := authenticatedUser(r.Context())
+	if !ok {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return false
+	}
+	for _, role := range user.Roles {
+		if role.Name == "Administrator" {
+			return true
+		}
+	}
+	writeJSON(w, http.StatusForbidden, map[string]string{"error": "Administrator role is required"})
+	return false
+}
