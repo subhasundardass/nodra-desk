@@ -17,14 +17,14 @@ func (r *Runtime) Get(
 		return documents.Document{}, errors.New("runtime document service is required")
 	}
 
-	_, documentName, err := r.resolveDocumentName(request.Resource, request.Document)
+	_, documentName, err := r.resolveExistingDocumentName(request.Resource, request.Document)
 	if err != nil {
 		return documents.Document{}, err
 	}
 	if err := r.Validate(request, "read"); err != nil {
 		return documents.Document{}, err
 	}
-	return r.getPhysicalDocument(ctx, request.Resource, documentName)
+	return r.getDocument(ctx, request.Resource, documentName)
 }
 
 // SearchLinks checks target DocType read permission before returning references.

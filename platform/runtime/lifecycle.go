@@ -12,7 +12,7 @@ func (r *Runtime) Submit(ctx context.Context, request Request) error {
 		return errors.New("runtime document service is required")
 	}
 
-	publishedDefinition, documentName, err := r.resolveDocumentName(request.Resource, request.Document)
+	publishedDefinition, documentName, err := r.resolveExistingDocumentName(request.Resource, request.Document)
 	if err != nil {
 		return err
 	}
@@ -21,7 +21,7 @@ func (r *Runtime) Submit(ctx context.Context, request Request) error {
 		return err
 	}
 
-	document, err := r.getPhysicalDocument(ctx, request.Resource, documentName)
+	document, err := r.getDocument(ctx, request.Resource, documentName)
 	if err != nil {
 		return err
 	}
@@ -52,7 +52,7 @@ func (r *Runtime) Submit(ctx context.Context, request Request) error {
 		return err
 	}
 
-	document, err = r.getPhysicalDocument(ctx, request.Resource, documentName)
+	document, err = r.getDocument(ctx, request.Resource, documentName)
 	if err != nil {
 		return err
 	}
@@ -72,7 +72,7 @@ func (r *Runtime) Cancel(ctx context.Context, request Request) error {
 		return errors.New("runtime document service is required")
 	}
 
-	publishedDefinition, documentName, err := r.resolveDocumentName(request.Resource, request.Document)
+	publishedDefinition, documentName, err := r.resolveExistingDocumentName(request.Resource, request.Document)
 	if err != nil {
 		return err
 	}
@@ -81,7 +81,7 @@ func (r *Runtime) Cancel(ctx context.Context, request Request) error {
 		return err
 	}
 
-	document, err := r.getPhysicalDocument(ctx, request.Resource, documentName)
+	document, err := r.getDocument(ctx, request.Resource, documentName)
 	if err != nil {
 		return err
 	}
@@ -107,7 +107,7 @@ func (r *Runtime) Cancel(ctx context.Context, request Request) error {
 		return err
 	}
 
-	document, err = r.getPhysicalDocument(ctx, request.Resource, documentName)
+	document, err = r.getDocument(ctx, request.Resource, documentName)
 	if err != nil {
 		return err
 	}

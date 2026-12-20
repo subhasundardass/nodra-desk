@@ -152,7 +152,7 @@ func (r *Runtime) validateFieldValue(
 			return errors.New("runtime document service is required for Link validation")
 		}
 
-		if _, err := r.getPhysicalDocument(ctx, target, name); err != nil {
+		if _, err := r.getDocument(ctx, target, name); err != nil {
 			if errors.Is(err, documents.ErrNotFound) {
 				return fmt.Errorf(
 					"%s: referenced %s document %q: %w",
