@@ -5,7 +5,8 @@ import {
   type WorkspaceTab,
 } from "../components/layout/workspace-tabs";
 import { AppFooter } from "../components/layout/app-footer";
-import { clearSession, readSession } from "../auth/session";
+import { clearSession, readSession, saveSession } from "../auth/session";
+import { getCurrentSession } from "../api/auth";
 import { logout } from "../api/auth";
 import {
   createRootRoute,
@@ -72,7 +73,17 @@ function RootComponent() {
       void navigate({ to: "/login", search: { redirect: pathname } });
       return;
     }
-    setAuthReady(true);
+    let active = true;
+    void getCurrentSession(token).then((session) => {
+      if (!active) return;
+      saveSession(token, session.user, session.expires_at);
+      setAuthReady(true);
+    }).catch(() => {
+      if (!active) return;
+      clearSession();
+      void navigate({ to: "/login", search: { redirect: pathname } });
+    });
+    return () => { active = false; };
   }, [pathname, navigate]);
 
   const activeNavigation = findActiveNavigation(pathname);
