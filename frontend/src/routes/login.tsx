@@ -32,7 +32,9 @@ function LoginPage() {
     try {
       const session = await login(email, password);
       saveSession(session.token, session.user, session.expires_at);
-      const destination = redirect?.startsWith("/") && redirect !== "/login" ? redirect : "/";\n      if (destination === "/") await navigate({ to: "/" });\n      else window.location.assign(destination);
+      const destination = redirect?.startsWith("/") && redirect !== "/login" ? redirect : "/";
+      if (destination === "/") await navigate({ to: "/" });
+      else window.location.assign(destination);
     } catch (cause) {
       setError(getApiErrorMessage(cause, "Sign in failed. Check your details and try again."));
     } finally {
