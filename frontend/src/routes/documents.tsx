@@ -40,10 +40,11 @@ function DocumentsPage() {
         title="Documents"
         description="Browse and manage records across your published DocTypes."
         actions={
-          <div className="documents-header-toolbar">
-            <label htmlFor="documents-doctype">DocType</label>
+          <div className="erp-toolbar documents-header-toolbar">
+            <label className="documents-doctype-label" htmlFor="documents-doctype">DocType</label>
             <select
               id="documents-doctype"
+              className="erp-input documents-doctype-select"
               value={activeName}
               onChange={(event) => void navigate({ to: "/documents", search: { doctype: event.target.value } })}
               disabled={query.isLoading || !resources.length}
@@ -54,12 +55,12 @@ function DocumentsPage() {
                 </option>
               ))}
             </select>
-            {active && <span className="metadata-version">v{active.version}</span>}
+            {active && <span className="documents-version">v{active.version}</span>}
             {active && (
               <Link
                 to="/doctype-form"
                 search={{ doctype: activeName, name: undefined }}
-                className="inline-flex items-center gap-1 font-medium text-[#005fb8] hover:underline"
+                className="erp-button erp-button--primary documents-new-button"
               >
                 <FilePlus2 size={14} /> New document
               </Link>

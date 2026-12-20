@@ -4,7 +4,7 @@ import type { FieldInputProps } from "../types";
 export function SelectField(props: FieldInputProps) {
   return (
     <select
-      className="erp-native-control"
+      className="erp-input"
       value={fieldValueToString(props.value)}
       disabled={isFieldDisabled(props)}
       aria-invalid={Boolean(props.error)}

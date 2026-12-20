@@ -93,6 +93,9 @@ function AccountSecurityPage() {
               value={newPassword}
               onChange={(event) => setNewPassword(event.target.value)}
             />
+            <small className="account-security-help">
+              Use at least 8 characters.
+            </small>
           </label>
           <label className="auth-field" htmlFor="confirm-password">
             <span>Confirm new password</span>
@@ -112,7 +115,7 @@ function AccountSecurityPage() {
             </p>
           )}
           {success && (
-            <p className="account-security-success">
+            <p className="account-security-success" role="status">
               <CheckCircle2 size={14} /> Password updated.
             </p>
           )}
