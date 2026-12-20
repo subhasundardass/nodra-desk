@@ -96,7 +96,7 @@ export function TableField(props: FieldRendererProps) {
   }
 
   return (
-    <div className="form-catalogue-table-wrap">
+    <div className="form-catalogue-table-wrap metadata-child-table">
       {childDocType && childDefinitionQuery.isLoading ? (
         <p className="px-3 py-2 text-xs text-muted-foreground">Loading {childDocType} fields…</p>
       ) : childDocType && childDefinitionQuery.isError ? (
@@ -112,8 +112,8 @@ export function TableField(props: FieldRendererProps) {
           {childDocType ? "The child DocType has no renderable fields." : "Configure a child DocType in this Table field's options."}
         </p>
       ) : (
-        <div className="max-w-full overflow-x-auto">
-          <table className="form-catalogue-table">
+        <div className="max-w-full overflow-x-auto metadata-child-table-scroll">
+          <table className="form-catalogue-table metadata-child-table-grid">
             <thead>
               <tr>
                 <th style={{ width: 42 }}>#</th>
@@ -128,7 +128,7 @@ export function TableField(props: FieldRendererProps) {
             <tbody>
               {rows.map((row, index) => (
                 <tr key={String(row.__rowId ?? index)}>
-                  <td className="form-catalogue-row-number">{index + 1}</td>
+                  <td className="form-catalogue-row-number metadata-child-table-row-number">{index + 1}</td>
                   {columns.map((column) => {
                     if ("fieldname" in column) {
                       if (!isChildFieldVisible(column, row)) return <td key={column.fieldname} />;
@@ -159,7 +159,7 @@ export function TableField(props: FieldRendererProps) {
                       </td>
                     );
                   })}
-                  <td>
+                  <td className="metadata-child-table-row-actions">
                     <Button
                       type="button"
                       variant="ghost"
@@ -175,8 +175,9 @@ export function TableField(props: FieldRendererProps) {
               ))}
               {!rows.length ? (
                 <tr>
-                  <td colSpan={columns.length + 2} className="p-3 text-center text-xs text-[#777]">
-                    No rows
+                  <td colSpan={columns.length + 2} className="metadata-child-table-empty">
+                    <span>No rows added yet</span>
+                    <small>Use “Add row” to enter the first item.</small>
                   </td>
                 </tr>
               ) : null}
@@ -184,12 +185,13 @@ export function TableField(props: FieldRendererProps) {
           </table>
         </div>
       )}
-      <div className="flex min-h-9 items-center justify-between px-2 text-[10px] text-[#777]">
-        <span>{rows.length} rows</span>
+      <div className="metadata-child-table-footer">
+        <span className="metadata-child-table-count">{rows.length} {rows.length === 1 ? "row" : "rows"}</span>
         <Button
           type="button"
           size="sm"
           variant="outline"
+          className="metadata-child-table-add-button"
           disabled={disabled || Boolean(childDocType && (!childDefinitionQuery.data?.definition.is_child || childDefinitionQuery.isError))}
           onClick={addRow}
         >
