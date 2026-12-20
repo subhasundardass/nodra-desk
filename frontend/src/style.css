@@ -3723,6 +3723,72 @@ table.erp-data-table :focus-visible {
 }
 
 
+/* Tree navigation: the row itself controls expansion; no separate toggle column. */
+.tree-menu-row { gap: 0; }
+.tree-menu-item.has-children { cursor: pointer; }
+.tree-menu-disclosure {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 13px;
+  margin-left: auto;
+  color: #788795;
+  stroke-width: 1.8;
+  transition: transform 120ms ease;
+}
+.tree-menu-node.expanded > .tree-menu-row .tree-menu-disclosure { transform: rotate(90deg); }
+.tree-menu-item:disabled { opacity: .55; cursor: not-allowed; }
+
+.app-shell.sidebar-collapsed .tree-menu-node > .tree-menu-row:has(.tree-menu-item.has-children) { display: flex; }
+.app-shell.sidebar-collapsed .tree-menu-toggle,
+.app-shell.sidebar-collapsed .tree-menu-toggle-placeholder { display: none; }
+.app-shell.sidebar-collapsed .tree-menu-root > .tree-menu-node > .tree-menu-children {
+  position: absolute;
+  z-index: 30;
+  top: 0;
+  left: calc(100% + 5px);
+  display: block;
+  width: 196px;
+  margin: 0;
+  padding: 5px;
+  border: 1px solid #d2dbe3;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(20, 35, 50, .16);
+}
+.app-shell.sidebar-collapsed .tree-menu-root > .tree-menu-node { position: relative; }
+.app-shell.sidebar-collapsed .tree-menu-root > .tree-menu-node > .tree-menu-children .tree-menu-label {
+  display: inline;
+}
+.app-shell.sidebar-collapsed .tree-menu-root > .tree-menu-node > .tree-menu-children .tree-menu-item {
+  width: 100%;
+  height: 27px;
+  min-height: 27px;
+  justify-content: flex-start;
+  gap: 7px;
+  padding: 0 7px;
+  border: 1px solid transparent;
+}
+.app-shell.sidebar-collapsed .tree-menu-root > .tree-menu-node > .tree-menu-children .tree-menu-icon {
+  width: 14px;
+  height: 14px;
+}
+.app-shell.sidebar-collapsed .tree-menu-root > .tree-menu-node > .tree-menu-children .tree-menu-disclosure {
+  display: inline-block;
+}
+.app-shell.sidebar-collapsed .tree-menu-root > .tree-menu-node > .tree-menu-children .tree-menu-children {
+  position: static;
+  width: auto;
+  margin: 0 0 0 8px;
+  padding: 0 0 0 8px;
+  border: 0;
+  border-left: 1px solid #e0e6ec;
+  border-radius: 0;
+  box-shadow: none;
+}
+.app-shell.sidebar-collapsed .tree-menu-item.has-children .tree-menu-disclosure { display: none; }
+.app-shell.sidebar-collapsed .tree-menu-root > .tree-menu-node > .tree-menu-children .tree-menu-item.has-children .tree-menu-disclosure { display: inline-block; }
+.app-shell.sidebar-collapsed .tree-menu-item { position: relative; }
+
 /* Compact icon rail: keep collapsed navigation tight and borderless. */
 .app-shell.sidebar-collapsed .tree-menu {
   padding: 0;
