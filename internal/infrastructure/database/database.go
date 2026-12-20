@@ -67,7 +67,7 @@ func Open(ctx context.Context, cfg config.Config) (*Database, error) {
 }
 
 func secureSQLiteFile(name string) error {
-	if name == ":memory:" || strings.Contains(name, "mode=memory") {
+	if name == ":memory:" || strings.Contains(strings.ToLower(name), "mode=memory") {
 		return fmt.Errorf("production SQLite must use a persistent database file")
 	}
 	path := name
@@ -85,12 +85,23 @@ func secureSQLiteFile(name string) error {
 	if err != nil {
 		return fmt.Errorf("resolve SQLite database path: %w", err)
 	}
-	dirInfo, err := os.Stat(filepath.Dir(absolute))
+	dir := filepath.Dir(absolute)
+	dirInfo, err := os.Lstat(dir)
 	if err != nil {
 		return fmt.Errorf("inspect SQLite database directory: %w", err)
 	}
+	if dirInfo.Mode()&os.ModeSymlink != 0 || !dirInfo.IsDir() {
+		return fmt.Errorf("SQLite database parent must be a real directory, not a symlink or file")
+	}
 	if dirInfo.Mode().Perm()&0o077 != 0 {
-		return fmt.Errorf("SQLite database directory %q must not grant group or other permissions (run chmod 700)", filepath.Dir(absolute))
+		return fmt.Errorf("SQLite database directory %q must not grant group or other permissions (run chmod 700)", dir)
+	}
+	fileInfo, err := os.Lstat(absolute)
+	if err != nil {
+		return fmt.Errorf("inspect SQLite database file: %w", err)
+	}
+	if fileInfo.Mode()&os.ModeSymlink != 0 || !fileInfo.Mode().IsRegular() {
+		return fmt.Errorf("SQLite database path must be a regular file, not a symlink or special file")
 	}
 	if err := os.Chmod(absolute, 0o600); err != nil {
 		return fmt.Errorf("set SQLite database file permissions to 0600: %w", err)
