@@ -164,6 +164,21 @@ The server loads the authenticated user's roles from the database. Roles supplie
 
 > **Development/security note:** The current HTTP middleware exempts the demo Jobs list and create routes from bearer authentication. Review that behavior before exposing the Jobs demo endpoints in a production deployment.
 
+## Documentation
+
+Engineering documentation is maintained in [`docs/`](docs/README.md).
+
+Start with these guides:
+
+- [UI design system](docs/ui-design-system.md) — required standards for custom module UI and AI coding agents.
+- [Application modules](docs/application-modules.md) — module registration and lifecycle.
+- [Framework architecture](docs/architecture/framework.md) — current runtime and package boundaries.
+- [Metadata architecture](docs/architecture/metadata.md) — DocTypes, fields, validation, and publication.
+- [Storage architecture](docs/architecture/storage.md) — physical DocType tables and current compatibility limitations.
+- [Development seeding](docs/development-seeding.md) — explicit TestDocument demo data.
+
+The original framework plan and Phase 1 API description are retained as historical references; consult the current architecture and route implementation for actual behavior.
+
 ## Requirements
 
 - Go 1.26 or newer.
