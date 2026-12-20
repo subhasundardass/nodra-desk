@@ -1592,3 +1592,19 @@ input[type="number"],
   .document-list-pagination { align-items: flex-start; flex-direction: column; }
   .document-list-page-controls { width: 100%; justify-content: flex-end; }
 }
+
+.document-list-context {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 11px;
+  border-bottom: 1px solid #e1e5e9;
+  background: #fff;
+}
+.document-list-context h2 { margin: 0; color: #29333d; font-size: 12px; font-weight: 650; }
+.document-list-context p { margin: 2px 0 0; color: #7a838c; font-size: 10px; }
+.document-list-context > a { display: inline-flex; min-height: 25px; align-items: center; padding: 0 7px; border: 1px solid #d7e0e8; color: #075b9f; background: #f8fafc; font-size: 10px; text-decoration: none; white-space: nowrap; }
+.document-list-context > a:hover { border-color: #b9cbd9; background: #edf4fa; }
+.document-list-table td.is-numeric { text-align: right; font-variant-numeric: tabular-nums; }
