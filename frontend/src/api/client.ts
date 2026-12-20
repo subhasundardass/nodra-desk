@@ -93,7 +93,10 @@ export function getApiErrorMessage(error: unknown, fallback: string): string {
       ) return error.message;
       return "Your session has expired or is invalid. Please sign in again.";
     }
-    if (error.status === 403) {\n      if (error.message.toLowerCase().includes("user account is inactive")) return error.message;\n      return "You do not have permission to perform this action.";\n    }
+    if (error.status === 403) {
+      if (error.message.toLowerCase().includes("user account is inactive")) return error.message;
+      return "You do not have permission to perform this action.";
+    }
     return error.message || fallback;
   }
   return error instanceof Error ? error.message : fallback;
