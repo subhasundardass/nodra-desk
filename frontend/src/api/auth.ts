@@ -12,7 +12,12 @@ export type LoginResponse = {
   user: AuthUser;
 };
 
-export type CurrentSession = { user: AuthUser; expires_at: string };\n\nexport type ChangePasswordRequest = {
+export type CurrentSession = {
+  user: AuthUser;
+  expires_at: string;
+};
+
+export type ChangePasswordRequest = {
   current_password: string;
   new_password: string;
 };
@@ -33,11 +38,24 @@ export async function login(email: string, password: string): Promise<LoginRespo
   );
 }
 
+export async function getCurrentSession(token: string): Promise<CurrentSession> {
+  if (isDesktop()) {
+    const service = await desktopService();
+    return service.GetCurrentSession(token);
+  }
+  return readJSON(
+    await apiRequest("/api/v1/auth/me"),
+    "Could not validate your session.",
+  );
+}
+
 export async function changePassword(request: ChangePasswordRequest): Promise<void> {
   if (isDesktop()) {
-    throw new Error("Password changes are not available in the desktop client yet.");
+    const service = await desktopService();
+    await service.ChangePassword(sessionStorage.getItem("session_token") ?? "", request);
+    return;
   }
-  return readVoid(
+  await readVoid(
     await apiRequest("/api/v1/auth/change-password", {
       method: "POST",
       body: JSON.stringify(request),
@@ -50,6 +68,10 @@ export async function logout(token: string): Promise<void> {
   if (isDesktop()) {
     const service = await desktopService();
     await service.Logout(token);
+    return;
   }
-  if (!isDesktop()) {\n    await readVoid(await apiRequest("/api/v1/auth/logout", { method: "POST" }), "Could not sign out.");\n  }
+  await readVoid(
+    await apiRequest("/api/v1/auth/logout", { method: "POST" }),
+    "Could not sign out.",
+  );
 }
