@@ -21,7 +21,7 @@ export function TreeMenu({ items, selectedId, defaultExpandedIds = [], collapsed
     });
   }
 
-  function renderItems(nodes: TreeMenuItem[]): ReactNode {
+  function renderItems(nodes: TreeMenuItem[], depth = 0): ReactNode {
     return nodes.map((item) => {
       const hasChildren = Boolean(item.children?.length);
       const expanded = expandedIds.has(item.id);
@@ -39,14 +39,14 @@ export function TreeMenu({ items, selectedId, defaultExpandedIds = [], collapsed
               aria-selected={selected}
               aria-expanded={hasChildren ? expanded : undefined}
               disabled={item.disabled}
-              onClick={() => {\n                if (hasChildren) {\n                  toggleExpanded(item.id);\n                } else {\n                  if (collapsed) setExpandedIds(new Set());\n                  item.onSelect?.();\n                }\n              }}
+              onClick={() => {\n                if (hasChildren) {\n                  toggleExpanded(item.id, depth);\n                } else {\n                  if (collapsed) setExpandedIds(new Set());\n                  item.onSelect?.();\n                }\n              }}
             >
               {Icon ? <Icon className="tree-menu-icon" aria-hidden="true" /> : null}
               <span className="tree-menu-label">{item.label}</span>
               {hasChildren ? <ChevronRight className="tree-menu-disclosure" aria-hidden="true" /> : null}
             </button>
           </div>
-          {hasChildren && expanded ? <ul className="tree-menu-children">{renderItems(item.children!)}</ul> : null}
+          {hasChildren && expanded ? <ul className="tree-menu-children">{renderItems(item.children!, depth + 1)}</ul> : null}
         </li>
       );
     });
