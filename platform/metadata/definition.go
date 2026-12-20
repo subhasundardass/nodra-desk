@@ -215,9 +215,22 @@ func (d Definition) Validate() error {
 		add("naming_rule", "must be series, field, or hash")
 	}
 
-	if d.NamingRule == "series" &&
-		(d.NamingSeries == "" || !strings.Contains(d.NamingSeries, "#")) {
-		add("naming_series", "a series naming rule requires a pattern containing #")
+	if d.NamingRule == "series" {
+		hashGroups := 0
+		inHashes := false
+		for _, character := range d.NamingSeries {
+			if character == '#' {
+				if !inHashes {
+					hashGroups++
+				}
+				inHashes = true
+			} else {
+				inHashes = false
+			}
+		}
+		if d.NamingSeries == "" || hashGroups != 1 {
+			add("naming_series", "a series naming rule requires exactly one consecutive # placeholder group")
+		}
 	}
 
 	if d.NamingSeries != "" && !namingSeriesPattern.MatchString(d.NamingSeries) {
