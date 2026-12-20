@@ -48,6 +48,27 @@ func TestSecureSQLiteFileRejectsPermissiveDirectory(t *testing.T) {
 	}
 }
 
+func TestSecureSQLiteFileRejectsDatabaseSymlink(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("symlink creation requires platform-specific privileges on Windows")
+	}
+	dir := t.TempDir()
+	if err := os.Chmod(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	target := filepath.Join(dir, "real.db")
+	if err := os.WriteFile(target, []byte("test"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(dir, "nodra.db")
+	if err := os.Symlink(target, link); err != nil {
+		t.Fatal(err)
+	}
+	if err := secureSQLiteFile(link); err == nil {
+		t.Fatal("secureSQLiteFile() expected an error for a symlink")
+	}
+}
+
 func TestSecureSQLiteFileRejectsMemoryDatabase(t *testing.T) {
 	if err := secureSQLiteFile(":memory:"); err == nil {
 		t.Fatal("secureSQLiteFile() expected an error for an in-memory database")
