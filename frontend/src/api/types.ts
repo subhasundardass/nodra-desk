@@ -48,7 +48,7 @@ export type DocTypeWorkflowTransition = {
 export type DocTypeWorkflowDefinition = {
   state_field: string;
   states: DocTypeWorkflowState[];
-  transitions: DocTypeWorkflowTransition[];
+  transitions?: DocTypeWorkflowTransition[];
 };
 
 export type DocTypeDefinition = {
