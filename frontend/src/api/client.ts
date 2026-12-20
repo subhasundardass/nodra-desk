@@ -87,10 +87,13 @@ export async function readVoid(response: Response, fallback: string): Promise<vo
 export function getApiErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof ApiError) {
     if (error.status === 401) {
-      if (error.message.toLowerCase().includes("current password")) return error.message;
+      if (
+        error.message.toLowerCase().includes("current password") ||
+        error.message.toLowerCase().includes("invalid email or password")
+      ) return error.message;
       return "Your session has expired or is invalid. Please sign in again.";
     }
-    if (error.status === 403) return "You do not have permission to perform this action.";
+    if (error.status === 403) {\n      if (error.message.toLowerCase().includes("user account is inactive")) return error.message;\n      return "You do not have permission to perform this action.";\n    }
     return error.message || fallback;
   }
   return error instanceof Error ? error.message : fallback;
