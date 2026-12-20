@@ -2764,6 +2764,65 @@ textarea {
   cursor: wait;
 }
 
+
+/* Resources page: match the current metadata workspace visual language. */
+.resources-panel > .workspace-panel-heading {
+  min-height: 56px;
+  margin: 0;
+  padding: 11px 14px;
+  border-bottom: 1px solid #e1e6eb;
+  background: #fafbfd;
+}
+.resources-panel > .workspace-panel-heading h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #263746;
+}
+.resources-panel > .workspace-panel-heading h2 svg {
+  color: #58758e;
+}
+.resources-panel > .workspace-panel-heading p {
+  margin-top: 4px;
+  color: #687783;
+}
+.resources-panel > .max-w-full.overflow-x-auto {
+  width: 100%;
+  max-width: none;
+  overflow-x: auto;
+}
+.resources-panel .resources-table {
+  width: 100%;
+  min-width: 760px;
+  border: 0;
+}
+.resources-panel .resources-table td {
+  vertical-align: middle;
+}
+.resources-panel .resources-open-link {
+  display: inline-flex;
+  min-height: 26px;
+  align-items: center;
+  padding: 0 8px;
+  border: 1px solid #b8c8d6;
+  border-radius: 3px;
+  color: #245b84;
+  background: linear-gradient(to bottom, #fff 0%, #edf3f8 100%);
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.resources-panel .resources-open-link:hover {
+  border-color: #8fa9bf;
+  background: #e6eff6;
+}
+.resources-panel > .metadata-form-state,
+.resources-panel > .metadata-form-error {
+  margin: 0;
+  padding: 12px 14px;
+}
+
 /* DocType Manager: the section stays edge-to-edge; its content owns the inset. */
 .doctype-manager-panel > .workspace-panel-heading {
   min-height: 56px;
