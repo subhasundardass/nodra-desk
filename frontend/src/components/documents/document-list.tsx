@@ -173,7 +173,13 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
             >
               {availableOperators(fieldType).map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
             </select>
-            {field?.fieldtype === "Select" && selectOptions(field).length > 0 ? (
+            {fieldType === "Check" ? (
+              <select className="erp-input h-8 w-full px-2 text-xs" value={draft.value} onChange={(event) => updateColumnDraft(fieldname, { value: event.target.value })}>
+                <option value="">Any value</option>
+                <option value="true">Yes</option>
+                <option value="false">No</option>
+              </select>
+            ) : field?.fieldtype === "Select" && selectOptions(field).length > 0 ? (
               <select className="erp-input h-8 w-full px-2 text-xs" value={draft.value} onChange={(event) => updateColumnDraft(fieldname, { value: event.target.value })}>
                 <option value="">Select a value…</option>
                 {selectOptions(field).map((option) => <option key={option} value={option}>{option}</option>)}
