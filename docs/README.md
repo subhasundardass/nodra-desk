@@ -4,11 +4,14 @@ This folder contains the maintained engineering documentation for Nodra Desk.
 
 ## Start here
 
+- [AI development guide](ai-development-guide.md) — repository context and mandatory rules for AI coding agents.
 - [UI design system](ui-design-system.md) — required standards for developers and AI agents building custom application-module UI.
 - [Application modules](application-modules.md) — module contracts, registration, initialization, and shutdown.
 - [Architecture overview](architecture/framework.md) — current platform boundaries and request flow.
 - [Metadata and DocTypes](architecture/metadata.md) — DocType definitions, field types, publication, and validation.
 - [Document storage](architecture/storage.md) — physical DocType tables, framework columns, and current child-table compatibility behavior.
+
+The repository-level [llms.txt](../llms.txt) is the compact entry point for repository-aware AI tools.
 
 ## Development references
 
