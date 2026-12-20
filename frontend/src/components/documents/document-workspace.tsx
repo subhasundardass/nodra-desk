@@ -351,7 +351,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
             } else if (childField.fieldtype === "Datetime" && typeof value === "string" &&
                 !isValidDatetimeValue(value)) {
               nextErrors[errorKey] = childField.label + " must be a valid date and time.";
-
+            }
           }
         }
         if (Object.keys(nextErrors).some((key) => key.startsWith(`${field.fieldname}.`))) {
