@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertCircle, Check, FilePlus2, FileText, LoaderCircle, Search,
@@ -75,9 +76,9 @@ function statusLabel(status: number): string {
   return "Draft";
 }
 
-export type DocumentWorkspaceProps = { initialDocType?: string; initialDocumentName?: string; showDocTypeSelector?: boolean };
+export type DocumentWorkspaceProps = { initialDocType?: string; initialDocumentName?: string; showDocTypeSelector?: boolean; showDocumentList?: boolean };
 
-export function DocumentWorkspace({ initialDocType, initialDocumentName, showDocTypeSelector = true }: DocumentWorkspaceProps = {}) {
+export function DocumentWorkspace({ initialDocType, initialDocumentName, showDocTypeSelector = true, showDocumentList = true }: DocumentWorkspaceProps = {}) {
   const [selectedName, setSelectedName] = useState(initialDocType ?? "");
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [documentName, setDocumentName] = useState("");
@@ -394,6 +395,11 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
         eyebrow="WORKSPACE / APPLICATION RESOURCES"
         title="Document form"
         description="Create, load and manage documents using their published DocType definition."
+        actions={
+          <Link to="/documents" search={{ doctype: activeName || undefined }} className="inline-flex items-center gap-1 text-sm font-medium text-[#005fb8] hover:underline">
+            Back to documents
+          </Link>
+        }
       />
 
       <WorkspaceSection className="workspace-form-panel metadata-form-panel">
@@ -445,7 +451,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
               <span className="document-status">{statusLabel(docStatus)}</span>
             </div>
 
-            {!definition.is_single ? (
+            {showDocumentList && !definition.is_single ? (
               <DocumentList
                 key={activeName}
                 doctype={activeName}
