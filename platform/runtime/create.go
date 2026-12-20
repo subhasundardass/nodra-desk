@@ -43,7 +43,7 @@ func (r *Runtime) CreateWithResult(ctx context.Context, request Request) (string
 
 	// Validate caller-supplied values, including read-only restrictions.
 	if err := r.validateDocument(ctx, document, request.Values); err != nil {
-		return err
+		return "", err
 	}
 
 	if r.hooks != nil {
