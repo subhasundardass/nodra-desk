@@ -339,6 +339,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
     );
 
     setBusy(true);
+    setBusyAction("save");
     setFeedback(null);
     try {
       if (isExisting) {
@@ -357,13 +358,16 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
       setFeedback({ kind: "error", message: getApiErrorMessage(error, "Could not save document.") });
     } finally {
       setBusy(false);
-      setBusyAction(null);
     }
   }
 
   async function runLifecycleAction(action: "submit" | "cancel" | "delete") {
     if (!activeName || (!definition?.is_single && !documentName.trim())) return;
     const name = definition?.is_single ? definition.name : documentName.trim();
+    if (action === "submit" && isDirty) {
+      setFeedback({ kind: "error", message: "Save your changes before submitting this document." });
+      return;
+    }
     const prompts = {
       submit: "Submit this document? It will become read-only.",
       cancel: "Cancel this submitted document?",
@@ -372,7 +376,6 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
     if (!window.confirm(prompts[action])) return;
 
     setBusy(true);
-    setBusyAction(action);
     setFeedback(null);
     try {
       if (action === "submit") {
@@ -395,6 +398,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
       setFeedback({ kind: "error", message: getApiErrorMessage(error, `Could not ${action} document.`) });
     } finally {
       setBusy(false);
+      setBusyAction(null);
     }
   }
 
@@ -508,15 +512,29 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
                   <FilePlus2 size={14} /> New
                 </Button>
               ) : null}
-undefined
+              {!readOnly ? (
+                <Button type="button" disabled={busy} onClick={saveDocument}>
+                  {busyAction === "save" ? <LoaderCircle size={14} className="animate-spin" /> : <Save size={14} />}
+                  {busyAction === "save" ? "Saving…" : "Save"}
+                </Button>
+              ) : null}
               {isExisting && definition.is_submittable && docStatus === 0 ? (
-undefined
+                <Button type="button" disabled={busy} onClick={() => runLifecycleAction("submit")}>
+                  {busyAction === "submit" ? <LoaderCircle size={14} className="animate-spin" /> : <Send size={14} />}
+                  {busyAction === "submit" ? "Submitting…" : "Submit"}
+                </Button>
               ) : null}
               {isExisting && definition.is_submittable && docStatus === 1 ? (
-undefined
+                <Button type="button" variant="outline" disabled={busy} onClick={() => runLifecycleAction("cancel")}>
+                  {busyAction === "cancel" ? <LoaderCircle size={14} className="animate-spin" /> : <Ban size={14} />}
+                  {busyAction === "cancel" ? "Cancelling…" : "Cancel"}
+                </Button>
               ) : null}
               {isExisting && docStatus === 0 ? (
-undefined
+                <Button type="button" variant="destructive" disabled={busy} onClick={() => runLifecycleAction("delete")}>
+                  {busyAction === "delete" ? <LoaderCircle size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                  {busyAction === "delete" ? "Deleting…" : "Delete"}
+                </Button>
               ) : null}
             </div>
 
