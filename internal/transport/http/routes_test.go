@@ -329,3 +329,48 @@ func TestProfileUpdateRoute(t *testing.T) {
 		}
 	})
 }
+
+func TestAllNonPublicHTTPRoutesRequireAuthentication(t *testing.T) {
+	server := New(nil, nil, nil, nil)
+	routes := []struct {
+		method string
+		path   string
+	}{
+		{http.MethodGet, "/api/v1/auth/me"},
+		{http.MethodPost, "/api/v1/auth/logout"},
+		{http.MethodPost, "/api/v1/auth/change-password"},
+		{http.MethodPut, "/api/v1/auth/profile"},
+		{http.MethodGet, "/api/v1/background-jobs"},
+		{http.MethodPost, "/api/v1/background-jobs"},
+		{http.MethodGet, "/api/v1/background-jobs/job-1"},
+		{http.MethodPost, "/api/v1/background-jobs/job-1/cancel"},
+		{http.MethodPost, "/api/v1/background-schedules"},
+		{http.MethodDelete, "/api/v1/background-schedules/schedule-1"},
+		{http.MethodGet, "/api/v1/meta/doctypes"},
+		{http.MethodGet, "/api/v1/meta/doctypes/catalog"},
+		{http.MethodPost, "/api/v1/meta/doctypes/publish"},
+		{http.MethodGet, "/api/v1/meta/doctypes/Example"},
+		{http.MethodPost, "/api/v1/meta/doctypes/validate"},
+		{http.MethodPost, "/api/v1/meta/doctypes/Example/migration-plan"},
+		{http.MethodGet, "/api/v1/links/Example"},
+		{http.MethodGet, "/api/v1/documents/Example"},
+		{http.MethodGet, "/api/v1/documents/Example/DOC-1"},
+		{http.MethodPost, "/api/v1/documents/Example"},
+		{http.MethodPut, "/api/v1/documents/Example/DOC-1"},
+		{http.MethodDelete, "/api/v1/documents/Example/DOC-1"},
+		{http.MethodPost, "/api/v1/methods/Example.run"},
+		{http.MethodPost, "/api/v1/documents/Example/DOC-1/submit"},
+		{http.MethodPost, "/api/v1/documents/Example/DOC-1/cancel"},
+	}
+	for _, route := range routes {
+		t.Run(route.method+" "+route.path, func(t *testing.T) {
+			request := httptest.NewRequest(route.method, route.path, nil)
+			response := httptest.NewRecorder()
+			server.Handler().ServeHTTP(response, request)
+			if response.Code != http.StatusUnauthorized {
+				t.Fatalf("expected unauthenticated route to return %d, got %d: %s",
+					http.StatusUnauthorized, response.Code, response.Body.String())
+			}
+		})
+	}
+}
