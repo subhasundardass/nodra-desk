@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen, ShieldCheck, UserRound } from "lucide-react";
 import {
   WorkspaceTabs,
   type WorkspaceTab,
@@ -106,6 +106,7 @@ function RootComponent() {
       ? `/doctype-form:${selectedDocType}`
       : activeRoute;
   const [tabs, setTabs] = useState<WorkspaceTab[]>([]);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const currentSession = readSession();
 
   async function signOut() {
@@ -259,19 +260,68 @@ function RootComponent() {
             <span className="topbar-current">{currentPage}</span>
           </div>
           <div className="topbar-account">
-            <span className="topbar-user">
-              {currentSession.user?.email ?? "Signed in"}
-            </span>
-            <Link to="/account/security" className="topbar-account-link">
-              Account security
-            </Link>
             <button
               type="button"
-              className="topbar-signout"
-              onClick={() => void signOut()}
+              className="topbar-account-trigger"
+              aria-haspopup="menu"
+              aria-expanded={accountMenuOpen}
+              aria-label="Open account menu"
+              onClick={() => setAccountMenuOpen((open) => !open)}
             >
-              Sign out
+              <span className="topbar-account-avatar" aria-hidden="true">
+                {(currentSession.user?.email?.[0] ?? "U").toUpperCase()}
+              </span>
+              <span className="topbar-account-identity">
+                <strong>{currentSession.user?.email ?? "Signed in"}</strong>
+                <small>{currentSession.user?.roles?.[0] ?? "User"}</small>
+              </span>
+              <ChevronDown size={14} aria-hidden="true" />
             </button>
+            {accountMenuOpen && (
+              <div className="account-menu" role="menu" aria-label="Account">
+                <div className="account-menu-heading">
+                  <span className="account-menu-avatar" aria-hidden="true">
+                    {(currentSession.user?.email?.[0] ?? "U").toUpperCase()}
+                  </span>
+                  <span>
+                    <strong>{currentSession.user?.email ?? "Signed in"}</strong>
+                    <small>Signed-in account</small>
+                  </span>
+                </div>
+                <div className="account-menu-divider" />
+                <Link
+                  to="/account/profile"
+                  className="account-menu-item"
+                  role="menuitem"
+                  onClick={() => setAccountMenuOpen(false)}
+                >
+                  <UserRound size={15} aria-hidden="true" />
+                  Profile
+                </Link>
+                <Link
+                  to="/account/security"
+                  className="account-menu-item"
+                  role="menuitem"
+                  onClick={() => setAccountMenuOpen(false)}
+                >
+                  <ShieldCheck size={15} aria-hidden="true" />
+                  Change password
+                </Link>
+                <div className="account-menu-divider" />
+                <button
+                  type="button"
+                  className="account-menu-item account-menu-signout"
+                  role="menuitem"
+                  onClick={() => {
+                    setAccountMenuOpen(false);
+                    void signOut();
+                  }}
+                >
+                  <LogOut size={15} aria-hidden="true" />
+                  Sign out
+                </button>
+              </div>
+            )}
           </div>
         </header>
 
