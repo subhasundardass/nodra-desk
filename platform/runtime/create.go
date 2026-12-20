@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/incurl/nodra-desk/platform/documents"
+	"github.com/incurl/nodra-desk/platform/metadata"
 )
 
 // Create validates, authorizes, and persists a new document.
@@ -25,6 +26,14 @@ func (r *Runtime) Create(ctx context.Context, request Request) error {
 
 	document := documents.NewDocument(request.Resource, request.Values)
 	document.Name = documentName
+	if document.Values == nil {
+		document.Values = make(map[string]any)
+	}
+	for _, field := range publishedDefinition.Fields {
+		if _, exists := document.Values[field.Fieldname]; !exists && field.Default != nil {
+			document.Values[field.Fieldname] = metadata.CloneFieldDefault(field.Default)
+		}
+	}
 
 	// Validate caller-supplied values, including read-only restrictions.
 	if err := r.validateDocument(ctx, document, request.Values); err != nil {
