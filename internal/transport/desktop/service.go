@@ -36,6 +36,18 @@ func (s *Service) Login(ctx context.Context, request platformauth.LoginRequest) 
 	return s.auth.Login(ctx, request)
 }
 
+func (s *Service) GetCurrentSession(ctx context.Context, token string) (platformauth.SessionDTO, error) {
+	if s.auth == nil { return platformauth.SessionDTO{}, errors.New("authentication service is required") }
+	return s.auth.CurrentSession(ctx, token)
+}
+
+func (s *Service) ChangePassword(ctx context.Context, token string, request platformauth.ChangePasswordRequest) error {
+	if s.auth == nil { return errors.New("authentication service is required") }
+	user, err := s.auth.Authenticate(ctx, token)
+	if err != nil { return err }
+	return s.auth.ChangePassword(ctx, user.ID, request)
+}
+
 func (s *Service) Logout(ctx context.Context, token string) error {
 	if s.auth == nil { return errors.New("authentication service is required") }
 	return s.auth.Logout(ctx, token)
