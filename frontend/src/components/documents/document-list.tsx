@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronUp, Filter, LoaderCircle, Search } from "lucide-react";
 
-import { listDocuments } from "../../api";
+import { getApiErrorMessage, listDocuments } from "../../api";
 import type { DocTypeFieldDefinition } from "../../api";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -191,7 +191,7 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
           <LoaderCircle size={14} className="animate-spin" /> Loading documents…
         </p>
       ) : query.isError ? (
-        <p className="px-3 py-6 text-xs text-red-700" role="alert">{query.error.message}</p>
+        <p className="px-3 py-6 text-xs text-red-700" role="alert">{getApiErrorMessage(query.error, "Could not load documents")}</p>
       ) : (
         <div className="max-w-full overflow-x-auto">
           <table className="form-catalogue-table">
