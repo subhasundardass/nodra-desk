@@ -768,6 +768,9 @@ html, body, #root { min-width: 960px; }
 .form-catalogue-row-number { color: #777; font-size: 11px; text-align: center; }
 .form-catalogue-table-footer { display: flex; min-height: 29px; align-items: center; justify-content: space-between; padding: 0 9px; background: #fafafa; color: #777; font-size: 10px; }
 .form-catalogue-table-footer strong { color: #555; font-weight: 500; }
+.document-column-filter-row th { padding: 5px 6px; border-bottom: 1px solid #dedede; background: #fafafa; vertical-align: top; }
+.document-column-filter-row select, .document-column-filter-row input { min-width: 0; font-size: 10px; font-weight: 500; }
+.document-column-filter-row input { width: 100%; }
 .form-catalogue-footer { padding: 2px 1px; color: #777; font-size: 10px; text-align: right; }
 @media (max-width: 1200px) {
   .form-catalogue-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
