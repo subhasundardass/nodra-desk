@@ -20,7 +20,7 @@ export async function createDocument(
 ): Promise<string> {
   if (isDesktop()) {
     const service = await desktopService();
-    return service.CreateDocument(sessionToken(), doctype, name, values) as Promise<string>;
+    return service.CreateDocument(sessionToken(), doctype, name, values) as unknown as Promise<string>;
   }
 
   const result = await readJSON<{ doctype: string; name: string }>(
