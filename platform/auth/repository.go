@@ -20,7 +20,12 @@ var (
 
 type User struct {
 	ID           int
+	Name         string
 	Email        string
+	Phone        string
+	Timezone     string
+	Language     string
+	ProfileImage string
 	PasswordHash string
 	Active       bool
 	Roles        []Role
@@ -217,7 +222,12 @@ func (r *Repository) DeleteUserSessions(
 func mapUser(record *ent.User) User {
 	result := User{
 		ID:           record.ID,
+		Name:         record.Name,
 		Email:        record.Email,
+		Phone:        record.Phone,
+		Timezone:     record.Timezone,
+		Language:     record.Language,
+		ProfileImage: record.ProfileImage,
 		PasswordHash: record.PasswordHash,
 		Active:       record.Active,
 		Roles:        make([]Role, 0, len(record.Edges.Roles)),
