@@ -310,6 +310,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
 
             {!definition.is_single ? (
               <DocumentList
+                key={activeName}
                 doctype={activeName}
                 fields={definition.fields}
                 onOpen={(name) => {
