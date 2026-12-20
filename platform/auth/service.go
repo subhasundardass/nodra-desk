@@ -208,8 +208,13 @@ func toUserDTO(user User) UserDTO {
 	}
 
 	return UserDTO{
-		ID:    user.ID,
-		Email: user.Email,
-		Roles: roles,
+		ID:           user.ID,
+		Name:         user.Name,
+		Email:        user.Email,
+		Phone:        user.Phone,
+		Timezone:     user.Timezone,
+		Language:     user.Language,
+		ProfileImage: user.ProfileImage,
+		Roles:        roles,
 	}
 }
