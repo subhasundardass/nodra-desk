@@ -1,5 +1,4 @@
 import type { LinkOption } from "../ui/link-field";
-import type { DocTypeFieldDefinition } from "../../api/types";
 
 export type { DocTypeFieldDefinition } from "../../api/types";
 
