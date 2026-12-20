@@ -25,8 +25,17 @@ export type LoginResponse = {
 };
 
 export type CurrentSession = {
+  id: number;
   user: AuthUser;
+  created_at: string;
   expires_at: string;
+};
+
+export type SessionInfo = {
+  id: number;
+  created_at: string;
+  expires_at: string;
+  current: boolean;
 };
 
 export type UpdateProfileRequest = {
@@ -119,5 +128,28 @@ export async function logout(token: string): Promise<void> {
   await readVoid(
     await apiRequest("/api/v1/auth/logout", { method: "POST" }),
     "Could not sign out.",
+  );
+}
+
+export async function listSessions(): Promise<SessionInfo[]> {
+  if (isDesktop()) {
+    const service = await desktopService();
+    return service.ListSessions(sessionToken());
+  }
+  return readJSON(
+    await apiRequest("/api/v1/auth/sessions"),
+    "Could not load active sessions.",
+  );
+}
+
+export async function revokeSession(sessionId: number): Promise<void> {
+  if (isDesktop()) {
+    const service = await desktopService();
+    await service.RevokeSession(sessionToken(), sessionId);
+    return;
+  }
+  await readVoid(
+    await apiRequest("/api/v1/auth/sessions/" + sessionId, { method: "DELETE" }),
+    "Could not revoke the session.",
   );
 }
