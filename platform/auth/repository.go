@@ -42,6 +42,7 @@ type Session struct {
 	TokenHash string
 	User      User
 	ExpiresAt time.Time
+	CreatedAt time.Time
 }
 
 type Repository struct {
@@ -175,7 +176,67 @@ func (r *Repository) FindSessionByTokenHash(
 		TokenHash: record.TokenHash,
 		User:      mapUser(record.Edges.User),
 		ExpiresAt: record.ExpiresAt,
+		CreatedAt: record.CreatedAt,
 	}, nil
+}
+
+// RefreshSessionExpiry extends an active session's idle expiry without extending its absolute lifetime.
+func (r *Repository) RefreshSessionExpiry(ctx context.Context, tokenHash string, now, expiresAt time.Time) error {
+	if r == nil || r.client == nil {
+		return errors.New("authentication database is not configured")
+	}
+	updated, err := r.client.Session.Update().
+		Where(session.TokenHashEQ(tokenHash), session.ExpiresAtGT(now)).
+		SetExpiresAt(expiresAt).
+		Save(ctx)
+	if err != nil {
+		return fmt.Errorf("refresh session expiry: %w", err)
+	}
+	if updated == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// ListActiveUserSessions returns only unexpired sessions owned by the user.
+func (r *Repository) ListActiveUserSessions(ctx context.Context, userID int, now time.Time) ([]Session, error) {
+	if r == nil || r.client == nil {
+		return nil, errors.New("authentication database is not configured")
+	}
+	if userID <= 0 {
+		return nil, errors.New("valid user ID is required")
+	}
+	records, err := r.client.Session.Query().
+		Where(session.HasUserWith(user.IDEQ(userID)), session.ExpiresAtGT(now)).
+		All(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list active user sessions: %w", err)
+	}
+	result := make([]Session, 0, len(records))
+	for _, record := range records {
+		result = append(result, Session{ID: record.ID, ExpiresAt: record.ExpiresAt, CreatedAt: record.CreatedAt})
+	}
+	return result, nil
+}
+
+// DeleteSessionForUser revokes a session only when it belongs to the given user.
+func (r *Repository) DeleteSessionForUser(ctx context.Context, userID, sessionID int) error {
+	if r == nil || r.client == nil {
+		return errors.New("authentication database is not configured")
+	}
+	if userID <= 0 || sessionID <= 0 {
+		return errors.New("valid user and session IDs are required")
+	}
+	deleted, err := r.client.Session.Delete().
+		Where(session.IDEQ(sessionID), session.HasUserWith(user.IDEQ(userID))).
+		Exec(ctx)
+	if err != nil {
+		return fmt.Errorf("revoke session: %w", err)
+	}
+	if deleted == 0 {
+		return ErrNotFound
+	}
+	return nil
 }
 
 func (r *Repository) DeleteSessionByTokenHash(
