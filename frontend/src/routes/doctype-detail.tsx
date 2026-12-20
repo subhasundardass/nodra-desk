@@ -67,7 +67,7 @@ function DocTypeDetailPage() {
   if (!entry || !definition) {
     return (
       <div className="workspace-page">
-        <WorkspaceHeader title={doctype} description="This DocType definition is not present in the configured project directory." />
+        <WorkspaceHeader eyebrow="DEVELOPMENT / METADATA" title={doctype} description="This DocType definition is not present in the configured project directory." />
         <WorkspaceSection><Link to="/doctype-manager" className="inline-flex items-center gap-1 text-sm text-[#005fb8]"><ArrowLeft size={14} /> Back to DocType Manager</Link></WorkspaceSection>
       </div>
     );
@@ -84,6 +84,7 @@ function DocTypeDetailPage() {
   return (
     <div className="workspace-page">
       <WorkspaceHeader
+        eyebrow="DEVELOPMENT / METADATA"
         title={definition.name}
         description={definition.description || `DocType metadata · ${definition.module}`}
         actions={
