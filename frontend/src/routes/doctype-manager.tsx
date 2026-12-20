@@ -57,7 +57,7 @@ function DocTypeManagerPage() {
           </div>
           <button
             type="button"
-            className="workspace-secondary-button"
+            className="doctype-manager-refresh-button"
             onClick={() => void query.refetch()}
             disabled={query.isFetching}
           >
