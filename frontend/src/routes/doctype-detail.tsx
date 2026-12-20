@@ -134,7 +134,7 @@ function DocTypeDetailPage() {
         <div className="workspace-panel-heading"><div><h2><Layers3 size={15} /> Fields</h2><p>{definition.fields.length} field definitions</p></div></div>
         <div className="max-w-full overflow-x-auto">
           <table className="form-catalogue-table">
-            <thead><tr><th>Fieldname</th><th>Label</th><th>Type</th><th>Required</th><th>Read only</th><th>List view</th><th>Options</th></tr></thead>
+            <thead><tr><th>Fieldname</th><th>Label</th><th>Type</th><th>Required</th><th>Read only</th><th>Hidden</th><th>Depends on</th><th>Default</th><th>List view</th><th>Options</th></tr></thead>
             <tbody>
               {definition.fields.map((field) => (
                 <tr key={field.fieldname}>
@@ -143,6 +143,9 @@ function DocTypeDetailPage() {
                   <td>{field.fieldtype}</td>
                   <td>{field.reqd ? "Yes" : "No"}</td>
                   <td>{field.read_only ? "Yes" : "No"}</td>
+                  <td>{field.hidden ? "Yes" : "No"}</td>
+                  <td className="text-xs">{field.depends_on ? `${field.depends_on}${field.depends_on_value !== undefined ? ` = ${field.depends_on_value}` : " is set"}` : "—"}</td>
+                  <td className="max-w-[180px] whitespace-normal text-xs">{field.default === undefined ? "—" : JSON.stringify(field.default)}</td>
                   <td>{field.in_list_view ? "Yes" : "No"}</td>
                   <td className="max-w-[240px] whitespace-normal text-xs">{Array.isArray(field.options) ? field.options.join(", ") : typeof field.options === "string" ? field.options : "—"}</td>
                 </tr>
