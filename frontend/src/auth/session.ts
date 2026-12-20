@@ -19,8 +19,7 @@ export function clearSession() {
 
 export function readSession(): { token: string; user: AuthUser | null } {
   const token = sessionToken();
-  const expiry = sessionStorage.getItem(EXPIRY_KEY);
-  if (!token || (expiry && Date.parse(expiry) <= Date.now())) {
+  if (!token) {
     clearSession();
     return { token: "", user: null };
   }
