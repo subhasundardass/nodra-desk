@@ -2414,3 +2414,270 @@ textarea {
   .erp-toolbar-trailing { margin-left: auto; }
   .workspace-view-switcher { max-width: 100%; overflow-x: auto; }
 }
+
+/* --------------------------------------------------------------------------
+   Design system · Stage 3: document lists and data tables
+   -------------------------------------------------------------------------- */
+.document-list {
+  overflow: hidden;
+  border: 1px solid #d7dfe7;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(28, 45, 62, 0.045);
+}
+
+.document-list-toolbar {
+  min-height: 54px;
+  gap: 12px 18px;
+  padding: 8px 12px;
+  border-bottom-color: #dce3e9;
+  background: linear-gradient(180deg, #fff 0%, #fafbfd 100%);
+}
+
+.document-list-heading { gap: 3px; }
+.document-list-heading h3 {
+  color: #263746;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.document-list-heading p {
+  color: #778594;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.document-list-tools { gap: 7px; }
+.document-list-search { width: min(270px, 42vw); }
+.document-list-search-input {
+  height: 30px !important;
+  padding-right: 9px;
+  border-color: #cfd9e2 !important;
+  border-radius: 3px !important;
+  color: #344454;
+  font-size: 12px !important;
+  box-shadow: inset 0 1px 2px rgba(25, 43, 60, 0.035);
+}
+.document-list-search-input:focus {
+  border-color: #8eacc7 !important;
+  box-shadow: 0 0 0 2px rgba(45, 111, 168, 0.1) !important;
+}
+.document-list-tools > button {
+  height: 30px;
+  padding: 0 9px;
+  border-color: #d1dbe4;
+  border-radius: 3px;
+  color: #435566;
+  background: #fff;
+  font-size: 11px;
+}
+
+.document-list-table-wrap {
+  max-width: 100%;
+  overflow: auto;
+  scrollbar-color: #c4ced8 #f3f5f7;
+  scrollbar-width: thin;
+}
+.document-list-table {
+  min-width: 780px;
+  border-spacing: 0;
+}
+.document-list-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+.document-list-table th {
+  height: 36px;
+  padding: 0 10px;
+  border-right: 1px solid #d5dee7;
+  border-bottom: 1px solid #aebdcb;
+  color: #263b4e;
+  background: linear-gradient(180deg, #f7f9fb 0%, #e7edf3 100%);
+  box-shadow: inset 0 1px 0 #fff;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+.document-list-table th > div { min-height: 35px; }
+.document-list-table th:first-child { min-width: 200px; }
+.document-list-table th.document-list-meta-column { min-width: 104px; }
+
+.document-list-sort {
+  min-height: 28px;
+  color: #263b4e;
+  font-size: inherit;
+  font-weight: 650;
+}
+.document-list-sort:focus-visible,
+.document-column-menu-trigger:focus-visible {
+  outline: 2px solid #6e9fc7;
+  outline-offset: 1px;
+}
+
+.document-column-menu-trigger {
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  color: #65798b;
+  background: transparent;
+}
+.document-column-menu-trigger:hover,
+.document-column-menu-trigger[aria-expanded="true"] {
+  border-color: #c5d3e0;
+  color: #174f80;
+  background: #f7fbff;
+}
+.document-column-menu-trigger.is-filtered {
+  border-color: #9ebbd4;
+  color: #075b9f;
+  background: #eaf3fb;
+}
+
+.document-list-table td {
+  height: 37px;
+  padding: 5px 10px;
+  border-right: 1px solid #edf1f4;
+  border-bottom: 1px solid #e5eaef;
+  color: #3c4b59;
+  font-size: 12px;
+  font-weight: 450;
+  line-height: 1.35;
+}
+.document-list-table tbody tr:nth-child(even) td { background: #f8fafc; }
+.document-list-table tbody tr:hover td {
+  background: #edf5fc;
+  border-bottom-color: #d9e6f1;
+}
+.document-list-table tbody tr:focus-within td {
+  background: #f0f6fb;
+}
+.document-list-table td.is-numeric {
+  color: #34495c;
+  font-variant-numeric: tabular-nums;
+}
+.document-list-record-link {
+  max-width: 340px;
+  color: #075b9f;
+  font-size: 12px;
+  font-weight: 650;
+}
+.document-list-record-link:focus-visible {
+  border-radius: 1px;
+  outline: 2px solid #79a8d0;
+  outline-offset: 2px;
+}
+
+.document-list-status {
+  min-height: 20px;
+  padding: 0 8px;
+  border-radius: 2px;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.005em;
+}
+.document-list-status.is-submitted {
+  border-color: #c3dfce;
+  color: #24623e;
+  background: #edf7f0;
+}
+.document-list-status.is-cancelled {
+  border-color: #e4caca;
+  color: #8c4145;
+  background: #fbf0f0;
+}
+.document-list-status.is-draft {
+  border-color: #e4dfc9;
+  color: #76683e;
+  background: #faf7eb;
+}
+
+.document-list-table td[colspan] {
+  height: 88px;
+  color: #758392;
+  background: #fbfcfd;
+  font-size: 12px;
+  text-align: center;
+}
+
+.document-list-pagination {
+  min-height: 42px;
+  padding: 6px 12px;
+  border-top: 1px solid #dce3e9;
+  color: #718090;
+  background: #f7f9fb;
+  font-size: 11px;
+}
+.document-list-range { font-variant-numeric: tabular-nums; }
+.document-list-page-controls { gap: 8px; }
+.document-list-page-controls > span {
+  min-width: 86px;
+  color: #425466;
+  font-size: 11px;
+  font-weight: 550;
+}
+.document-list-page-controls button {
+  min-width: 66px;
+  height: 28px;
+  padding: 0 9px;
+  border-color: #cfd9e2;
+  border-radius: 3px;
+  color: #435566;
+  background: #fff;
+  font-size: 11px;
+}
+.document-list-page-controls button:not(:disabled):hover {
+  border-color: #aebfd0;
+  color: #174f80;
+  background: #edf4fa;
+}
+.document-list-page-controls button:disabled {
+  color: #a0aab4;
+  background: #f7f8f9;
+  opacity: 1;
+}
+
+.document-column-menu {
+  border: 1px solid #c6d2dd;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: 0 10px 28px rgba(26, 44, 62, 0.18);
+}
+.document-column-menu-title {
+  padding-bottom: 7px;
+  border-bottom: 1px solid #e5ebf0;
+  color: #263b4e;
+  font-size: 13px;
+  font-weight: 650;
+}
+.document-column-menu-action {
+  border-radius: 2px;
+  color: #435566;
+  font-size: 12px;
+}
+.document-column-menu-label {
+  color: #68798a;
+  font-size: 11px;
+  font-weight: 600;
+}
+.document-column-menu-footer {
+  padding-top: 7px;
+  border-top: 1px solid #e5ebf0;
+}
+.document-column-menu-hint {
+  color: #6e8192;
+  font-size: 11px;
+}
+
+@media (max-width: 620px) {
+  .document-list-toolbar { padding: 9px 10px; }
+  .document-list-search { width: 100%; }
+  .document-list-tools { width: 100%; }
+  .document-list-tools > button { margin-left: auto; }
+  .document-list-table { min-width: 720px; }
+  .document-list-pagination { gap: 8px; }
+}
