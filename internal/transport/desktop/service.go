@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 
-	transportjobs "github.com/incurl/nodra-desk/internal/transport/jobs"
 	"github.com/incurl/nodra-desk/platform/documents"
 	platformauth "github.com/incurl/nodra-desk/platform/auth"
 	"github.com/incurl/nodra-desk/platform/metadata"
@@ -12,23 +11,21 @@ import (
 )
 
 type Service struct {
-	jobs     transportjobs.Service
 	auth     *platformauth.Service
 	metadata *metadata.Service
 	runtime  *platformruntime.Runtime
 }
 
 func NewService(
-	jobService transportjobs.Service,
 	authService *platformauth.Service,
 	runtimeService *platformruntime.Runtime,
-	metadataServices ...*metadata.Service,
+	metadataService *metadata.Service,
 ) *Service {
-	service := &Service{jobs: jobService, auth: authService, runtime: runtimeService}
-	if len(metadataServices) > 0 {
-		service.metadata = metadataServices[0]
+	return &Service{
+		auth:     authService,
+		runtime:  runtimeService,
+		metadata: metadataService,
 	}
-	return service
 }
 
 func (s *Service) Login(ctx context.Context, request platformauth.LoginRequest) (platformauth.LoginResponse, error) {
@@ -51,21 +48,6 @@ func (s *Service) ChangePassword(ctx context.Context, token string, request plat
 func (s *Service) Logout(ctx context.Context, token string) error {
 	if s.auth == nil { return errors.New("authentication service is required") }
 	return s.auth.Logout(ctx, token)
-}
-
-func (s *Service) GetJobs(ctx context.Context, limit, offset int) ([]transportjobs.DTO, error) {
-	if s.jobs == nil { return nil, errors.New("jobs service is required") }
-	return s.jobs.List(ctx, limit, offset)
-}
-
-func (s *Service) CreateJob(ctx context.Context, name string, input map[string]any) (transportjobs.DTO, error) {
-	if s.jobs == nil { return transportjobs.DTO{}, errors.New("jobs service is required") }
-	return s.jobs.Create(ctx, name, input)
-}
-
-func (s *Service) CancelJob(ctx context.Context, id int) error {
-	if s.jobs == nil { return errors.New("jobs service is required") }
-	return s.jobs.Cancel(ctx, id)
 }
 
 func (s *Service) GetDocTypes(ctx context.Context, token string) ([]metadata.VersionedDefinition, error) {
