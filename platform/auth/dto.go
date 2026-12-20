@@ -39,8 +39,18 @@ type UpdateProfileRequest struct {
 
 // SessionDTO represents the current authenticated session.
 type SessionDTO struct {
+	ID        int       `json:"id"`
 	User      UserDTO   `json:"user"`
+	CreatedAt time.Time `json:"created_at"`
 	ExpiresAt time.Time `json:"expires_at"`
+}
+
+// SessionInfoDTO exposes safe metadata for one active login session.
+type SessionInfoDTO struct {
+	ID        int       `json:"id"`
+	CreatedAt time.Time `json:"created_at"`
+	ExpiresAt time.Time `json:"expires_at"`
+	Current   bool      `json:"current"`
 }
 
 // ChangePasswordRequest contains the current and new passwords.
