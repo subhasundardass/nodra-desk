@@ -86,6 +86,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
   const [isExisting, setIsExisting] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState<"save" | "submit" | "cancel" | "delete" | null>(null);
   const [feedback, setFeedback] = useState<{ kind: "success" | "error"; message: string } | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const queryClient = useQueryClient();
@@ -356,6 +357,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
       setFeedback({ kind: "error", message: getApiErrorMessage(error, "Could not save document.") });
     } finally {
       setBusy(false);
+      setBusyAction(null);
     }
   }
 
@@ -370,6 +372,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
     if (!window.confirm(prompts[action])) return;
 
     setBusy(true);
+    setBusyAction(action);
     setFeedback(null);
     try {
       if (action === "submit") {
@@ -505,26 +508,15 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
                   <FilePlus2 size={14} /> New
                 </Button>
               ) : null}
-              {!readOnly ? (
-                <Button type="button" disabled={busy} onClick={saveDocument}>
-                  {busy ? <LoaderCircle size={14} className="animate-spin" /> : <Save size={14} />}
-                  Save
-                </Button>
-              ) : null}
+undefined
               {isExisting && definition.is_submittable && docStatus === 0 ? (
-                <Button type="button" disabled={busy} onClick={() => runLifecycleAction("submit")}>
-                  <Send size={14} /> Submit
-                </Button>
+undefined
               ) : null}
               {isExisting && definition.is_submittable && docStatus === 1 ? (
-                <Button type="button" variant="outline" disabled={busy} onClick={() => runLifecycleAction("cancel")}>
-                  <Ban size={14} /> Cancel
-                </Button>
+undefined
               ) : null}
               {isExisting && docStatus === 0 ? (
-                <Button type="button" variant="destructive" disabled={busy} onClick={() => runLifecycleAction("delete")}>
-                  <Trash2 size={14} /> Delete
-                </Button>
+undefined
               ) : null}
             </div>
 
