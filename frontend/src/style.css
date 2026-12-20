@@ -2687,7 +2687,7 @@ textarea {
 }
 
 /* Document list page only: keep the section edge-to-edge and inset its context header. */
-.workspace-section.workspace-form-panel { padding: 11px; }
+.workspace-section.workspace-form-panel { padding: 0; }
 .workspace-section.documents-list-panel { padding: 0; }
 .documents-list-panel > .document-list-context { padding: 11px; }
 .documents-list-panel > .document-list { padding: 0; margin: 0; }
