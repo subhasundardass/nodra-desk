@@ -47,4 +47,5 @@ export interface TableColumn {
 
 export interface FieldRendererProps extends FieldInputProps {
   tableColumns?: TableColumn[];
+  rowErrors?: Record<string, string>;
 }
