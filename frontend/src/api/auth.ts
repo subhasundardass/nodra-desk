@@ -1,4 +1,11 @@
-import { apiRequest, desktopService, isDesktop, readJSON, readVoid, sessionToken } from "./client";
+import {
+  apiRequest,
+  desktopService,
+  isDesktop,
+  readJSON,
+  readVoid,
+  sessionToken,
+} from "./client";
 
 export type AuthUser = {
   id: number;
@@ -23,11 +30,7 @@ export type CurrentSession = {
 };
 
 export type UpdateProfileRequest = {
-  name: string;
-  phone: string;
-  timezone: string;
-  language: string;
-  profile_image: string;
+  custom_fields: Record<string, unknown>;
 };
 
 export type ChangePasswordRequest = {
@@ -35,7 +38,10 @@ export type ChangePasswordRequest = {
   new_password: string;
 };
 
-export async function login(email: string, password: string): Promise<LoginResponse> {
+export async function login(
+  email: string,
+  password: string,
+): Promise<LoginResponse> {
   const request = { email: email.trim().toLowerCase(), password };
   if (isDesktop()) {
     const service = await desktopService();
@@ -51,7 +57,9 @@ export async function login(email: string, password: string): Promise<LoginRespo
   );
 }
 
-export async function getCurrentSession(token: string): Promise<CurrentSession> {
+export async function getCurrentSession(
+  token: string,
+): Promise<CurrentSession> {
   if (isDesktop()) {
     const service = await desktopService();
     return service.GetCurrentSession(token);
@@ -62,7 +70,9 @@ export async function getCurrentSession(token: string): Promise<CurrentSession> 
   );
 }
 
-export async function updateProfile(request: UpdateProfileRequest): Promise<AuthUser> {
+export async function updateProfile(
+  request: UpdateProfileRequest,
+): Promise<AuthUser> {
   if (isDesktop()) {
     const service = await desktopService();
     return service.UpdateProfile(sessionToken(), request);
@@ -76,10 +86,15 @@ export async function updateProfile(request: UpdateProfileRequest): Promise<Auth
   );
 }
 
-export async function changePassword(request: ChangePasswordRequest): Promise<void> {
+export async function changePassword(
+  request: ChangePasswordRequest,
+): Promise<void> {
   if (isDesktop()) {
     const service = await desktopService();
-    await service.ChangePassword(sessionStorage.getItem("session_token") ?? "", request);
+    await service.ChangePassword(
+      sessionStorage.getItem("session_token") ?? "",
+      request,
+    );
     return;
   }
   await readVoid(
