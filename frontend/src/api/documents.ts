@@ -17,17 +17,20 @@ export async function createDocument(
   doctype: string,
   name: string,
   values: Record<string, unknown>,
-): Promise<void> {
+): Promise<string> {
   if (isDesktop()) {
     const service = await desktopService();
-    await service.CreateDocument(sessionToken(), doctype, name, values);
-    return;
+    return service.CreateDocument(sessionToken(), doctype, name, values) as Promise<string>;
   }
 
-  await readVoid(await apiRequest(`/api/v1/documents/${encodeURIComponent(doctype)}`, {
-    method: "POST",
-    body: JSON.stringify({ name, values }),
-  }), "Could not create document");
+  const result = await readJSON<{ doctype: string; name: string }>(
+    await apiRequest(`/api/v1/documents/${encodeURIComponent(doctype)}`, {
+      method: "POST",
+      body: JSON.stringify({ name, values }),
+    }),
+    "Could not create document",
+  );
+  return result.name;
 }
 
 export async function updateDocument(
