@@ -514,33 +514,41 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
               ) : null}
             </div>
 
-            <div className="inline-document-grid">
-              {fields.filter((field) => isFieldVisible(definition.fields.find((item) => item.fieldname === field.fieldname)!, values)).map((field) => (
-                <InlineFormField
-                  key={field.fieldname}
-                  label={field.label}
-                  required={field.required}
-                  error={fieldErrors[field.fieldname]}
-                  className={field.fieldtype === "SmallText" || field.fieldtype === "Text" || field.fieldtype === "JSON" || field.fieldtype === "Table"
-                    ? "inline-document-wide"
-                    : undefined}
-                >
-                  <FieldRenderer
-                    field={field}
-                    value={values[field.fieldname]}
-                    onChange={(value) => updateValue(field.fieldname, value)}
-                    disabled={readOnly || busy}
+            <section className="metadata-form-section" aria-labelledby="document-details-heading">
+              <header className="metadata-form-section-heading">
+                <div>
+                  <h3 id="document-details-heading">Document Details</h3>
+                  <p>Enter and review the information for this document.</p>
+                </div>
+              </header>
+              <div className="inline-document-grid">
+                {fields.filter((field) => isFieldVisible(definition.fields.find((item) => item.fieldname === field.fieldname)!, values)).map((field) => (
+                  <InlineFormField
+                    key={field.fieldname}
+                    label={field.label}
+                    required={field.required}
                     error={fieldErrors[field.fieldname]}
-                    rowErrors={Object.fromEntries(
-                      Object.entries(fieldErrors)
-                        .filter(([key]) => key.startsWith(`${field.fieldname}.`))
-                        .map(([key, message]) => [key.slice(field.fieldname.length + 1), message]),
-                    )}
-                    linkSearch={searchLinkOptions}
-                  />
-                </InlineFormField>
-              ))}
-            </div>
+                    className={field.fieldtype === "SmallText" || field.fieldtype === "Text" || field.fieldtype === "JSON" || field.fieldtype === "Table"
+                      ? "inline-document-wide"
+                      : undefined}
+                  >
+                    <FieldRenderer
+                      field={field}
+                      value={values[field.fieldname]}
+                      onChange={(value) => updateValue(field.fieldname, value)}
+                      disabled={readOnly || busy}
+                      error={fieldErrors[field.fieldname]}
+                      rowErrors={Object.fromEntries(
+                        Object.entries(fieldErrors)
+                          .filter(([key]) => key.startsWith(`${field.fieldname}.`))
+                          .map(([key, message]) => [key.slice(field.fieldname.length + 1), message]),
+                      )}
+                      linkSearch={searchLinkOptions}
+                    />
+                  </InlineFormField>
+                ))}
+              </div>
+            </section>
             {feedback ? (
               <p className={feedback.kind === "error" ? "metadata-form-error" : "inline-document-feedback"} role="status">
                 {feedback.kind === "error" ? <AlertCircle size={14} /> : <Check size={14} />}
