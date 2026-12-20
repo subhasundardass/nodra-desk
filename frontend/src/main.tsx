@@ -5,6 +5,7 @@ import { RouterProvider } from "@tanstack/react-router";
 import { getRouter } from "./router";
 import { ApiError } from "./api/client";
 import "./style.css";
+import "./design-system.css";
 
 const queryClient = new QueryClient({
   defaultOptions: {
