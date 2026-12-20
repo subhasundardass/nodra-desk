@@ -94,7 +94,6 @@ function RootComponent() {
     selectedDocType ?? activeNavigation?.label ?? "Nodra Desk";
   const activeRoute: AppRoute | null =
     pathname === "/" ||
-    pathname === "/jobs" ||
     pathname === "/form-components" ||
     pathname === "/form" ||
     pathname === "/resources" ||
