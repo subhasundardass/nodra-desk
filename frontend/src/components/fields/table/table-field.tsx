@@ -113,7 +113,7 @@ export function TableField(props: FieldRendererProps) {
         </p>
       ) : (
         <div className="max-w-full overflow-x-auto metadata-child-table-scroll">
-          <table className="form-catalogue-table metadata-child-table-grid">
+          <table className="form-catalogue-table erp-data-table metadata-child-table-grid">
             <thead>
               <tr>
                 <th style={{ width: 42 }}>#</th>
