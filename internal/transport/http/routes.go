@@ -36,5 +36,5 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/methods/{method}", s.callMethod)
 	mux.HandleFunc("POST /api/v1/documents/{doctype}/{name}/submit", s.submitDocument)
 	mux.HandleFunc("POST /api/v1/documents/{doctype}/{name}/cancel", s.cancelDocument)
-	return s.requestLog(s.authenticate(mux))
+	return s.securityHeaders(s.requestLog(s.loginRateLimit(s.authenticate(mux))))
 }
