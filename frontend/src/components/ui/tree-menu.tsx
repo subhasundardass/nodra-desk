@@ -1,11 +1,15 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ChevronRight, type LucideIcon } from "lucide-react";
 
 export interface TreeMenuItem { id: string; label: string; icon?: LucideIcon; children?: TreeMenuItem[]; onSelect?: () => void; disabled?: boolean; }
-export interface TreeMenuProps { items: TreeMenuItem[]; selectedId?: string; defaultExpandedIds?: string[]; ariaLabel?: string; }
+export interface TreeMenuProps { items: TreeMenuItem[]; selectedId?: string; defaultExpandedIds?: string[]; collapsed?: boolean; ariaLabel?: string; }
 
-export function TreeMenu({ items, selectedId, defaultExpandedIds = [], ariaLabel = "Navigation tree" }: TreeMenuProps) {
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set(defaultExpandedIds));
+export function TreeMenu({ items, selectedId, defaultExpandedIds = [], collapsed = false, ariaLabel = "Navigation tree" }: TreeMenuProps) {
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set(collapsed ? [] : defaultExpandedIds));
+
+  useEffect(() => {
+    setExpandedIds(new Set(collapsed ? [] : defaultExpandedIds));
+  }, [collapsed, defaultExpandedIds]);
 
   function toggleExpanded(id: string) {
     setExpandedIds((current) => {
