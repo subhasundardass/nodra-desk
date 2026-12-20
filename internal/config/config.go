@@ -73,6 +73,11 @@ func Load(path string) (Config, error) {
 		if err := os.MkdirAll(cfg.Storage.Path, 0o700); err != nil {
 			return Config{}, fmt.Errorf("create storage directory: %w", err)
 		}
+		if strings.EqualFold(strings.TrimSpace(cfg.App.Environment), "production") {
+			if err := secureDirectory(cfg.Storage.Path, "artifact storage"); err != nil {
+				return Config{}, err
+			}
+		}
 	}
 	return cfg, nil
 }
@@ -94,7 +99,7 @@ func (c Config) Validate() error {
 		if c.Database.AutoMigrate {
 			return errors.New("database.auto_migrate must be false in production; apply reviewed migrations separately")
 		}
-		if c.Database.Driver == "sqlite" && (c.Database.DSN == ":memory:" || strings.Contains(c.Database.DSN, "mode=memory")) {
+		if c.Database.Driver == "sqlite" && (c.Database.DSN == ":memory:" || strings.Contains(strings.ToLower(c.Database.DSN), "mode=memory")) {
 			return errors.New("production SQLite must use a persistent database file")
 		}
 		if c.Database.Driver == "postgres" {
@@ -103,6 +108,20 @@ func (c Config) Validate() error {
 				return errors.New("production PostgreSQL TCP connections must set sslmode=verify-full")
 			}
 		}
+	}
+	return nil
+}
+
+func secureDirectory(path, description string) error {
+	info, err := os.Lstat(path)
+	if err != nil {
+		return fmt.Errorf("inspect %s directory: %w", description, err)
+	}
+	if info.Mode()&os.ModeSymlink != 0 || !info.IsDir() {
+		return fmt.Errorf("%s path must be a real directory, not a symlink or file", description)
+	}
+	if info.Mode().Perm()&0o077 != 0 {
+		return fmt.Errorf("%s directory %q must not grant group or other permissions (run chmod 700)", description, path)
 	}
 	return nil
 }
