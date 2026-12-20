@@ -198,14 +198,21 @@ func (s *Service) GetDocument(ctx context.Context, token, doctype, name string) 
 	return document, nil
 }
 
-func (s *Service) CreateDocument(ctx context.Context, token, doctype, name string, values map[string]any) error {
-	_, err := s.Call(ctx, token, platformruntime.Request{
+func (s *Service) CreateDocument(ctx context.Context, token, doctype, name string, values map[string]any) (string, error) {
+	result, err := s.Call(ctx, token, platformruntime.Request{
 		Resource: doctype,
 		Method:   doctype + ".create",
 		Document: name,
 		Values:   values,
 	})
-	return err
+	if err != nil {
+		return "", err
+	}
+	generatedName, ok := result.(string)
+	if !ok {
+		return "", errors.New("runtime returned an invalid document name")
+	}
+	return generatedName, nil
 }
 
 func (s *Service) UpdateDocument(ctx context.Context, token, doctype, name string, values map[string]any) error {
