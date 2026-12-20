@@ -14,6 +14,9 @@ export type DocTypeFieldDefinition = {
   options?: unknown;
   reqd?: boolean;
   read_only?: boolean;
+  hidden?: boolean;
+  depends_on?: string;
+  depends_on_value?: string;
   precision?: number | null;
   default?: unknown;
   in_list_view?: boolean;
