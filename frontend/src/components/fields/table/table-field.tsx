@@ -33,8 +33,21 @@ function toChildField(field: DocTypeFieldDefinition): DocField {
     options,
     required: field.reqd,
     readOnly: field.read_only,
+    hidden: field.hidden,
+    dependsOn: field.depends_on,
+    dependsOnValue: field.depends_on_value,
     precision: field.precision ?? undefined,
   };
+}
+
+function isChildFieldVisible(field: DocField, row: Record<string, unknown>): boolean {
+  if (field.hidden) return false;
+  if (!field.dependsOn) return true;
+  const dependency = row[field.dependsOn];
+  if (field.dependsOnValue !== undefined && field.dependsOnValue !== "") {
+    return String(dependency ?? "") === field.dependsOnValue;
+  }
+  return Array.isArray(dependency) ? dependency.length > 0 : Boolean(dependency);
 }
 
 function initialRowValue(field: DocTypeFieldDefinition): unknown {
@@ -61,7 +74,7 @@ export function TableField(props: FieldRendererProps) {
       .map(toChildField),
     [childDefinitionQuery.data],
   );
-  const columns = childDocType ? childFields : props.tableColumns ?? [];
+  const columns = childDocType ? childFields.filter((field) => !field.hidden) : props.tableColumns ?? [];
   const rows = Array.isArray(props.value) ? props.value as Record<string, unknown>[] : [];
   const disabled = isFieldDisabled(props);
 
@@ -118,6 +131,7 @@ export function TableField(props: FieldRendererProps) {
                   <td className="form-catalogue-row-number">{index + 1}</td>
                   {columns.map((column) => {
                     if ("fieldname" in column) {
+                      if (!isChildFieldVisible(column, row)) return <td key={column.fieldname} />;
                       return (
                         <td key={column.fieldname} className="min-w-40">
                           <FieldRenderer
