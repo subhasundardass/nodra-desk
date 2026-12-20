@@ -17,9 +17,14 @@ type LoginResponse struct {
 
 // UserDTO contains safe user information for API responses.
 type UserDTO struct {
-	ID    int      `json:"id"`
-	Email string   `json:"email"`
-	Roles []string `json:"roles"`
+	ID           int      `json:"id"`
+	Name         string   `json:"name"`
+	Email        string   `json:"email"`
+	Phone        string   `json:"phone"`
+	Timezone     string   `json:"timezone"`
+	Language     string   `json:"language"`
+	ProfileImage string   `json:"profile_image"`
+	Roles        []string `json:"roles"`
 }
 
 // SessionDTO represents the current authenticated session.
