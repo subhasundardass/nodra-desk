@@ -4,8 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
+	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 type Service struct {
@@ -140,6 +143,216 @@ func (s *Service) Logout(ctx context.Context, token string) error {
 	}
 
 	return nil
+}
+
+var languageTagPattern = regexp.MustCompile(`^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*package auth
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/url"
+	"regexp"
+	"strings"
+	"time"
+	"unicode/utf8"
+)
+
+type Service struct {
+	repo *Repository
+}
+
+func NewService(repo *Repository) *Service {
+	return &Service{repo: repo}
+}
+
+// Login authenticates a user and creates a database-backed session.
+func (s *Service) Login(ctx context.Context, request LoginRequest) (LoginResponse, error) {
+	if err := s.checkRepository(); err != nil {
+		return LoginResponse{}, err
+	}
+
+	email := strings.ToLower(strings.TrimSpace(request.Email))
+	if email == "" || request.Password == "" {
+		return LoginResponse{}, ErrInvalidCredentials
+	}
+
+	user, err := s.repo.FindUserByEmail(ctx, email)
+	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			return LoginResponse{}, ErrInvalidCredentials
+		}
+		return LoginResponse{}, fmt.Errorf("find user: %w", err)
+	}
+
+	valid, err := VerifyPassword(request.Password, user.PasswordHash)
+	if err != nil || !valid {
+		return LoginResponse{}, ErrInvalidCredentials
+	}
+
+	if !user.Active {
+		return LoginResponse{}, ErrInactiveUser
+	}
+
+	token, err := GenerateSessionToken()
+	if err != nil {
+		return LoginResponse{}, fmt.Errorf("generate session token: %w", err)
+	}
+
+	tokenHash, err := HashSessionToken(token)
+	if err != nil {
+		return LoginResponse{}, fmt.Errorf("hash session token: %w", err)
+	}
+
+	expiresAt := NewSessionExpiry(time.Now())
+
+	if err := s.repo.CreateSession(ctx, user.ID, tokenHash, expiresAt); err != nil {
+		return LoginResponse{}, fmt.Errorf("create session: %w", err)
+	}
+
+	return LoginResponse{
+		Token:     token,
+		ExpiresAt: expiresAt,
+		User:      toUserDTO(user),
+	}, nil
+}
+
+// Authenticate validates a session and returns its current database identity.
+func (s *Service) Authenticate(ctx context.Context, token string) (User, error) {
+	if err := s.checkRepository(); err != nil {
+		return User{}, err
+	}
+
+	tokenHash, err := HashSessionToken(token)
+	if err != nil {
+		return User{}, ErrInvalidSession
+	}
+
+	session, err := s.repo.FindSessionByTokenHash(ctx, tokenHash)
+	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			return User{}, ErrInvalidSession
+		}
+		return User{}, fmt.Errorf("find session: %w", err)
+	}
+
+	if !session.ExpiresAt.After(time.Now()) || !session.User.Active {
+		// Best-effort cleanup of expired or inactive sessions.
+		_ = s.repo.DeleteSessionByTokenHash(ctx, tokenHash)
+		return User{}, ErrInvalidSession
+	}
+
+	return session.User, nil
+}
+
+// CurrentSession returns the authenticated user's current session.
+func (s *Service) CurrentSession(ctx context.Context, token string) (SessionDTO, error) {
+	user, err := s.Authenticate(ctx, token)
+	if err != nil {
+		return SessionDTO{}, err
+	}
+
+	tokenHash, err := HashSessionToken(token)
+	if err != nil {
+		return SessionDTO{}, ErrInvalidSession
+	}
+
+	session, err := s.repo.FindSessionByTokenHash(ctx, tokenHash)
+	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			return SessionDTO{}, ErrInvalidSession
+		}
+		return SessionDTO{}, fmt.Errorf("find current session: %w", err)
+	}
+
+	return SessionDTO{
+		User:      toUserDTO(user),
+		ExpiresAt: session.ExpiresAt,
+	}, nil
+}
+
+// Logout revokes the supplied session.
+func (s *Service) Logout(ctx context.Context, token string) error {
+	if err := s.checkRepository(); err != nil {
+		return err
+	}
+
+	tokenHash, err := HashSessionToken(token)
+	if err != nil {
+		return ErrInvalidSession
+	}
+
+	if err := s.repo.DeleteSessionByTokenHash(ctx, tokenHash); err != nil {
+		if errors.Is(err, ErrNotFound) {
+			return ErrInvalidSession
+		}
+		return fmt.Errorf("delete session: %w", err)
+	}
+
+	return nil
+}
+
+)
+
+// UpdateProfile validates and saves the authenticated user's editable profile fields.
+func (s *Service) UpdateProfile(
+	ctx context.Context,
+	userID int,
+	request UpdateProfileRequest,
+) (UserDTO, error) {
+	if err := s.checkRepository(); err != nil {
+		return UserDTO{}, err
+	}
+	if userID <= 0 {
+		return UserDTO{}, errors.New("valid user ID is required")
+	}
+
+	request.Name = strings.TrimSpace(request.Name)
+	request.Phone = strings.TrimSpace(request.Phone)
+	request.Timezone = strings.TrimSpace(request.Timezone)
+	request.Language = strings.TrimSpace(request.Language)
+	request.ProfileImage = strings.TrimSpace(request.ProfileImage)
+
+	if request.Name == "" {
+		return UserDTO{}, errors.New("name is required")
+	}
+	if utf8.RuneCountInString(request.Name) > 120 {
+		return UserDTO{}, errors.New("name must be 120 characters or fewer")
+	}
+	if len(request.Phone) > 32 {
+		return UserDTO{}, errors.New("phone must be 32 characters or fewer")
+	}
+	if request.Timezone == "" {
+		request.Timezone = "UTC"
+	}
+	if _, err := time.LoadLocation(request.Timezone); err != nil {
+		return UserDTO{}, errors.New("timezone must be a valid IANA timezone")
+	}
+	if request.Language == "" {
+		request.Language = "en"
+	}
+	if !languageTagPattern.MatchString(request.Language) {
+		return UserDTO{}, errors.New("language must be a valid language tag such as en or en-US")
+	}
+	if len(request.ProfileImage) > 2048 {
+		return UserDTO{}, errors.New("profile image URL must be 2048 characters or fewer")
+	}
+	if request.ProfileImage != "" {
+		imageURL, err := url.ParseRequestURI(request.ProfileImage)
+		if err != nil || imageURL.Host == "" ||
+			(imageURL.Scheme != "https" && imageURL.Scheme != "http") {
+			return UserDTO{}, errors.New("profile image must be an absolute HTTP or HTTPS URL")
+		}
+	}
+
+	user, err := s.repo.UpdateProfile(ctx, userID, request)
+	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			return UserDTO{}, ErrNotFound
+		}
+		return UserDTO{}, fmt.Errorf("update profile: %w", err)
+	}
+	return toUserDTO(user), nil
 }
 
 // ChangePassword verifies the current password, updates the password,
