@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 
 import {
-  cancelDocument, createDocument, deleteDocument, getDocument,
+  ApiError, cancelDocument, createDocument, deleteDocument, getDocument,
   getDocType, listDocTypes, searchLinkOptions, submitDocument, updateDocument,
 } from "../api";
 import type { DocTypeFieldDefinition } from "../api";
@@ -112,6 +112,12 @@ function DocTypeFormPage() {
     setFeedback(null);
   }, [definitionQuery.data?.checksum]);
 
+  useEffect(() => {
+    if (definition?.is_single) {
+      void loadDocument(definition.name);
+    }
+  }, [definitionQuery.data?.checksum]);
+
   function updateValue(fieldname: string, value: unknown) {
     setValues((current) => ({ ...current, [fieldname]: value }));
     setFeedback(null);
@@ -142,7 +148,17 @@ function DocTypeFormPage() {
       setIsExisting(true);
       setFeedback({ kind: "success", message: "Document loaded." });
     } catch (error) {
-      setFeedback({ kind: "error", message: error instanceof Error ? error.message : "Could not load document." });
+      if (definition?.is_single && error instanceof ApiError && error.status === 404) {
+        setValues(initialValues(definition.fields));
+        setDocStatus(0);
+        setIsExisting(false);
+        setFeedback({
+          kind: "success",
+          message: "No saved settings found. Complete the fields and save to create them.",
+        });
+      } else {
+        setFeedback({ kind: "error", message: error instanceof Error ? error.message : "Could not load document." });
+      }
     } finally {
       setBusy(false);
     }
