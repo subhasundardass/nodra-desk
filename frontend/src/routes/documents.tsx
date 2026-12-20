@@ -59,7 +59,7 @@ function DocumentsPage() {
           {active && (
             <Link
               to="/doctype-form"
-              search={{ doctype: activeName }}
+              search={{ doctype: activeName, name: undefined }}
               className="ml-auto inline-flex items-center gap-1 font-medium text-[#005fb8] hover:underline"
             >
               <FilePlus2 size={14} /> New document
