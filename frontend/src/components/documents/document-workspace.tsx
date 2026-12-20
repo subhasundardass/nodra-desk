@@ -463,7 +463,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
               />
             ) : null}
 
-            <div className="flex flex-wrap items-end gap-2 border-b border-[#d8d8d8] px-3 py-3">
+            <div className="metadata-document-actions flex flex-wrap items-end gap-2 border-b border-[#d8d8d8] px-3 py-3">
               <div className="min-w-56 flex-1">
                 <label htmlFor="document-name" className="mb-1 block text-xs font-medium text-[#444]">
                   Document name
