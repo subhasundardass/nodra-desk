@@ -205,7 +205,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
       const empty = value === null || value === undefined || value === "" ||
         (typeof value === "string" && value.trim() === "") ||
         (Array.isArray(value) && value.length === 0);
-      if (field.reqd && empty) {
+      if ((field.reqd || (definition.naming_rule === "field" && field.fieldname === definition.naming_field)) && empty) {
         nextErrors[field.fieldname] = `${field.label} is required.`;
         continue;
       }
