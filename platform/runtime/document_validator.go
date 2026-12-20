@@ -105,6 +105,9 @@ func (r *Runtime) validateValues(
 	for _, field := range definition.Fields {
 		value, exists := values[field.Fieldname]
 		path := joinFieldPath(prefix, field.Fieldname)
+		if !fieldIsVisible(field, values) {
+			continue
+		}
 
 		if field.Required && (!exists || isEmptyValue(value)) {
 			return fmt.Errorf("%s: field is required", path)
@@ -294,6 +297,40 @@ func (r *Runtime) validateChildTable(
 	}
 
 	return nil
+}
+
+func fieldIsVisible(field metadata.Field, values map[string]any) bool {
+	if field.Hidden {
+		return false
+	}
+	if field.DependsOn == "" {
+		return true
+	}
+	value, exists := values[field.DependsOn]
+	if !exists || value == nil {
+		return false
+	}
+	if field.DependsOnValue != "" {
+		return fmt.Sprint(value) == field.DependsOnValue
+	}
+	switch current := value.(type) {
+	case bool:
+		return current
+	case string:
+		return strings.TrimSpace(current) != ""
+	case int:
+		return current != 0
+	case int64:
+		return current != 0
+	case float64:
+		return current != 0
+	case []any:
+		return len(current) > 0
+	case map[string]any:
+		return len(current) > 0
+	default:
+		return true
+	}
 }
 
 func joinFieldPath(prefix, field string) string {
