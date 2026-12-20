@@ -139,6 +139,7 @@ export function TableField(props: FieldRendererProps) {
                             value={row[column.fieldname]}
                             onChange={(value) => updateRow(index, column.fieldname, value)}
                             disabled={disabled}
+                            error={props.rowErrors?.[`${index}.${column.fieldname}`]}
                             linkSearch={props.linkSearch}
                           />
                         </td>
