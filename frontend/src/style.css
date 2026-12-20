@@ -3536,3 +3536,62 @@ table.erp-data-table :focus-visible {
     grid-column: 1;
   }
 }
+
+/* Document form usability: filled controls, clear required/error states. */
+.metadata-form-panel .erp-inline-form-control input:not([type="checkbox]):not([type="radio"]),
+.metadata-form-panel .erp-inline-form-control select,
+.metadata-form-panel .erp-inline-form-control textarea {
+  background-color: #f6f8fa;
+  border-color: #c7d2dc;
+  transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+}
+.metadata-form-panel .erp-inline-form-control input:not([type="checkbox]):not([type="radio"]):hover,
+.metadata-form-panel .erp-inline-form-control select:hover,
+.metadata-form-panel .erp-inline-form-control textarea:hover {
+  border-color: #aebdca;
+}
+.metadata-form-panel .erp-inline-form-control input:not([type="checkbox]):not([type="radio"]):focus,
+.metadata-form-panel .erp-inline-form-control select:focus,
+.metadata-form-panel .erp-inline-form-control textarea:focus {
+  background-color: #fff;
+}
+.metadata-form-panel .erp-inline-form-control input[type="checkbox"],
+.metadata-form-panel .erp-inline-form-control input[type="radio"] {
+  background: initial;
+}
+.metadata-form-panel .erp-inline-form-control :disabled {
+  border-color: #d5dce2;
+  background-color: #edf1f4;
+  color: #687786;
+  opacity: 1;
+  cursor: not-allowed;
+}
+.metadata-form-panel .erp-inline-form-field-required > .erp-inline-form-label {
+  color: #34495a;
+}
+.metadata-form-panel .erp-inline-form-required {
+  display: inline-block;
+  margin-left: 4px;
+  color: #b42318;
+  font-size: 13px;
+  font-weight: 700;
+}
+.metadata-form-panel .erp-inline-form-field-invalid > .erp-inline-form-label {
+  color: #a4262c;
+}
+.metadata-form-panel .erp-inline-form-field-invalid > .erp-inline-form-control input,
+.metadata-form-panel .erp-inline-form-field-invalid > .erp-inline-form-control select,
+.metadata-form-panel .erp-inline-form-field-invalid > .erp-inline-form-control textarea {
+  border-color: #c94b45;
+  background-color: #fff8f7;
+}
+.metadata-form-panel .erp-inline-form-field-invalid > .erp-inline-form-control input:focus,
+.metadata-form-panel .erp-inline-form-field-invalid > .erp-inline-form-control select:focus,
+.metadata-form-panel .erp-inline-form-field-invalid > .erp-inline-form-control textarea:focus {
+  box-shadow: 0 0 0 2px rgba(201, 75, 69, 0.12);
+}
+.metadata-form-panel .erp-inline-form-field-invalid > .erp-inline-form-message {
+  padding: 3px 0 0;
+  color: #a4262c;
+  font-weight: 600;
+}
