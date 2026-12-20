@@ -3807,3 +3807,76 @@ table.erp-data-table :focus-visible {
   height: 16px;
   margin: 0;
 }
+ 
+/* Sidebar settings entry: pinned to the bottom and usable in the compact rail. */
+.sidebar-settings {
+  position: relative;
+  flex: 0 0 auto;
+  margin-top: auto;
+  padding: 7px 2px;
+  border-top: 1px solid #dedede;
+}
+.sidebar-settings-trigger {
+  display: flex;
+  width: 100%;
+  height: 30px;
+  align-items: center;
+  gap: 9px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  color: #454545;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.sidebar-settings-trigger:hover,
+.sidebar-settings-trigger[aria-expanded="true"] {
+  color: #202020;
+  background: #e9e9e9;
+}
+.sidebar-settings-trigger svg { flex: 0 0 16px; color: #626262; }
+.sidebar-settings-menu {
+  position: absolute;
+  z-index: 40;
+  bottom: 5px;
+  left: calc(100% + 7px);
+  display: grid;
+  width: 190px;
+  gap: 2px;
+  padding: 5px;
+  border: 1px solid #d2dbe3;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(20, 35, 50, .16);
+}
+.sidebar-settings-item {
+  display: flex;
+  min-height: 29px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  border-radius: 2px;
+  color: #3f3f3f;
+  font-size: 12px;
+}
+.sidebar-settings-item:hover {
+  color: #202020;
+  background: #edf2f6;
+}
+.sidebar-settings-item svg { flex: 0 0 15px; color: #687786; }
+.app-shell.sidebar-collapsed .sidebar-settings {
+  margin-top: auto;
+  padding: 6px 0;
+}
+.app-shell.sidebar-collapsed .sidebar-settings-trigger {
+  width: 30px;
+  height: 26px;
+  justify-content: center;
+  margin: 0 auto;
+  padding: 0;
+}
+.app-shell.sidebar-collapsed .sidebar-settings-trigger span { display: none; }
+.app-shell.sidebar-collapsed .sidebar-bottom { display: none; }
