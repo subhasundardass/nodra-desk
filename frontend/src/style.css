@@ -1717,3 +1717,32 @@ select {
 textarea {
   min-height: var(--erp-control-height);
 }
+
+
+/* Classic Windows / Excel-inspired table headers. */
+.document-list-table th,
+.form-catalogue-table th {
+  color: #263746;
+  background: linear-gradient(to bottom, #f5f7fa 0%, #e5ebf2 100%);
+  border-right-color: #d2dbe4;
+  border-bottom: 1px solid #b9c7d5;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.document-list-table th {
+  box-shadow: inset 0 1px 0 #fff;
+}
+.document-list-table th > div {
+  min-height: 33px;
+}
+.document-list-sort {
+  color: #263746;
+  font-weight: 600;
+}
+.document-list-sort:hover {
+  color: #075b9f;
+}
+.form-catalogue-table th {
+  box-shadow: inset 0 1px 0 #fff;
+}
