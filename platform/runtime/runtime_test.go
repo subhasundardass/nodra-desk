@@ -1040,3 +1040,47 @@ func TestRuntimeListRejectsNonFilterableFields(t *testing.T) {
 		t.Fatalf("List() error = %v, want ErrInvalidRequest for non-filterable field", err)
 	}
 }
+
+func TestRuntimeAuthorizationDeniesEveryDocumentActionWithoutGrant(t *testing.T) {
+	runtime, _ := newTestRuntime(t)
+	actions := []struct {
+		method string
+		action string
+	}{
+		{method: "get", action: "read"},
+		{method: "create", action: "create"},
+		{method: "update", action: "update"},
+		{method: "delete", action: "delete"},
+		{method: "submit", action: "submit"},
+		{method: "cancel", action: "cancel"},
+	}
+	for _, item := range actions {
+		t.Run(item.action, func(t *testing.T) {
+			err := runtime.Validate(Request{
+				Resource: "TestDocument",
+				Method:   item.method,
+				Roles:    []string{"Guest"},
+			}, item.action)
+			if !errors.Is(err, ErrPermissionDenied) {
+				t.Fatalf("Validate(%q) error = %v, want ErrPermissionDenied", item.action, err)
+			}
+		})
+	}
+}
+
+func TestRuntimeAuthorizationUsesAnyAssignedRoleButNeverCallerRole(t *testing.T) {
+	runtime, _ := newTestRuntime(t)
+	request := Request{
+		Resource: "TestDocument",
+		Method:   "get",
+		Role:     "Administrator",
+		Roles:    []string{"Guest"},
+	}
+	if err := runtime.Validate(request, "read"); !errors.Is(err, ErrPermissionDenied) {
+		t.Fatalf("caller-supplied Role must not override authenticated Roles: %v", err)
+	}
+	request.Roles = []string{"Guest", "Administrator"}
+	if err := runtime.Validate(request, "read"); err != nil {
+		t.Fatalf("expected permission when one assigned role grants access, got %v", err)
+	}
+}
