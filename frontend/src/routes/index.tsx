@@ -79,17 +79,6 @@ function OverviewPage() {
               Browse documents <span aria-hidden="true">→</span>
             </Link>
           </article>
-
-          <article className="workspace-tile">
-            <span className="tile-icon jobs-icon" aria-hidden="true">
-              ⌁
-            </span>
-            <h3>Background jobs</h3>
-            <p>
-              Review and create background jobs handled by the application
-              runtime.
-            </p>
-          </article>
         </div>
       </section>
 
