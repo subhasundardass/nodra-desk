@@ -126,11 +126,6 @@ func (s *Server) createDocument(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if strings.TrimSpace(body.Name) == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "document name is required"})
-		return
-	}
-
 	if body.Values == nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "document values are required"})
 		return
@@ -139,14 +134,15 @@ func (s *Server) createDocument(w http.ResponseWriter, r *http.Request) {
 	request.Document = strings.TrimSpace(body.Name)
 	request.Values = body.Values
 
-	if err := s.runtime.Create(r.Context(), request); err != nil {
+	generatedName, err := s.runtime.CreateWithResult(r.Context(), request)
+	if err != nil {
 		writeDocumentError(w, err)
 		return
 	}
 
 	writeJSON(w, http.StatusCreated, map[string]string{
 		"doctype": request.Resource,
-		"name":    request.Document,
+		"name":    generatedName,
 	})
 }
 
