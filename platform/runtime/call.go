@@ -82,7 +82,7 @@ func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 		case "get":
 			return r.Get(ctx, request)
 		case "create":
-			return nil, r.Create(ctx, request)
+			return r.CreateWithResult(ctx, request)
 		case "update":
 			return nil, r.Update(ctx, request)
 		case "delete":
