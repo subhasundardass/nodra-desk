@@ -8,6 +8,7 @@ const buttonVariants = cva("erp-button", {
   variants: {
     variant: {
       default: "",
+      primary: "erp-button--primary",
       secondary: "erp-button--secondary",
       outline: "erp-button--outline",
       ghost: "erp-button--ghost",

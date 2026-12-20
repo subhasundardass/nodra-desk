@@ -103,7 +103,7 @@ function LoginPage() {
 
           {error && <p className="auth-error" role="alert">{error}</p>}
 
-          <Button type="submit" className="auth-submit" disabled={submitting || !email.trim() || !password}>
+          <Button type="submit" variant="primary" className="auth-submit" disabled={submitting || !email.trim() || !password}>
             {submitting ? "Signing in…" : "Sign in"}
             {!submitting && <ArrowRight size={15} />}
           </Button>

@@ -49,6 +49,9 @@
   cursor: pointer;
 }
 .erp-button:hover:not(:disabled) { background: #dce6f1; }
+.erp-button--primary { border-color: var(--nd-color-brand); background: var(--nd-color-brand); color: #fff; box-shadow: inset 1px 1px 0 #ffffff35, inset -1px -1px 0 #003f7a; }
+.erp-button--primary:hover:not(:disabled) { border-color: var(--nd-color-brand-hover); background: var(--nd-color-brand-hover); color: #fff; }
+.erp-button--primary:active:not(:disabled) { background: #003f7a; color: #fff; }
 .erp-button:active:not(:disabled) { transform: translateY(1px); }
 .erp-button:focus-visible { outline: 2px solid var(--nd-color-focus); outline-offset: 2px; }
 .erp-button:disabled { cursor: not-allowed; opacity: .6; }
