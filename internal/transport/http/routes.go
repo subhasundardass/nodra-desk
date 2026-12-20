@@ -9,6 +9,8 @@ func (s *Server) Handler() http.Handler {
 	})
 	mux.HandleFunc("POST /api/v1/auth/login", s.login)
 	mux.HandleFunc("GET /api/v1/auth/me", s.currentSession)
+	mux.HandleFunc("GET /api/v1/auth/sessions", s.listSessions)
+	mux.HandleFunc("DELETE /api/v1/auth/sessions/{id}", s.revokeSession)
 	mux.HandleFunc("POST /api/v1/auth/logout", s.logout)
 	mux.HandleFunc("POST /api/v1/auth/change-password", s.changePassword)
 	mux.HandleFunc("PUT /api/v1/auth/profile", s.updateProfile)
