@@ -348,12 +348,25 @@ func sqliteAffinity(dataType DataType) string {
 
 // defaultsEqual compares metadata defaults with values returned by the
 // database introspector. Each dialect has its own SQL literal representation.
-func defaultsEqual(a, b any, dialect Dialect) bool {
+func defaultsEqual(existing, desired any, dialect Dialect) bool {
 	switch dialect {
 	case DialectPostgres:
-		return normalizePostgresDefault(a) == normalizePostgresDefault(b)
+		return normalizePostgresExistingDefault(existing) ==
+			normalizePostgresMetadataDefault(desired)
 	default:
-		return normalizeDefault(a) == normalizeDefault(b)
+		return normalizeDefault(existing) == normalizeDefault(desired)
+	}
+}
+
+// normalizePostgresMetadataDefault treats strings as literal metadata values.
+// The schema mapper and executor quote metadata strings instead of accepting
+// SQL expressions, so a value such as "now()" is still ordinary text here.
+func normalizePostgresMetadataDefault(value any) string {
+	switch v := value.(type) {
+	case string:
+		return "string:" + v
+	default:
+		return normalizePostgresExistingDefault(value)
 	}
 }
 
@@ -361,7 +374,7 @@ func defaultsEqual(a, b any, dialect Dialect) bool {
 // defaults. PostgreSQL commonly appends casts to literals, for example
 // 'Draft'::text, '2025-01-01'::date, or '{}'::jsonb. Only known literal casts
 // are removed; expressions such as nextval(...) and now() remain expressions.
-func normalizePostgresDefault(value any) string {
+func normalizePostgresExistingDefault(value any) string {
 	switch v := value.(type) {
 	case nil:
 		return "null"
