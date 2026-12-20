@@ -1,10 +1,10 @@
-import { apiRequest, desktopService, isDesktop, readJSON } from "./client";
+import { apiRequest, desktopService, isDesktop, readJSON, sessionToken } from "./client";
 import type { VersionedDocType } from "./types";
 
 export async function listDocTypes(): Promise<VersionedDocType[]> {
   if (isDesktop()) {
     const service = await desktopService();
-    return service.GetDocTypes();
+    return service.GetDocTypes(sessionToken());
   }
 
   return readJSON(
@@ -16,7 +16,7 @@ export async function listDocTypes(): Promise<VersionedDocType[]> {
 export async function getDocType(name: string): Promise<VersionedDocType> {
   if (isDesktop()) {
     const service = await desktopService();
-    return service.GetDocType(name);
+    return service.GetDocType(sessionToken(), name);
   }
 
   return readJSON(

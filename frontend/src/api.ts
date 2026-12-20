@@ -5,3 +5,5 @@ export * from "./api/jobs";
 export * from "./api/links";
 export * from "./api/documents";
 export { ApiError, getApiErrorMessage } from "./api/client";
+
+export * from "./api/auth";

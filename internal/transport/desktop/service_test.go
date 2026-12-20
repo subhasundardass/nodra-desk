@@ -207,3 +207,14 @@ func TestDesktopCallRejectsFrontendRoleEscalation(t *testing.T) {
 		t.Fatalf("expected permission denied error, got %v", err)
 	}
 }
+
+
+func TestDesktopMetadataRequiresValidSession(t *testing.T) {
+	service, token := newTestDesktopService(t, "Administrator")
+	if _, err := service.GetDocTypes(context.Background(), "invalid-token"); !errors.Is(err, platformauth.ErrInvalidSession) {
+		t.Fatalf("expected invalid session error for metadata, got %v", err)
+	}
+	if _, err := service.GetDocTypes(context.Background(), token); err != nil {
+		t.Fatalf("expected authenticated metadata access, got %v", err)
+	}
+}

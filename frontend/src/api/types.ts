@@ -75,3 +75,8 @@ export type ApiErrorBody = {
   code?: string;
   details?: unknown;
 };
+
+
+export type AuthUser = { id: number; email: string; roles: string[] };
+export type LoginResponse = { token: string; expires_at: string; user: AuthUser };
+export type CurrentSession = { user: AuthUser; expires_at: string };

@@ -11,48 +11,38 @@ import (
 
 type contextKey string
 
-const authenticatedUserKey contextKey = "authenticated_user"
+const (
+	authenticatedUserKey contextKey = "authenticated_user"
+	authenticatedTokenKey contextKey = "authenticated_token"
+)
 
 func (s *Server) authenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-
 		if isPublicRoute(r) {
 			next.ServeHTTP(w, r)
 			return
 		}
-
-		if r.URL.Path == "/healthz" ||
-			(r.Method == http.MethodPost && r.URL.Path == "/api/v1/auth/login") ||
-			(r.Method == http.MethodGet && r.URL.Path == "/api/v1/jobs") {
-			next.ServeHTTP(w, r)
+		if s.auth == nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "authentication service is not configured"})
 			return
 		}
-
 		parts := strings.Fields(r.Header.Get("Authorization"))
-
 		if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") {
-			writeJSON(w, http.StatusUnauthorized, map[string]string{
-				"error": "unauthorized",
-			})
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
 			return
 		}
-
 		token := parts[1]
-
 		user, err := s.auth.Authenticate(r.Context(), token)
 		if err != nil {
 			if errors.Is(err, platformauth.ErrInvalidSession) {
-				writeJSON(w, http.StatusUnauthorized, map[string]string{
-					"error": "invalid or expired session",
-				})
+				writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid or expired session"})
 				return
 			}
-
 			internalError(w, err)
 			return
 		}
-
 		ctx := context.WithValue(r.Context(), authenticatedUserKey, user)
+		ctx = context.WithValue(ctx, authenticatedTokenKey, token)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
@@ -62,25 +52,22 @@ func authenticatedUser(ctx context.Context) (platformauth.User, bool) {
 	return user, ok
 }
 
+func authenticatedToken(ctx context.Context) (string, bool) {
+	token, ok := ctx.Value(authenticatedTokenKey).(string)
+	return token, ok && token != ""
+}
+
 func (s *Server) requestLog(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		s.logger.Info(
-			"http request",
-			"method", r.Method,
-			"path", r.URL.Path,
-		)
+		s.logger.Info("http request", "method", r.Method, "path", r.URL.Path)
 		next.ServeHTTP(w, r)
 	})
 }
 
 func isPublicRoute(r *http.Request) bool {
 	switch r.Method + " " + r.URL.Path {
-	case "GET /healthz",
-		"POST /api/v1/auth/login",
-		"GET /api/v1/jobs",
-		"POST /api/v1/jobs":
+	case "GET /healthz", "POST /api/v1/auth/login":
 		return true
-
 	default:
 		return false
 	}

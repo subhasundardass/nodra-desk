@@ -31,7 +31,7 @@ function ResourcesPage() {
         <div className="workspace-panel-heading">
           <div>
             <h2>Published DocTypes</h2>
-            <p>{resources.length} available resources</p>
+            <p>{query.isLoading ? "Loading published resources…" : query.isError ? "Unable to load resources" : `${resources.length} available resources`}</p>
           </div>
         </div>
 

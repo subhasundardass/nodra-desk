@@ -39,6 +39,27 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, response)
 }
 
+func (s *Server) currentSession(w http.ResponseWriter, r *http.Request) {
+	token, ok := authenticatedToken(r.Context())
+	if !ok { writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"}); return }
+	session, err := s.auth.CurrentSession(r.Context(), token)
+	if err != nil {
+		if errors.Is(err, platformauth.ErrInvalidSession) { writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid or expired session"}); return }
+		internalError(w, err); return
+	}
+	writeJSON(w, http.StatusOK, session)
+}
+
+func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
+	token, ok := authenticatedToken(r.Context())
+	if !ok { writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"}); return }
+	if err := s.auth.Logout(r.Context(), token); err != nil {
+		if errors.Is(err, platformauth.ErrInvalidSession) { writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid or expired session"}); return }
+		internalError(w, err); return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) {
 	user, ok := authenticatedUser(r.Context())
 	if !ok {
@@ -70,7 +91,7 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) {
 			})
 		default:
 			if strings.Contains(err.Error(), "required") ||
-				strings.Contains(err.Error(), "different") {
+				strings.Contains(err.Error(), "different") || strings.Contains(err.Error(), "at least 8 characters") {
 				writeJSON(w, http.StatusBadRequest, map[string]string{
 					"error": err.Error(),
 				})

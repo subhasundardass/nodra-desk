@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useAuth } from "../auth/provider";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import {
   WorkspaceTabs,
@@ -27,6 +28,7 @@ export const Route = createRootRoute({
 });
 
 function RootComponent() {
+  const { user, isLoading: authLoading, logout } = useAuth();
   const [isCompactWindow, setIsCompactWindow] = useState(false);
   const [sidebarPreference, setSidebarPreference] = useState<boolean | null>(
     null,
@@ -58,6 +60,12 @@ function RootComponent() {
       ? routeSearch.doctype
       : undefined;
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user && pathname !== "/login") void navigate({ to: "/login" });
+    if (user && pathname === "/login") void navigate({ to: "/" });
+  }, [authLoading, user, pathname, navigate]);
   const activeNavigation = findActiveNavigation(pathname);
   const currentPage =
     selectedDocType ?? activeNavigation?.label ?? "Nodra Desk";
@@ -141,6 +149,10 @@ function RootComponent() {
     }),
   );
 
+  if (pathname === "/login") return <Outlet />;
+  if (authLoading) return <div className="auth-loading">Checking your session…</div>;
+  if (!user) return null;
+
   return (
     <div className={`app-shell${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
       <aside className="sidebar">
@@ -210,7 +222,8 @@ function RootComponent() {
           </div>
           <div className="topbar-status">
             <span className="status-dot" />
-            Local environment
+            <span>{user.email}</span>
+            <button type="button" className="auth-signout" onClick={() => void logout()}>Sign out</button>
           </div>
         </header>
 
