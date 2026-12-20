@@ -100,7 +100,15 @@ function RootComponent() {
       const destination = item.to;
       return {
         ...item,
-        onSelect: destination ? () => void navigate({ to: destination }) : undefined,
+        onSelect: destination
+          ? () => {
+              if (destination === "/doctype-form") {
+                void navigate({ to: "/doctype-form", search: {} });
+              } else {
+                void navigate({ to: destination });
+              }
+            }
+          : undefined,
       };
     }),
   }));
