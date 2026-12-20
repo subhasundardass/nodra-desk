@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { CheckCircle2, KeyRound, LockKeyhole } from "lucide-react";
+import { CheckCircle2, KeyRound, LockKeyhole, Monitor, ShieldCheck, X } from "lucide-react";
 
-import { changePassword } from "../api/auth";
+import { changePassword, listSessions, revokeSession, type SessionInfo } from "../api/auth";
 import { getApiErrorMessage } from "../api/client";
 import { clearSession } from "../auth/session";
 import { Button } from "../components/ui/button";
@@ -21,6 +21,39 @@ function AccountSecurityPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
+  const [sessions, setSessions] = useState<SessionInfo[]>([]);
+  const [sessionsBusy, setSessionsBusy] = useState(true);
+  const [revokingSession, setRevokingSession] = useState<number | null>(null);
+  const [sessionsError, setSessionsError] = useState("");
+
+  async function refreshSessions() {
+    setSessionsBusy(true);
+    setSessionsError("");
+    try {
+      setSessions(await listSessions());
+    } catch (cause) {
+      setSessionsError(getApiErrorMessage(cause, "Could not load active sessions."));
+    } finally {
+      setSessionsBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    void refreshSessions();
+  }, []);
+
+  async function revokeActiveSession(session: SessionInfo) {
+    setRevokingSession(session.id);
+    setSessionsError("");
+    try {
+      await revokeSession(session.id);
+      setSessions((current) => current.filter((item) => item.id !== session.id));
+    } catch (cause) {
+      setSessionsError(getApiErrorMessage(cause, "Could not revoke this session."));
+    } finally {
+      setRevokingSession(null);
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -130,6 +163,42 @@ function AccountSecurityPage() {
             </Button>
           </div>
         </form>
+      </WorkspaceSection>
+
+      <WorkspaceSection className="workspace-form-panel account-sessions-panel">
+        <div className="workspace-panel-heading">
+          <div>
+            <h2><ShieldCheck size={15} /> Active sessions</h2>
+            <p>Review sign-ins for this account and revoke sessions you no longer recognize.</p>
+          </div>
+          <Button type="button" variant="secondary" disabled={sessionsBusy} onClick={() => void refreshSessions()}>
+            Refresh
+          </Button>
+        </div>
+        {sessionsError && <p className="auth-error" role="alert">{sessionsError}</p>}
+        {sessionsBusy ? (
+          <p className="account-sessions-empty">Loading active sessions…</p>
+        ) : sessions.length === 0 ? (
+          <p className="account-sessions-empty">No active sessions found.</p>
+        ) : (
+          <div className="account-sessions-list">
+            {sessions.map((session) => (
+              <div className="account-session-row" key={session.id}>
+                <div className="account-session-icon"><Monitor size={16} /></div>
+                <div className="account-session-details">
+                  <strong>Session #{session.id} {session.current && <span className="account-session-current">Current session</span>}</strong>
+                  <span>Signed in: {new Date(session.created_at).toLocaleString()}</span>
+                  <span>Idle expiry: {new Date(session.expires_at).toLocaleString()}</span>
+                </div>
+                {!session.current && (
+                  <Button type="button" variant="secondary" disabled={revokingSession === session.id} onClick={() => void revokeActiveSession(session)}>
+                    <X size={13} /> {revokingSession === session.id ? "Revoking…" : "Revoke"}
+                  </Button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </WorkspaceSection>
     </div>
   );
