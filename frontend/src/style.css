@@ -3870,21 +3870,20 @@ table.erp-data-table :focus-visible {
 .app-shell.sidebar-collapsed .sidebar-settings {
   display: flex !important;
   visibility: visible !important;
-  position: absolute;
-  z-index: 12;
-  right: 6px;
-  bottom: 8px;
-  left: 6px;
-  flex: 0 0 auto;
-  align-self: auto;
+  position: fixed;
+  z-index: 20;
+  bottom: 36px;
+  left: 10px;
+  width: 32px;
+  flex: 0 0 32px;
   margin: 0;
   padding: 0;
-  border-top: 0;
+  border: 0;
 }
 .app-shell.sidebar-collapsed .sidebar-settings-trigger {
   display: flex !important;
   visibility: visible !important;
-  width: 100%;
+  width: 32px;
   height: 32px;
   flex: 0 0 32px;
   align-items: center;
