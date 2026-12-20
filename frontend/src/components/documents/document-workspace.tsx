@@ -158,7 +158,7 @@ export function DocumentWorkspace({ initialDocType, showDocTypeSelector = true }
           message: "No saved settings found. Complete the fields and save to create them.",
         });
       } else {
-        setFeedback({ kind: "error", message: error instanceof Error ? error.message : "Could not load document." });
+        setFeedback({ kind: "error", message: getApiErrorMessage(error, "Could not load document.") });
       }
     } finally {
       setBusy(false);
@@ -204,7 +204,7 @@ export function DocumentWorkspace({ initialDocType, showDocTypeSelector = true }
       }
       void queryClient.invalidateQueries({ queryKey: ["documents", activeName] });
     } catch (error) {
-      setFeedback({ kind: "error", message: error instanceof Error ? error.message : "Could not save document." });
+      setFeedback({ kind: "error", message: getApiErrorMessage(error, "Could not save document.") });
     } finally {
       setBusy(false);
     }
@@ -240,7 +240,7 @@ export function DocumentWorkspace({ initialDocType, showDocTypeSelector = true }
         setFeedback({ kind: "success", message: "Document deleted." });
       }
     } catch (error) {
-      setFeedback({ kind: "error", message: error instanceof Error ? error.message : `Could not ${action} document.` });
+      setFeedback({ kind: "error", message: getApiErrorMessage(error, `Could not ${action} document.`) });
     } finally {
       setBusy(false);
     }
