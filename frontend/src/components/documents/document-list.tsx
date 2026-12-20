@@ -86,11 +86,36 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
       : fields.filter((field) => field.fieldtype !== "Table").slice(0, 3);
   }, [fields]);
   const filterFields = useMemo(
-    () => fields.filter((field) => field.in_standard_filter && field.fieldtype !== "Table"),
-    [fields],
+    () => columns.filter((field) => field.fieldtype !== "Table" && field.fieldtype !== "JSON"),
+    [columns],
   );
-  const selectedFilter = filterFields.find((field) => field.fieldname === filterField);
-  const filterOptions = selectOptions(selectedFilter);
+
+  function availableOperators(fieldType: string) {
+    const operators = [{ value: "eq", label: "=" }, { value: "ne", label: "!=" }];
+    if (["Int", "Float", "Currency", "Date", "Datetime"].includes(fieldType)) {
+      operators.push({ value: "gt", label: ">" }, { value: "gte", label: ">=" }, { value: "lt", label: "<" }, { value: "lte", label: "<=" });
+    }
+    if (["Data", "SmallText", "Text", "Link", "Select"].includes(fieldType)) {
+      operators.push({ value: "like", label: "Like" }, { value: "ilike", label: "iLike" });
+    }
+    return operators;
+  }
+
+  function updateColumnDraft(fieldname: string, patch: Partial<{ operator: string; value: string }>) {
+    setColumnDrafts((current) => ({
+      ...current,
+      [fieldname]: { operator: "eq", value: "", ...current[fieldname], ...patch },
+    }));
+  }
+
+  function applyColumnFilters() {
+    const next: Record<string, string> = {};
+    for (const [fieldname, filter] of Object.entries(columnDrafts)) {
+      if (filter.value.trim()) next[fieldname + "__" + filter.operator] = filter.value.trim();
+    }
+    setAppliedFilters(next);
+    setPage(0);
+  }
 
   const query = useQuery({
     queryKey: ["documents", doctype, search, appliedFilters, sortBy, sortOrder, page],
@@ -112,12 +137,6 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
       setSortBy(field);
       setSortOrder("asc");
     }
-    setPage(0);
-  }
-
-  function applyFilter() {
-    if (!filterField || !filterValue.trim()) return;
-    setAppliedFilters((current) => ({ ...current, [filterField + "__" + filterOperator]: filterValue.trim() }));
     setPage(0);
   }
 
@@ -160,81 +179,13 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
         </div>
       </div>
 
-      {filterFields.length ? (
-        <div className="flex flex-wrap items-center gap-2 px-3 pb-3">
-          <Filter size={13} className="text-[#777]" />
-          <select
-            className="erp-input h-[var(--erp-control-height)] min-w-36 px-2 text-xs"
-            aria-label="Filter field"
-            value={filterField}
-            onChange={(event) => { setFilterField(event.target.value); setFilterValue(""); }}
-          >
-            <option value="">Select filter</option>
-            {filterFields.map((field) => <option key={field.fieldname} value={field.fieldname}>{field.label}</option>)}
-          </select>
-          <select
-            className="erp-input h-[var(--erp-control-height)] min-w-32 px-2 text-xs"
-            aria-label="Filter operator"
-            value={filterOperator}
-            onChange={(event) => setFilterOperator(event.target.value)}
-          >
-            <option value="eq">Equals (=)</option>
-            <option value="ne">Not equal (!=)</option>
-            {["Int", "Float", "Currency", "Date", "Datetime"].includes(selectedFilter?.fieldtype ?? "") ? (
-              <option value="gt">Greater than (&gt;)</option>
-            ) : null}
-            {["Int", "Float", "Currency", "Date", "Datetime"].includes(selectedFilter?.fieldtype ?? "") ? (
-              <option value="gte">Greater than or equal (&gt;=)</option>
-            ) : null}
-            {["Int", "Float", "Currency", "Date", "Datetime"].includes(selectedFilter?.fieldtype ?? "") ? (
-              <option value="lt">Less than (&lt;)</option>
-            ) : null}
-            {["Int", "Float", "Currency", "Date", "Datetime"].includes(selectedFilter?.fieldtype ?? "") ? (
-              <option value="lte">Less than or equal (&lt;=)</option>
-            ) : null}
-            {["Data", "SmallText", "Text", "Link", "Select"].includes(selectedFilter?.fieldtype ?? "") ? (
-              <option value="like">Like</option>
-            ) : null}
-            {["Data", "SmallText", "Text", "Link", "Select"].includes(selectedFilter?.fieldtype ?? "") ? (
-              <option value="ilike">Case-insensitive like</option>
-            ) : null}
-          </select>
-          {selectedFilter?.fieldtype === "Select" ? (
-            <select
-              className="erp-input h-[var(--erp-control-height)] min-w-36 px-2 text-xs"
-              aria-label="Filter value"
-              value={filterValue}
-              onChange={(event) => setFilterValue(event.target.value)}
-            >
-              <option value="">Select value</option>
-              {filterOptions.map((option) => <option key={option} value={option}>{option}</option>)}
-            </select>
-          ) : (
-            <Input
-              className="max-w-52"
-              aria-label="Filter value"
-              type={selectedFilter?.fieldtype === "Date"
-                ? "date"
-                : ["Int", "Float", "Currency"].includes(selectedFilter?.fieldtype ?? "")
-                  ? "number"
-                  : "text"}
-              step={selectedFilter?.fieldtype === "Int" ? "1" : "any"}
-              value={filterValue}
-              onChange={(event) => setFilterValue(event.target.value)}
-              placeholder="Filter value"
-            />
-          )}
-          <Button type="button" size="sm" variant="outline" onClick={applyFilter}>Apply</Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            onClick={() => { setFilterValue(""); setAppliedFilters({}); setPage(0); }}
-          >
-            Clear
-          </Button>
+      <div className="flex items-center justify-between gap-2 border-b border-[#e5e5e5] px-3 py-2">
+        <span className="flex items-center gap-1 text-[11px] text-[#666]"><Filter size={13} /> Column-wise search</span>
+        <div className="flex items-center gap-1">
+          <Button type="button" size="sm" variant="outline" onClick={applyColumnFilters}>Apply filters</Button>
+          <Button type="button" size="sm" variant="ghost" onClick={() => { setColumnDrafts({}); setAppliedFilters({}); setPage(0); }}>Clear all</Button>
         </div>
-      ) : null}
+      </div>
 
       {Object.entries(appliedFilters).length > 0 ? (
         <div className="flex flex-wrap items-center gap-1 px-3 pb-3" aria-label="Applied filters">
@@ -285,6 +236,38 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
                 ))}
                 <th>Status</th>
                 <th>Modified</th>
+              </tr>
+              <tr className="document-column-filter-row">
+                <th>
+                  <div className="grid min-w-32 gap-1">
+                    <select className="erp-input h-7 px-1 text-[10px]" aria-label="Name search operator" value={columnDrafts.name?.operator ?? "like"} onChange={(event) => updateColumnDraft("name", { operator: event.target.value })}>
+                      {availableOperators("Data").map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                    </select>
+                    <Input className="h-7 text-[11px]" aria-label="Search Name" value={columnDrafts.name?.value ?? ""} onChange={(event) => updateColumnDraft("name", { value: event.target.value })} placeholder="Search…" />
+                  </div>
+                </th>
+                {columns.map((field) => {
+                  const draft = columnDrafts[field.fieldname] ?? { operator: "eq", value: "" };
+                  return (
+                    <th key={field.fieldname}>
+                      <div className="grid min-w-32 gap-1">
+                        <select className="erp-input h-7 px-1 text-[10px]" aria-label={field.label + " operator"} value={draft.operator} onChange={(event) => updateColumnDraft(field.fieldname, { operator: event.target.value })}>
+                          {availableOperators(field.fieldtype).map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                        </select>
+                        {field.fieldtype === "Select" && selectOptions(field).length > 0 ? (
+                          <select className="erp-input h-7 px-1 text-[11px]" aria-label={field.label + " search value"} value={draft.value} onChange={(event) => updateColumnDraft(field.fieldname, { value: event.target.value })}>
+                            <option value="">All values</option>
+                            {selectOptions(field).map((option) => <option key={option} value={option}>{option}</option>)}
+                          </select>
+                        ) : (
+                          <Input className="h-7 text-[11px]" aria-label={"Search " + field.label} type={field.fieldtype === "Date" ? "date" : ["Int", "Float", "Currency"].includes(field.fieldtype) ? "number" : "text"} step={field.fieldtype === "Int" ? "1" : "any"} value={draft.value} onChange={(event) => updateColumnDraft(field.fieldname, { value: event.target.value })} placeholder="Search…" />
+                        )}
+                      </div>
+                    </th>
+                  );
+                })}
+                <th />
+                <th />
               </tr>
             </thead>
             <tbody>
