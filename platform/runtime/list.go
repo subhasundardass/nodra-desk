@@ -39,10 +39,12 @@ func (r *Runtime) List(ctx context.Context, request Request, options documents.L
 			return documents.ListResult{}, ErrInvalidRequest
 		}
 	}
-	for field, value := range options.Filters {
+	for key, value := range options.Filters {
 		if strings.TrimSpace(value) == "" {
 			continue
 		}
+		parts := strings.SplitN(key, "__", 2)
+		field := strings.TrimSpace(parts[0])
 		if !allowedFields[field] {
 			return documents.ListResult{}, ErrInvalidRequest
 		}
@@ -53,6 +55,15 @@ func (r *Runtime) List(ctx context.Context, request Request, options documents.L
 		fieldType, registered := metadata.LookupFieldType(definitionField.Fieldtype)
 		if !registered || !fieldType.Filterable {
 			return documents.ListResult{}, ErrInvalidRequest
+		}
+		if len(parts) == 2 {
+			operator := parts[1]
+			textField := definitionField.Fieldtype == "Data" || definitionField.Fieldtype == "SmallText" || definitionField.Fieldtype == "Text" || definitionField.Fieldtype == "Link" || definitionField.Fieldtype == "Select"
+			orderedField := definitionField.Fieldtype == "Int" || definitionField.Fieldtype == "Float" || definitionField.Fieldtype == "Currency" || definitionField.Fieldtype == "Date" || definitionField.Fieldtype == "Datetime"
+			supported := operator == "eq" || operator == "ne" ||
+				((operator == "gt" || operator == "gte" || operator == "lt" || operator == "lte") && orderedField) ||
+				((operator == "like" || operator == "ilike") && textField)
+			if !supported { return documents.ListResult{}, ErrInvalidRequest }
 		}
 	}
 
