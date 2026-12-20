@@ -218,6 +218,44 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
         }
       }
     }
+
+    // Validate required fields inside child DocType rows before sending the parent document.
+    for (const field of definition.fields) {
+      if (field.fieldtype !== "Table" || nextErrors[field.fieldname]) continue;
+      const childDocType = typeof field.options === "string" ? field.options.trim() : "";
+      const rows = values[field.fieldname];
+      if (!childDocType || !Array.isArray(rows) || rows.length === 0) continue;
+
+      try {
+        const child = await getDocType(childDocType);
+        if (!child.definition.is_child) {
+          nextErrors[field.fieldname] = `${field.label} must reference a child DocType.`;
+          continue;
+        }
+        const requiredFields = child.definition.fields.filter(
+          (childField) => childField.reqd && !childField.read_only && childField.fieldtype !== "Table",
+        );
+        for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
+          const row = rows[rowIndex] as Record<string, unknown>;
+          const missing = requiredFields.find((childField) => {
+            const value = row[childField.fieldname];
+            return value === null || value === undefined || value === "" ||
+              (typeof value === "string" && value.trim() === "");
+          });
+          if (missing) {
+            nextErrors[field.fieldname] =
+              `Row ${rowIndex + 1}: ${missing.label} is required.`;
+            break;
+          }
+        }
+      } catch (error) {
+        nextErrors[field.fieldname] = getApiErrorMessage(
+          error,
+          `Could not validate rows in ${field.label}.`,
+        );
+      }
+    }
+
     setFieldErrors(nextErrors);
     if (Object.keys(nextErrors).length) {
       const firstError = definition.fields.find((field) => nextErrors[field.fieldname]);
