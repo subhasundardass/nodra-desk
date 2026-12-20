@@ -2215,3 +2215,202 @@ textarea {
 @media (prefers-reduced-motion: reduce) {
   .sidebar, .nav-link, .tree-menu-item { transition: none; }
 }
+
+/* --------------------------------------------------------------------------
+   Design system · Stage 2: workspace headers and command toolbars
+   -------------------------------------------------------------------------- */
+.workspace-header {
+  min-height: 48px;
+  align-items: center;
+  gap: 20px;
+  padding: 1px 0 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.workspace-heading-copy {
+  display: grid;
+  min-width: 180px;
+  gap: 3px;
+}
+
+.workspace-header h1 {
+  color: #263746;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.workspace-header .page-description {
+  max-width: 680px;
+  margin: 1px 0 0;
+  color: #748190;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.workspace-header-actions {
+  flex: 0 1 auto;
+  gap: 7px;
+  align-items: center;
+}
+
+.workspace-header-actions > * { min-width: 0; }
+
+.workspace-header-actions > .erp-toolbar {
+  width: auto;
+  max-width: 100%;
+}
+
+.workspace-view-switcher {
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid #d7dfe7;
+  border-radius: 4px;
+  background: #eef2f6;
+}
+
+.workspace-view-tab {
+  height: 28px !important;
+  min-width: 64px;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid transparent !important;
+  border-radius: 3px !important;
+  color: #617080;
+  font-size: 11px;
+  font-weight: 550;
+}
+
+.workspace-view-tab:hover {
+  color: #263746;
+  background: #e3eaf1 !important;
+}
+
+.workspace-view-tab.active {
+  border-color: #d5dfe9 !important;
+  color: var(--brand-ink);
+  background: #fff !important;
+  box-shadow: 0 1px 2px rgba(26, 45, 64, 0.08) !important;
+  font-weight: 650;
+}
+
+.erp-toolbar {
+  min-height: 36px;
+  gap: 5px;
+  padding: 3px 5px;
+  border: 1px solid #d3dbe3;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #fff 0%, #f6f8fa 100%);
+  box-shadow: 0 1px 2px rgba(24, 39, 56, 0.045), inset 0 1px 0 #fff;
+}
+
+.erp-toolbar-leading,
+.erp-toolbar-actions,
+.erp-toolbar-group,
+.erp-toolbar-group-actions,
+.erp-toolbar-trailing {
+  min-height: 28px;
+  gap: 3px;
+}
+
+.erp-toolbar-group {
+  gap: 4px;
+  padding: 0 2px;
+}
+
+.erp-toolbar-button {
+  height: 28px !important;
+  min-width: 29px;
+  gap: 6px;
+  padding: 0 8px;
+  border: 1px solid transparent !important;
+  border-radius: 3px !important;
+  color: #435363;
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.erp-toolbar-button:hover:not(:disabled) {
+  border-color: #d5e1ed !important;
+  color: #174f80;
+  background: #edf4fb !important;
+}
+
+.erp-toolbar-button:active:not(:disabled) {
+  border-color: #b9cde0 !important;
+  background: #e2edf8 !important;
+  box-shadow: inset 0 1px 2px rgba(20, 45, 70, 0.1) !important;
+}
+
+.erp-toolbar-button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+.erp-toolbar-icon { color: #52799e; }
+
+.erp-toolbar-separator {
+  height: 19px;
+  margin: 0 4px;
+  border-left-color: #d7dfe7;
+  border-right-color: #fff;
+}
+
+.erp-toolbar-trailing {
+  gap: 6px;
+  padding: 0 2px 0 6px;
+}
+
+.erp-toolbar-meta {
+  gap: 8px;
+  color: #718090;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.erp-toolbar-search {
+  width: min(250px, 30vw);
+  gap: 5px;
+}
+
+.erp-toolbar-search input {
+  height: 28px !important;
+  border-color: #d1d9e1;
+  border-radius: 3px;
+  background: #fff;
+  font-size: 12px;
+}
+
+.erp-toolbar-search input:focus {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 2px rgba(0, 95, 184, 0.1);
+}
+
+@media (max-width: 900px) {
+  .workspace-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .workspace-heading-copy { width: 100%; }
+  .workspace-header-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .workspace-header-actions > .erp-toolbar {
+    width: 100%;
+  }
+}
+
+@media (max-width: 600px) {
+  .workspace-header { padding-bottom: 8px; }
+  .workspace-header h1 { font-size: 18px; }
+  .workspace-header-actions { align-items: stretch; }
+  .erp-toolbar { gap: 3px; padding: 3px; }
+  .erp-toolbar-actions { flex-wrap: wrap; }
+  .erp-toolbar-trailing { margin-left: auto; }
+  .workspace-view-switcher { max-width: 100%; overflow-x: auto; }
+}
