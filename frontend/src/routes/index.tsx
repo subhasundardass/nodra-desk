@@ -59,7 +59,9 @@ function OverviewPage() {
               DocTypes define the data, fields and behavior used by your
               application.
             </p>
-            <span className="tile-note">Resource workspace · Coming next</span>
+            <Link to="/resources" className="tile-link">
+              Browse resources <span aria-hidden="true">→</span>
+            </Link>
           </article>
 
           <article className="workspace-tile">
