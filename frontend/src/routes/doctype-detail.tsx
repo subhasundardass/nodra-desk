@@ -120,6 +120,7 @@ function DocTypeDetailPage() {
           <DetailRow label="Kind" value={kind} />
           <DetailRow label="Naming rule" value={definition.naming_rule} />
           <DetailRow label="Naming series" value={definition.naming_series} />
+          <DetailRow label="Naming field" value={definition.naming_field} />
           <DetailRow label="Title field" value={definition.title_field} />
           <DetailRow label="Search fields" value={definition.search_fields?.join(", ")} />
           <DetailRow label="Submittable" value={flag(definition.is_submittable)} />
