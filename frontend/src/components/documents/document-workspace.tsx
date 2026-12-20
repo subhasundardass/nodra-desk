@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -89,6 +89,8 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
   const [busyAction, setBusyAction] = useState<"load" | "save" | "submit" | "cancel" | "delete" | null>(null);
   const [feedback, setFeedback] = useState<{ kind: "success" | "error"; message: string } | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [validationFocusVersion, setValidationFocusVersion] = useState(0);
+  const formSectionRef = useRef<HTMLElement | null>(null);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -243,6 +245,9 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
         } else if (field.fieldtype === "Int" && !Number.isInteger(number)) {
           nextErrors[field.fieldname] = `${field.label} must be a whole number.`;
         }
+      } else if (field.fieldtype === "Date" && typeof value === "string" &&
+          !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {
+        nextErrors[field.fieldname] = `${field.label} must be a valid date.`;
       } else if (field.fieldtype === "JSON" && typeof value === "string") {
         try { JSON.parse(value); } catch {
           nextErrors[field.fieldname] = `${field.label} must contain valid JSON.`;
@@ -342,6 +347,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
 
     setFieldErrors(nextErrors);
     if (Object.keys(nextErrors).length) {
+      setValidationFocusVersion((version) => version + 1);
       const firstError = definition.fields.find((field) => nextErrors[field.fieldname]);
       setFeedback({ kind: "error", message: firstError ? nextErrors[firstError.fieldname] : "Please correct the highlighted fields." });
       setBusy(false);
@@ -425,6 +431,14 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
       setBusyAction(null);
     }
   }
+
+  useEffect(() => {
+    if (!validationFocusVersion) return;
+    const firstInvalid = formSectionRef.current?.querySelector<HTMLElement>(
+      ".erp-inline-form-field-invalid input:not(:disabled), .erp-inline-form-field-invalid select:not(:disabled), .erp-inline-form-field-invalid textarea:not(:disabled), .erp-inline-form-field-invalid button:not(:disabled)",
+    );
+    firstInvalid?.focus();
+  }, [validationFocusVersion]);
 
   const readOnly = docStatus !== 0;
 
@@ -572,7 +586,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
               ) : null}
             </div>
 
-            <section className="metadata-form-section" aria-labelledby="document-details-heading">
+            <section ref={formSectionRef} className="metadata-form-section" aria-labelledby="document-details-heading">
               <header className="metadata-form-section-heading">
                 <div>
                   <h3 id="document-details-heading">Document Details</h3>
