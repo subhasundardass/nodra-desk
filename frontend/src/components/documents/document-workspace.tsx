@@ -72,6 +72,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
   const [isExisting, setIsExisting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: "success" | "error"; message: string } | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const queryClient = useQueryClient();
 
   const docTypesQuery = useQuery({
@@ -111,6 +112,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
     setDocStatus(0);
     setIsExisting(false);
     setFeedback(null);
+    setFieldErrors({});
   }, [definition?.name, definitionQuery.data?.checksum]);
 
   useEffect(() => {
@@ -124,6 +126,12 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
 
   function updateValue(fieldname: string, value: unknown) {
     setValues((current) => ({ ...current, [fieldname]: value }));
+    setFieldErrors((current) => {
+      if (!(fieldname in current)) return current;
+      const next = { ...current };
+      delete next[fieldname];
+      return next;
+    });
     setFeedback(null);
   }
 
@@ -134,6 +142,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
     setDocStatus(0);
     setIsExisting(false);
     setFeedback(null);
+    setFieldErrors({});
   }
 
   async function loadDocument(targetName = documentName) {
@@ -174,15 +183,44 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
       return;
     }
     const name = definition.is_single ? definition.name : documentName.trim();
-    const missing = definition.fields.find((field) => {
-      if (!field.reqd || field.read_only) return false;
+    const nextErrors: Record<string, string> = {};
+    for (const field of definition.fields) {
+      if (field.read_only) continue;
       const value = values[field.fieldname];
-      return value === null || value === undefined || value === "" ||
+      const empty = value === null || value === undefined || value === "" ||
         (typeof value === "string" && value.trim() === "") ||
         (Array.isArray(value) && value.length === 0);
-    });
-    if (missing) {
-      setFeedback({ kind: "error", message: `${missing.label} is required.` });
+      if (field.reqd && empty) {
+        nextErrors[field.fieldname] = `${field.label} is required.`;
+        continue;
+      }
+      if (empty) continue;
+      if (field.fieldtype === "Int" || field.fieldtype === "Float" || field.fieldtype === "Currency") {
+        const number = typeof value === "number" ? value : Number(value);
+        if (!Number.isFinite(number)) {
+          nextErrors[field.fieldname] = `${field.label} must be a valid number.`;
+        } else if (field.fieldtype === "Int" && !Number.isInteger(number)) {
+          nextErrors[field.fieldname] = `${field.label} must be a whole number.`;
+        }
+      } else if (field.fieldtype === "JSON" && typeof value === "string") {
+        try { JSON.parse(value); } catch {
+          nextErrors[field.fieldname] = `${field.label} must contain valid JSON.`;
+        }
+      } else if (field.fieldtype === "Select") {
+        const options = Array.isArray(field.options)
+          ? field.options.filter((item): item is string => typeof item === "string")
+          : typeof field.options === "string"
+            ? field.options.split(/\\r?\\n/).map((item) => item.trim()).filter(Boolean)
+            : [];
+        if (options.length && !options.includes(String(value))) {
+          nextErrors[field.fieldname] = `Choose a valid ${field.label.toLowerCase()} option.`;
+        }
+      }
+    }
+    setFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length) {
+      const firstError = definition.fields.find((field) => nextErrors[field.fieldname]);
+      setFeedback({ kind: "error", message: firstError ? nextErrors[firstError.fieldname] : "Please correct the highlighted fields." });
       return;
     }
 
@@ -370,6 +408,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
                   key={field.fieldname}
                   label={field.label}
                   required={field.required}
+                  error={fieldErrors[field.fieldname]}
                   className={field.fieldtype === "SmallText" || field.fieldtype === "Text" || field.fieldtype === "JSON" || field.fieldtype === "Table"
                     ? "inline-document-wide"
                     : undefined}
@@ -379,6 +418,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
                     value={values[field.fieldname]}
                     onChange={(value) => updateValue(field.fieldname, value)}
                     disabled={readOnly || busy}
+                    error={fieldErrors[field.fieldname]}
                     linkSearch={searchLinkOptions}
                   />
                 </InlineFormField>
