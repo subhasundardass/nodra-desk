@@ -15,6 +15,8 @@ This document separates protections visible in the code from controls that still
 - HTTP API responses receive `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and `Cache-Control: no-store`.
 - The embedded Wails frontend receives a restrictive Content Security Policy and browser security headers from the asset-server middleware.
 - Desktop bearer tokens are held in frontend module memory rather than persisted in WebView storage; browser sessions continue using `sessionStorage`.
+- Unauthorized API responses clear the in-memory desktop token as well as browser session metadata.
+- Profile updates reject inactive accounts at the authentication service layer.
 - HTTP server defaults now include read-header, read, write, and idle timeouts plus a 32 KiB maximum header size.
 - Unit tests cover login throttling, allowlist behavior, HTTP security headers, and the desktop asset CSP/security headers.
 
@@ -35,7 +37,7 @@ This document separates protections visible in the code from controls that still
 2. **Desktop trust boundary:** verify Wails-bound methods cannot be invoked by untrusted external origins or arbitrary local processes, and that every sensitive method authenticates the supplied session token.
 3. **Production network exposure:** the default HTTP bind is loopback, but configuration can change it. Any non-loopback deployment must terminate TLS, restrict network access, and configure trusted proxy behavior deliberately.
 4. **Rate limiting deployment:** the current limiter is process-local and per source IP. Add shared storage or edge rate limiting if multiple server instances are deployed. If behind a proxy, preserve the current safe behavior until trusted proxy IP ranges are explicitly configured.
-5. **Account lifecycle:** verify bootstrap administrator creation, user provisioning, role assignment, deactivation, and password reset flows cannot grant or retain unintended privileges.
+5. **Account lifecycle:** no user provisioning, role-assignment, deactivation, or administrator bootstrap command/API was found in the reviewed CLI/HTTP surface. Verify how the first administrator is created and how account/role changes are performed operationally before production. Any future management flow must restrict privilege grants to Administrators and revoke sessions when an account is deactivated or its roles change.
 6. **Security audit trail:** verify and add durable audit events for successful/failed logins, logout, password changes, user activation/deactivation, role changes, permission changes, and privileged metadata changes. Never log passwords or bearer tokens.
 7. **Dependency and build security:** run Go vulnerability scanning and dependency review; pin and review CI actions; verify frontend dependency audit and lockfile integrity.
 8. **Data protection and operations:** verify database/file permissions, backup encryption and restore procedures, secret handling, production logging, and patch/upgrade policy.
