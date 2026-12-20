@@ -4,4 +4,4 @@ export * from "./api/metadata";
 export * from "./api/jobs";
 export * from "./api/links";
 export * from "./api/documents";
-export { ApiError } from "./api/client";
+export { ApiError, getApiErrorMessage } from "./api/client";
