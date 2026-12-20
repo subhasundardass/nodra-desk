@@ -1,6 +1,11 @@
 package config
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"runtime"
+	"testing"
+)
 
 func testConfig() Config {
 	var cfg Config
@@ -21,17 +26,17 @@ func TestValidateProductionDatabaseSafety(t *testing.T) {
 		wantErr bool
 	}{
 		{
-			name: "reject automatic schema migration",
-			mutate: func(c *Config) { c.Database.AutoMigrate = true },
+			name:    "reject automatic schema migration",
+			mutate:  func(c *Config) { c.Database.AutoMigrate = true },
 			wantErr: true,
 		},
 		{
-			name: "allow persistent SQLite without auto migration",
+			name:   "allow persistent SQLite without auto migration",
 			mutate: func(c *Config) {},
 		},
 		{
-			name: "reject in-memory SQLite",
-			mutate: func(c *Config) { c.Database.DSN = ":memory:" },
+			name:    "reject in-memory SQLite",
+			mutate:  func(c *Config) { c.Database.DSN = ":memory:" },
 			wantErr: true,
 		},
 		{
@@ -75,5 +80,36 @@ func TestValidateDevelopmentKeepsAutoMigrationAvailable(t *testing.T) {
 	cfg.Database.AutoMigrate = true
 	if err := cfg.Validate(); err != nil {
 		t.Fatalf("development configuration should allow auto migration: %v", err)
+	}
+}
+
+func TestSecureDirectoryRejectsPermissiveDirectory(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("POSIX file permission bits are not supported on Windows")
+	}
+	dir := t.TempDir()
+	if err := os.Chmod(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := secureDirectory(dir, "test storage"); err == nil {
+		t.Fatal("secureDirectory() expected an error for group/other permissions")
+	}
+}
+
+func TestSecureDirectoryRejectsSymlink(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("symlink creation requires platform-specific privileges on Windows")
+	}
+	root := t.TempDir()
+	target := filepath.Join(root, "target")
+	if err := os.Mkdir(target, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(root, "link")
+	if err := os.Symlink(target, link); err != nil {
+		t.Fatal(err)
+	}
+	if err := secureDirectory(link, "test storage"); err == nil {
+		t.Fatal("secureDirectory() expected an error for a symlink")
 	}
 }
