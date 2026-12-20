@@ -1,10 +1,16 @@
 # Development seed data
 
-The TestDocument seeder is an explicit development command. It is never run during application startup.
+Development seeders are explicit CLI operations. They are not run automatically during normal application startup and should not be used as a production data migration mechanism.
 
-## Prepare the DocType
+## Prerequisites
 
-From the repository root:
+The TestDocument definition is stored at:
+
+```text
+doctypes/custom/TestDocument/doctype.json
+```
+
+From the repository root, validate and publish it:
 
 ```bash
 go run ./cmd/nodra doctype validate doctypes/custom/TestDocument/doctype.json
@@ -12,7 +18,7 @@ go run ./cmd/nodra doctype publish doctypes/custom/TestDocument/doctype.json
 go run ./cmd/nodra db migrate
 ```
 
-If the DocType is already published, publishing it again creates a new metadata revision. Run the publish command only when you have changed the definition.
+Publish only when the definition has changed. Publishing creates a new metadata revision. The schema migration command synchronizes the physical DocType schema after publication.
 
 ## Create demo records
 
@@ -29,12 +35,22 @@ go run ./cmd/nodra seed test-documents --count 250
 go run ./cmd/nodra seed test-documents --config ./config.yaml --count 100
 ```
 
-The seeder creates deterministic names from `TD-DEMO-0001` onward and skips records that already exist. It uses the normal runtime create path with the Administrator role, so metadata validation and DocType create permission checks still apply. Run it again after increasing `--count` to add the next records.
+The count must be between 1 and 10,000. The command expects TestDocument to be published and its DocType table to have been created by `nodra db migrate`.
 
-The sample data deliberately varies category, priority, operational status, workflow state, due date, amount and active flag. It includes Draft, Pending Review, Approved, Rejected and Cancelled workflow states.
+The seeder creates deterministic names from `TD-DEMO-0001` onward and skips records that already exist. It uses the runtime create path with the Administrator role, so document validation and create permission checks still apply. Running it again is safe; increasing `--count` adds the next records.
 
-## Permissions and workflow
+The sample data varies category, priority, operational status, workflow state, due date, amount, and active flag. It includes Draft, Pending Review, Approved, Rejected, and Cancelled workflow-state values.
 
-TestDocument defines permissions for Administrator, System Manager, Sales Manager, Reviewer, Sales User and Employee. Its workflow metadata defines the allowed transitions and the roles assigned to each transition. Roles must also be assigned to users in the application's role management before those users can exercise the corresponding permissions.
+## Permissions and workflow metadata
 
-This metadata makes the permission matrix and workflow definition available to the DocType manager/detail view. The current generic document lifecycle exposes Submit and Cancel; custom workflow transition execution is a separate runtime capability and is not implied by the presence of transition metadata.
+TestDocument includes role permission definitions for Administrator, System Manager, Sales Manager, Reviewer, Sales User, and Employee. Its workflow metadata describes states, transitions, and role assignments.
+
+These definitions are metadata. The presence of transition metadata does not mean the generic runtime currently executes arbitrary custom workflow transitions. The implemented generic document lifecycle is Draft/Submitted/Cancelled with Submit and Cancel operations.
+
+Roles must be assigned to users through the application's user/role management before those users can exercise the corresponding permissions.
+
+## Database selection
+
+Use the same configuration file and database for metadata publication, schema synchronization, and seeding. The CLI accepts `--config` and also checks `NODRA_DESK_CONFIG`.
+
+Never run demo seeding against a production database. Review the selected database DSN before executing the command.
