@@ -115,11 +115,8 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
   }
 
   function applyFilter() {
-    if (!filterField || !filterValue.trim()) {
-      setAppliedFilters({});
-    } else {
-      setAppliedFilters({ [filterField]: filterValue.trim() });
-    }
+    if (!filterField || !filterValue.trim()) return;
+    setAppliedFilters((current) => ({ ...current, [filterField]: filterValue.trim() }));
     setPage(0);
   }
 
@@ -208,6 +205,33 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
           >
             Clear
           </Button>
+        </div>
+      ) : null}
+
+      {Object.entries(appliedFilters).length > 0 ? (
+        <div className="flex flex-wrap items-center gap-1 px-3 pb-3" aria-label="Applied filters">
+          {Object.entries(appliedFilters).map(([fieldname, value]) => {
+            const label = fields.find((field) => field.fieldname === fieldname)?.label ?? fieldname;
+            return (
+              <button
+                key={fieldname}
+                type="button"
+                className="inline-flex items-center gap-1 border border-[#d6d6d6] bg-[#f5f5f5] px-2 py-1 text-[11px] text-[#444] hover:bg-[#ebebeb]"
+                onClick={() => {
+                  setAppliedFilters((current) => {
+                    const next = { ...current };
+                    delete next[fieldname];
+                    return next;
+                  });
+                  setPage(0);
+                }}
+                aria-label={`Remove ${label} filter`}
+                title={`Remove ${label} filter`}
+              >
+                {label}: {value} <span aria-hidden="true">×</span>
+              </button>
+            );
+          })}
         </div>
       ) : null}
 
