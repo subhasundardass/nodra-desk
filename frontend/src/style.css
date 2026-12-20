@@ -965,3 +965,68 @@ input[type="number"],
     padding-bottom: 50px;
   }
 }
+
+
+/* Authentication surfaces */
+.auth-page {
+  display: grid;
+  min-height: 100dvh;
+  grid-template-rows: 1fr auto;
+  place-items: center;
+  padding: 32px 18px 16px;
+  background:
+    linear-gradient(135deg, #f5f7f9 0%, #edf1f5 48%, #f5f5f5 100%);
+}
+.auth-panel {
+  width: min(100%, 410px);
+  padding: 27px 30px 22px;
+  border: 1px solid #d1d7dd;
+  background: #fff;
+  box-shadow: 0 8px 28px #1b355012;
+}
+.auth-brand { display: flex; align-items: center; gap: 10px; padding-bottom: 25px; border-bottom: 1px solid #e7e7e7; }
+.auth-brand-mark {
+  display: grid; width: 36px; height: 36px; place-items: center;
+  color: #fff; background: #005fb8; font: 600 21px "Segoe UI", sans-serif;
+}
+.auth-brand > div { display: flex; flex-direction: column; gap: 2px; }
+.auth-brand strong { color: #202020; font-size: 15px; font-weight: 600; }
+.auth-brand span:not(.auth-brand-mark) { color: #777; font-size: 11px; }
+.auth-heading { padding: 24px 0 19px; }
+.auth-eyebrow { display: inline-flex; align-items: center; gap: 6px; color: #35658e; font-size: 10px; font-weight: 600; letter-spacing: .06em; }
+.auth-heading h1 { margin: 9px 0 5px; color: #202020; font-size: 21px; font-weight: 600; letter-spacing: -.02em; }
+.auth-heading p { margin: 0; color: #666; font-size: 12px; line-height: 1.55; }
+.auth-form, .account-security-form { display: grid; gap: 15px; }
+.auth-field { display: grid; min-width: 0; gap: 6px; color: #343434; font-size: 12px; font-weight: 600; }
+.auth-input-wrap { position: relative; display: flex; min-width: 0; align-items: center; }
+.auth-input-wrap > svg:first-child { position: absolute; left: 9px; z-index: 1; color: #777; pointer-events: none; }
+.auth-input-wrap input { width: 100%; padding-left: 31px !important; }
+.auth-input-wrap .auth-password-toggle { position: absolute; right: 5px; display: grid; width: 25px; height: 25px; place-items: center; border: 0; color: #666; background: transparent; cursor: pointer; }
+.auth-input-wrap .auth-password-toggle:hover { color: #005fb8; background: #edf4fa; }
+.auth-input-wrap input[type="password"], .auth-input-wrap input[type="text"] { padding-right: 34px !important; }
+.auth-submit { width: 100%; height: 34px !important; justify-content: center; gap: 9px; margin-top: 3px; border-color: #00549f; color: #fff; background: #0067b9; box-shadow: none; }
+.auth-submit:hover { color: #fff; background: #005a9e; }
+.auth-error { margin: 0; padding: 8px 9px; border: 1px solid #e5b8bb; color: #9f252b; background: #fff5f5; font-size: 11px; line-height: 1.45; }
+.auth-security-note { display: flex; align-items: center; gap: 7px; margin-top: 20px; padding-top: 13px; border-top: 1px solid #ededed; color: #777; font-size: 10px; }
+.auth-security-note svg { flex: 0 0 auto; color: #64809a; }
+.auth-footer { display: flex; width: min(100%, 410px); justify-content: space-between; gap: 10px; padding: 15px 1px 0; color: #7a7a7a; font-size: 9px; letter-spacing: .04em; }
+.auth-footer span:first-child { font-weight: 600; }
+.auth-loading { display: grid; min-height: 100dvh; place-items: center; color: #666; background: #f3f3f3; font-size: 12px; }
+.topbar-account { display: flex; align-items: center; gap: 13px; color: #555; font-size: 11px; }
+.topbar-user { max-width: 230px; overflow: hidden; color: #333; text-overflow: ellipsis; white-space: nowrap; }
+.topbar-account-link { color: #005fb8; }
+.topbar-account-link:hover { text-decoration: underline; }
+.topbar-signout { padding: 3px 7px; border: 1px solid #c9c9c9; color: #444; background: #fff; font-size: 11px; cursor: pointer; }
+.topbar-signout:hover { border-color: #9eafbe; background: #f1f6fa; }
+.account-security-panel { max-width: 680px; }
+.account-security-panel .workspace-panel-heading h2 { display: flex; align-items: center; gap: 7px; }
+.account-security-form { max-width: 440px; padding: 15px; }
+.account-security-actions { display: flex; justify-content: flex-start; padding-top: 3px; }
+.account-security-success { display: flex; align-items: center; gap: 6px; margin: 0; color: #176b38; font-size: 11px; }
+@media (max-width: 520px) {
+  .auth-page { padding: 18px 12px 12px; }
+  .auth-panel { padding: 22px 19px 18px; }
+  .auth-footer { font-size: 8px; }
+  .topbar-account { gap: 7px; }
+  .topbar-user { display: none; }
+}
