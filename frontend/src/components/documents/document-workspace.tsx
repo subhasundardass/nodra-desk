@@ -246,7 +246,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
           continue;
         }
         const requiredFields = child.definition.fields.filter(
-          (childField) => childField.reqd && !childField.read_only && childField.fieldtype !== "Table",
+          (childField) => childField.reqd && !childField.read_only && childField.fieldtype !== "Table" && isFieldVisible(childField, row),
         );
         for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
           const row = rows[rowIndex] as Record<string, unknown>;
