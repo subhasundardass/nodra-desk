@@ -24,6 +24,10 @@ func New(
 	logger *slog.Logger,
 	background ...*platformjob.Engine,
 ) *Server {
+	if logger == nil {
+		logger = slog.Default()
+	}
+
 	s := &Server{
 		metadata: m,
 		auth:     a,

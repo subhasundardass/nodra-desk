@@ -142,7 +142,7 @@ func newTestDesktopService(
 		nil,
 	)
 
-	return NewService(nil, authService, runtimeService), login.Token
+	return NewService(authService, runtimeService, metadataService), login.Token
 }
 
 func TestDesktopCallRejectsInvalidSession(t *testing.T) {
