@@ -3783,7 +3783,8 @@ table.erp-data-table :focus-visible {
   box-sizing: border-box;
   height: 34px;
   padding: 0 9px;
-  font-size: 11px;
+  color: #111;
+  font-size: 12px;
   font-weight: 650;
   line-height: 1.2;
 }
@@ -3797,7 +3798,8 @@ table.erp-data-table :focus-visible {
 .document-list-table.erp-data-table .document-list-sort {
   min-height: 22px;
   padding: 0 2px;
-  font-size: 11px;
+  color: #111;
+  font-size: 12px;
   font-weight: 650;
   line-height: 1.2;
 }
