@@ -73,16 +73,20 @@ function RootComponent() {
       return;
     }
     let active = true;
-    void getCurrentSession(token).then((session) => {
-      if (!active) return;
-      saveSession(token, session.user, session.expires_at);
-      setAuthReady(true);
-    }).catch(() => {
-      if (!active) return;
-      clearSession();
-      void navigate({ to: "/login", search: { redirect: pathname } });
-    });
-    return () => { active = false; };
+    void getCurrentSession(token)
+      .then((session) => {
+        if (!active) return;
+        saveSession(token, session.user, session.expires_at);
+        setAuthReady(true);
+      })
+      .catch(() => {
+        if (!active) return;
+        clearSession();
+        void navigate({ to: "/login", search: { redirect: pathname } });
+      });
+    return () => {
+      active = false;
+    };
   }, [pathname, navigate]);
 
   const activeNavigation = findActiveNavigation(pathname);
@@ -112,7 +116,10 @@ function RootComponent() {
     }
     clearSession();
     setAuthReady(false);
-    await navigate({ to: "/login" });
+    await navigate({
+      to: "/login",
+      search: { redirect: undefined },
+    });
   }
 
   useEffect(() => {
@@ -181,7 +188,8 @@ function RootComponent() {
   );
 
   if (pathname === "/login") return <Outlet />;
-  if (!authReady) return <main className="auth-loading">Checking your session…</main>;
+  if (!authReady)
+    return <main className="auth-loading">Checking your session…</main>;
 
   return (
     <div className={`app-shell${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
@@ -251,9 +259,19 @@ function RootComponent() {
             <span className="topbar-current">{currentPage}</span>
           </div>
           <div className="topbar-account">
-            <span className="topbar-user">{currentSession.user?.email ?? "Signed in"}</span>
-            <Link to="/account/security" className="topbar-account-link">Account security</Link>
-            <button type="button" className="topbar-signout" onClick={() => void signOut()}>Sign out</button>
+            <span className="topbar-user">
+              {currentSession.user?.email ?? "Signed in"}
+            </span>
+            <Link to="/account/security" className="topbar-account-link">
+              Account security
+            </Link>
+            <button
+              type="button"
+              className="topbar-signout"
+              onClick={() => void signOut()}
+            >
+              Sign out
+            </button>
           </div>
         </header>
 

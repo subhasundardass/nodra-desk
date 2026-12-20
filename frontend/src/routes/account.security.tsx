@@ -37,10 +37,16 @@ function AccountSecurityPage() {
 
     setBusy(true);
     try {
-      await changePassword({ current_password: currentPassword, new_password: newPassword });
+      await changePassword({
+        current_password: currentPassword,
+        new_password: newPassword,
+      });
       setSuccess(true);
       clearSession();
-      await navigate({ to: "/login" });
+      await navigate({
+        to: "/login",
+        search: { redirect: undefined },
+      });
     } catch (cause) {
       setError(getApiErrorMessage(cause, "Could not change your password."));
     } finally {
@@ -58,27 +64,65 @@ function AccountSecurityPage() {
       <WorkspaceSection className="workspace-form-panel account-security-panel">
         <div className="workspace-panel-heading">
           <div>
-            <h2><KeyRound size={15} /> Password details</h2>
+            <h2>
+              <KeyRound size={15} /> Password details
+            </h2>
             <p>Choose a strong password that you do not use elsewhere.</p>
           </div>
         </div>
         <form className="account-security-form" onSubmit={submit}>
           <label className="auth-field" htmlFor="current-password">
             <span>Current password</span>
-            <Input id="current-password" type="password" autoComplete="current-password" required value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} />
+            <Input
+              id="current-password"
+              type="password"
+              autoComplete="current-password"
+              required
+              value={currentPassword}
+              onChange={(event) => setCurrentPassword(event.target.value)}
+            />
           </label>
           <label className="auth-field" htmlFor="new-password">
             <span>New password</span>
-            <Input id="new-password" type="password" autoComplete="new-password" minLength={8} required value={newPassword} onChange={(event) => setNewPassword(event.target.value)} />
+            <Input
+              id="new-password"
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              required
+              value={newPassword}
+              onChange={(event) => setNewPassword(event.target.value)}
+            />
           </label>
           <label className="auth-field" htmlFor="confirm-password">
             <span>Confirm new password</span>
-            <Input id="confirm-password" type="password" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} />
+            <Input
+              id="confirm-password"
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              required
+              value={confirmPassword}
+              onChange={(event) => setConfirmPassword(event.target.value)}
+            />
           </label>
-          {error && <p className="auth-error" role="alert">{error}</p>}
-          {success && <p className="account-security-success"><CheckCircle2 size={14} /> Password updated.</p>}
+          {error && (
+            <p className="auth-error" role="alert">
+              {error}
+            </p>
+          )}
+          {success && (
+            <p className="account-security-success">
+              <CheckCircle2 size={14} /> Password updated.
+            </p>
+          )}
           <div className="account-security-actions">
-            <Button type="submit" disabled={busy || !currentPassword || !newPassword || !confirmPassword}>
+            <Button
+              type="submit"
+              disabled={
+                busy || !currentPassword || !newPassword || !confirmPassword
+              }
+            >
               <LockKeyhole size={14} /> {busy ? "Updating…" : "Update password"}
             </Button>
           </div>
