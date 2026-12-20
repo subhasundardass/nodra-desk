@@ -44,7 +44,7 @@ function DocumentsPage() {
             <label className="documents-doctype-label" htmlFor="documents-doctype">DocType</label>
             <select
               id="documents-doctype"
-              className="documents-doctype-select"
+              className="erp-input documents-doctype-select"
               value={activeName}
               onChange={(event) => void navigate({ to: "/documents", search: { doctype: event.target.value } })}
               disabled={query.isLoading || !resources.length}
