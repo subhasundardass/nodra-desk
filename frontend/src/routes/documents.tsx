@@ -41,7 +41,7 @@ function DocumentsPage() {
         description="Browse and manage records across your published DocTypes."
       />
       <WorkspaceSection className="workspace-form-panel">
-        <div className="metadata-form-toolbar">
+        <div className="documents-toolbar">
           <label htmlFor="documents-doctype">DocType</label>
           <select
             id="documents-doctype"
@@ -78,7 +78,7 @@ function DocumentsPage() {
           </p>
         ) : active ? (
           <>
-            <div className="flex items-center justify-between gap-2 border-b border-[#d8d8d8] px-3 py-2">
+            <div className="document-list-context">
               <div>
                 <h2 className="text-sm font-semibold text-[#292929]">{active.definition.name}</h2>
                 <p className="text-[11px] text-[#777]">{active.definition.description || `Module: ${active.definition.module}`}</p>
