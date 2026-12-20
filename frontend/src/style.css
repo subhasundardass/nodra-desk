@@ -1171,7 +1171,7 @@ input[type="number"],
   border-right: 1px solid #ededed;
   border-bottom: 1px solid #ededed;
 }
-.account-profile-field > span { color: #777; font-size: 10px; }
+.account-profile-field > span { color: #777; font-size: 12px; }
 .account-profile-field strong { overflow-wrap: anywhere; color: #292929; font-size: 12px; font-weight: 600; }
 .account-profile-roles { grid-column: 1 / -1; }
 .account-profile-roles > div { display: flex; flex-wrap: wrap; gap: 6px; }
