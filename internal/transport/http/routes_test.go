@@ -251,3 +251,81 @@ func TestMethodRoute(t *testing.T) {
 		}
 	})
 }
+
+
+func TestProfileUpdateRoute(t *testing.T) {
+	t.Run("updates only editable profile fields", func(t *testing.T) {
+		server, token := newMethodRouteTestServer(t, "Administrator")
+
+		request := httptest.NewRequest(
+			http.MethodPut,
+			"/api/v1/auth/profile",
+			bytes.NewBufferString(`{
+				"name": "Ada Lovelace",
+				"phone": "+919876543210",
+				"timezone": "Asia/Kolkata",
+				"language": "en-IN",
+				"profile_image": "https://example.com/ada.png"
+			}`),
+		)
+		request.Header.Set("Authorization", "Bearer "+token)
+		request.Header.Set("Content-Type", "application/json")
+
+		response := httptest.NewRecorder()
+		server.Handler().ServeHTTP(response, request)
+
+		if response.Code != http.StatusOK {
+			t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
+		}
+
+		var updated platformauth.UserDTO
+		if err := json.Unmarshal(response.Body.Bytes(), &updated); err != nil {
+			t.Fatalf("decode profile response: %v", err)
+		}
+
+		if updated.Name != "Ada Lovelace" ||
+			updated.Phone != "+919876543210" ||
+			updated.Timezone != "Asia/Kolkata" ||
+			updated.Language != "en-IN" ||
+			updated.ProfileImage != "https://example.com/ada.png" {
+			t.Fatalf("profile fields were not updated: %+v", updated)
+		}
+		if updated.Email != "route-test@example.com" {
+			t.Fatalf("email should remain unchanged, got %q", updated.Email)
+		}
+		if len(updated.Roles) != 1 || updated.Roles[0] != "Administrator" {
+			t.Fatalf("roles should remain unchanged, got %v", updated.Roles)
+		}
+	})
+
+	t.Run("rejects unauthenticated requests", func(t *testing.T) {
+		server, _ := newMethodRouteTestServer(t, "Administrator")
+		request := httptest.NewRequest(
+			http.MethodPut,
+			"/api/v1/auth/profile",
+			bytes.NewBufferString(`{"name":"Ada"}`),
+		)
+
+		response := httptest.NewRecorder()
+		server.Handler().ServeHTTP(response, request)
+		if response.Code != http.StatusUnauthorized {
+			t.Fatalf("expected status %d, got %d", http.StatusUnauthorized, response.Code)
+		}
+	})
+
+	t.Run("rejects invalid profile values", func(t *testing.T) {
+		server, token := newMethodRouteTestServer(t, "Administrator")
+		request := httptest.NewRequest(
+			http.MethodPut,
+			"/api/v1/auth/profile",
+			bytes.NewBufferString(`{"name":"Ada","timezone":"Not/A_Real_Zone"}`),
+		)
+		request.Header.Set("Authorization", "Bearer "+token)
+
+		response := httptest.NewRecorder()
+		server.Handler().ServeHTTP(response, request)
+		if response.Code != http.StatusBadRequest {
+			t.Fatalf("expected status %d, got %d: %s", http.StatusBadRequest, response.Code, response.Body.String())
+		}
+	})
+}
