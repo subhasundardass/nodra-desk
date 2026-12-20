@@ -47,7 +47,7 @@ function ResourcesPage() {
           <p className="metadata-form-state">No published resources are available. <Link to="/doctype-manager" className="resources-open-link">Open DocType Manager</Link> to discover and publish project definitions.</p>
         ) : (
           <div className="max-w-full overflow-x-auto">
-            <table className="form-catalogue-table resources-table">
+            <table className="form-catalogue-table erp-data-table resources-table">
               <thead>
                 <tr>
                   <th>Resource</th>
