@@ -140,9 +140,11 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
   function updateValue(fieldname: string, value: unknown) {
     setValues((current) => ({ ...current, [fieldname]: value }));
     setFieldErrors((current) => {
-      if (!(fieldname in current)) return current;
       const next = { ...current };
       delete next[fieldname];
+      for (const key of Object.keys(next)) {
+        if (key.startsWith(`${fieldname}.`)) delete next[key];
+      }
       return next;
     });
     setFeedback(null);
@@ -233,12 +235,22 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
       }
     }
 
-    // Validate required fields inside child DocType rows before sending the parent document.
+    // Validate each child row before sending the parent document. The backend
+    // repeats these checks and remains the source of truth.
     for (const field of definition.fields) {
       if (field.fieldtype !== "Table" || nextErrors[field.fieldname]) continue;
       const childDocType = typeof field.options === "string" ? field.options.trim() : "";
       const rows = values[field.fieldname];
-      if (!childDocType || !Array.isArray(rows) || rows.length === 0) continue;
+      if (!childDocType) {
+        nextErrors[field.fieldname] = `${field.label} has no child DocType configured.`;
+        continue;
+      }
+      if (rows === undefined || rows === null) continue;
+      if (!Array.isArray(rows)) {
+        nextErrors[field.fieldname] = `${field.label} must contain a list of rows.`;
+        continue;
+      }
+      if (rows.length === 0) continue;
 
       try {
         const child = await getDocType(childDocType);
@@ -246,21 +258,54 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
           nextErrors[field.fieldname] = `${field.label} must reference a child DocType.`;
           continue;
         }
+
         for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
-          const row = rows[rowIndex] as Record<string, unknown>;
-          const requiredFields = child.definition.fields.filter(
-            (childField) => childField.reqd && !childField.read_only &&
-              childField.fieldtype !== "Table" && isFieldVisible(childField, row),
-          );
-          const missing = requiredFields.find((childField) => {
-            const value = row[childField.fieldname];
-            return value === null || value === undefined || value === "" ||
-              (typeof value === "string" && value.trim() === "");
-          });
-          if (missing) {
-            nextErrors[field.fieldname] =
-              `Row ${rowIndex + 1}: ${missing.label} is required.`;
+          const row = rows[rowIndex];
+          if (!row || typeof row !== "object" || Array.isArray(row)) {
+            nextErrors[field.fieldname] = `Row ${rowIndex + 1} must be an object.`;
             break;
+          }
+          const rowValues = row as Record<string, unknown>;
+          for (const childField of child.definition.fields) {
+            if (childField.fieldtype === "Table" || childField.read_only ||
+                !isFieldVisible(childField, rowValues)) continue;
+            const value = rowValues[childField.fieldname];
+            const empty = value === null || value === undefined || value === "" ||
+              (typeof value === "string" && value.trim() === "") ||
+              (Array.isArray(value) && value.length === 0);
+            const errorKey = `${field.fieldname}.${rowIndex}.${childField.fieldname}`;
+
+            if (childField.reqd && empty) {
+              nextErrors[errorKey] = `${childField.label} is required.`;
+              nextErrors[field.fieldname] ??= `Row ${rowIndex + 1}: ${childField.label} is required.`;
+              continue;
+            }
+            if (empty) continue;
+
+            if (childField.fieldtype === "Int" || childField.fieldtype === "Float" || childField.fieldtype === "Currency") {
+              const number = typeof value === "number" ? value : Number(value);
+              if (!Number.isFinite(number)) {
+                nextErrors[errorKey] = `${childField.label} must be a valid number.`;
+              } else if (childField.fieldtype === "Int" && !Number.isInteger(number)) {
+                nextErrors[errorKey] = `${childField.label} must be a whole number.`;
+              }
+            } else if (childField.fieldtype === "JSON" && typeof value === "string") {
+              try { JSON.parse(value); } catch {
+                nextErrors[errorKey] = `${childField.label} must contain valid JSON.`;
+              }
+            } else if (childField.fieldtype === "Select") {
+              const options = Array.isArray(childField.options)
+                ? childField.options.filter((item): item is string => typeof item === "string")
+                : typeof childField.options === "string"
+                  ? childField.options.split(/\\r?\\n/).map((item) => item.trim()).filter(Boolean)
+                  : [];
+              if (options.length && !options.includes(String(value))) {
+                nextErrors[errorKey] = `Choose a valid ${childField.label.toLowerCase()} option.`;
+              }
+            } else if (childField.fieldtype === "Date" && typeof value === "string" &&
+                !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {
+              nextErrors[errorKey] = `${childField.label} must be a valid date.`;
+            }
           }
         }
       } catch (error) {
@@ -480,6 +525,11 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
                     onChange={(value) => updateValue(field.fieldname, value)}
                     disabled={readOnly || busy}
                     error={fieldErrors[field.fieldname]}
+                    rowErrors={Object.fromEntries(
+                      Object.entries(fieldErrors)
+                        .filter(([key]) => key.startsWith(`${field.fieldname}.`))
+                        .map(([key, message]) => [key.slice(field.fieldname.length + 1), message]),
+                    )}
                     linkSearch={searchLinkOptions}
                   />
                 </InlineFormField>
