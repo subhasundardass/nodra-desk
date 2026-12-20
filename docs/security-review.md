@@ -38,7 +38,7 @@ This document separates protections visible in the code from controls that still
 3. **Production network exposure:** the default HTTP bind is loopback, but configuration can change it. Any non-loopback deployment must terminate TLS, restrict network access, and configure trusted proxy behavior deliberately.
 4. **Rate limiting deployment:** the current limiter is process-local and per source IP. Add shared storage or edge rate limiting if multiple server instances are deployed. If behind a proxy, preserve the current safe behavior until trusted proxy IP ranges are explicitly configured.
 5. **Account lifecycle:** no user provisioning, role-assignment, deactivation, or administrator bootstrap command/API was found in the reviewed CLI/HTTP surface. Verify how the first administrator is created and how account/role changes are performed operationally before production. Any future management flow must restrict privilege grants to Administrators and revoke sessions when an account is deactivated or its roles change.
-6. **Security audit trail:** verify and add durable audit events for successful/failed logins, logout, password changes, user activation/deactivation, role changes, permission changes, and privileged metadata changes. Never log passwords or bearer tokens.
+6. **Security audit trail:** `platform/audit` currently contains only an entry model, a repository interface, and a validation service; it has no concrete database repository and is not wired into authentication, document mutations, or metadata publication. Implement durable audit events for successful/failed logins, logout, password changes, account/role/permission changes, document mutations, and privileged metadata changes. Never log passwords, bearer tokens, or sensitive field values.
 7. **Dependency and build security:** run Go vulnerability scanning and dependency review; pin and review CI actions; verify frontend dependency audit and lockfile integrity.
 8. **Data protection and operations:** verify database/file permissions, backup encryption and restore procedures, secret handling, production logging, and patch/upgrade policy.
 9. **Session policy:** review 24-hour session lifetime, concurrent session controls, and whether idle timeout or administrative session revocation is required.
@@ -51,7 +51,7 @@ This document separates protections visible in the code from controls that still
 - CSRF token protection. The HTTP API currently uses explicit bearer authorization headers rather than ambient cookies; reassess if cookie authentication is introduced.
 - Database encryption at rest.
 - Centralized/distributed rate limiting.
-- Complete immutable security audit logging.
+- Complete immutable security audit logging. The current `platform/audit` package is an unwired abstraction, not an operational audit trail.
 - A completed penetration test or formal security certification.
 
 ## Validation
