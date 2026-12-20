@@ -297,13 +297,13 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
               const options = Array.isArray(childField.options)
                 ? childField.options.filter((item): item is string => typeof item === "string")
                 : typeof childField.options === "string"
-                  ? childField.options.split(/\\r?\\n/).map((item) => item.trim()).filter(Boolean)
+                  ? childField.options.split(/\r?\n/).map((item) => item.trim()).filter(Boolean)
                   : [];
               if (options.length && !options.includes(String(value))) {
                 nextErrors[errorKey] = `Choose a valid ${childField.label.toLowerCase()} option.`;
               }
             } else if (childField.fieldtype === "Date" && typeof value === "string" &&
-                !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {
+                !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
               nextErrors[errorKey] = `${childField.label} must be a valid date.`;
             }
           }
