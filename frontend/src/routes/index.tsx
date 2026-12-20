@@ -75,7 +75,9 @@ function OverviewPage() {
               Work with business records created from your registered
               application resources.
             </p>
-            <span className="tile-note">Document workspace · Coming next</span>
+            <Link to="/documents" className="tile-link">
+              Browse documents <span aria-hidden="true">→</span>
+            </Link>
           </article>
 
           <article className="workspace-tile">
@@ -94,7 +96,7 @@ function OverviewPage() {
       <section className="next-step-panel">
         <div>
           <p className="eyebrow">NEXT STEP</p>
-          <h2>Start with your application resources</h2>
+          <h2>Work with your business documents</h2>
           <p>
             The next frontend layer will connect the resource browser to the
             existing metadata API.
