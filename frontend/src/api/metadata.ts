@@ -1,12 +1,8 @@
-import { apiRequest, desktopService, readJSON } from "./client";
+import { apiRequest, desktopService, isDesktop, readJSON } from "./client";
 import type { VersionedDocType } from "./types";
 
 export async function listDocTypes(): Promise<VersionedDocType[]> {
-  if (typeof window !== "undefined" && (
-    window.location.protocol === "wails:" ||
-    window.location.hostname === "wails.localhost" ||
-    window.location.hostname.endsWith(".wails.localhost")
-  )) {
+  if (isDesktop()) {
     const service = await desktopService();
     return service.GetDocTypes();
   }
@@ -18,11 +14,7 @@ export async function listDocTypes(): Promise<VersionedDocType[]> {
 }
 
 export async function getDocType(name: string): Promise<VersionedDocType> {
-  if (typeof window !== "undefined" && (
-    window.location.protocol === "wails:" ||
-    window.location.hostname === "wails.localhost" ||
-    window.location.hostname.endsWith(".wails.localhost")
-  )) {
+  if (isDesktop()) {
     const service = await desktopService();
     return service.GetDocType(name);
   }
