@@ -13,11 +13,43 @@ type Props = {
   onOpen: (name: string) => void;
 };
 
-function displayValue(value: unknown): string {
+function displayValue(value: unknown, field?: DocTypeFieldDefinition): string {
   if (value === null || value === undefined || value === "") return "—";
-  if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (typeof value === "object") return JSON.stringify(value);
-  return String(value);
+
+  switch (field?.fieldtype) {
+    case "Check":
+      return value === true || value === 1 || value === "1" ? "Yes" : "No";
+    case "Date": {
+      const raw = String(value);
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(raw)
+        ? new Date(`${raw}T00:00:00`)
+        : new Date(raw);
+      return Number.isNaN(date.getTime())
+        ? raw
+        : new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date);
+    }
+    case "Datetime": {
+      const date = new Date(String(value));
+      return Number.isNaN(date.getTime())
+        ? String(value)
+        : new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
+    }
+    case "Int":
+    case "Float":
+    case "Currency": {
+      const number = typeof value === "number" ? value : Number(value);
+      if (!Number.isFinite(number)) return String(value);
+      const precision = field.precision ?? (field.fieldtype === "Int" ? 0 : field.fieldtype === "Currency" ? 2 : 3);
+      return new Intl.NumberFormat(undefined, {
+        minimumFractionDigits: field.fieldtype === "Currency" ? precision : 0,
+        maximumFractionDigits: precision,
+      }).format(number);
+    }
+    default:
+      if (typeof value === "boolean") return value ? "Yes" : "No";
+      if (typeof value === "object") return JSON.stringify(value);
+      return String(value);
+  }
 }
 
 function statusLabel(status: number): string {
@@ -125,7 +157,7 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
             className="erp-input h-[var(--erp-control-height)] min-w-36 px-2 text-xs"
             aria-label="Filter field"
             value={filterField}
-            onChange={(event) => setFilterField(event.target.value)}
+            onChange={(event) => { setFilterField(event.target.value); setFilterValue(""); }}
           >
             <option value="">Select filter</option>
             {filterFields.map((field) => <option key={field.fieldname} value={field.fieldname}>{field.label}</option>)}
@@ -133,6 +165,11 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
           <Input
             className="max-w-52"
             aria-label="Filter value"
+            type={filterFields.find((field) => field.fieldname === filterField)?.fieldtype === "Date"
+              ? "date"
+              : ["Int", "Float", "Currency"].includes(filterFields.find((field) => field.fieldname === filterField)?.fieldtype ?? "")
+                ? "number"
+                : "text"}
             value={filterValue}
             onChange={(event) => setFilterValue(event.target.value)}
             placeholder="Filter value"
@@ -185,10 +222,10 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
                     </button>
                   </td>
                   {columns.map((field) => (
-                    <td key={field.fieldname}>{displayValue(document.values?.[field.fieldname])}</td>
+                    <td key={field.fieldname}>{displayValue(document.values?.[field.fieldname], field)}</td>
                   ))}
                   <td>{statusLabel(document.docstatus)}</td>
-                  <td>{document.updated_at ? new Date(document.updated_at).toLocaleString() : "—"}</td>
+                  <td>{document.updated_at ? displayValue(document.updated_at, { fieldname: "updated_at", label: "Modified", fieldtype: "Datetime" }) : "—"}</td>
                 </tr>
               ))}
               {!query.data?.items.length ? (
