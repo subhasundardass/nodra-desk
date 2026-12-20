@@ -192,11 +192,12 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
   }
 
   async function saveDocument() {
-    if (!definition || (!definition.is_single && !documentName.trim())) {
+    const usesSeries = definition?.naming_rule === "series";
+    if (!definition || (!definition.is_single && !usesSeries && !documentName.trim())) {
       setFeedback({ kind: "error", message: "Document name is required." });
       return;
     }
-    const name = definition.is_single ? definition.name : documentName.trim();
+    const name = definition.is_single ? definition.name : usesSeries && !isExisting ? "" : documentName.trim();
     const nextErrors: Record<string, string> = {};
     for (const field of definition.fields) {
       if (field.read_only || !isFieldVisible(field, values)) continue;
@@ -291,8 +292,8 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
         await updateDocument(activeName, name, writableValues);
         setFeedback({ kind: "success", message: "Document saved." });
       } else {
-        await createDocument(activeName, name, writableValues);
-        setDocumentName(name);
+        const createdName = await createDocument(activeName, name, writableValues);
+        setDocumentName(createdName);
         setIsExisting(true);
         setFeedback({ kind: "success", message: "Document created and saved." });
       }
@@ -420,13 +421,15 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
                   id="document-name"
                   value={documentName}
                   onChange={(event) => setDocumentName(event.target.value)}
-                  placeholder="Enter document ID"
-                  disabled={busy || isExisting || definition.is_single}
+                  placeholder={definition.naming_rule === "series" ? "Generated automatically when saved" : "Enter document ID"}
+                  disabled={busy || isExisting || definition.is_single || definition.naming_rule === "series"}
                 />
               </div>
-              <Button type="button" variant="outline" disabled={busy || !documentName.trim()} onClick={() => void loadDocument()}>
-                <Search size={14} /> Load
-              </Button>
+              {definition.naming_rule !== "series" ? (
+                <Button type="button" variant="outline" disabled={busy || !documentName.trim()} onClick={() => void loadDocument()}>
+                  <Search size={14} /> Load
+                </Button>
+              ) : null}
               {!definition.is_single ? (
                 <Button type="button" variant="outline" disabled={busy} onClick={startNewDocument}>
                   <FilePlus2 size={14} /> New
@@ -488,6 +491,8 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
                 ? `Document ${documentName} · Revision is managed by the server.`
                 : definition.is_single
                   ? "Single DocType · Complete the settings and save."
+                  : definition.naming_rule === "series"
+                  ? "New document · The document number will be generated automatically when saved."
                   : "New document · Enter a document name, complete the required fields and save."}
             </p>
           </>
