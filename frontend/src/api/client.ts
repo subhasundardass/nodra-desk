@@ -40,6 +40,15 @@ export function sessionToken(): string {
   return typeof window === "undefined" ? "" : sessionStorage.getItem("session_token") ?? "";
 }
 
+export function setSessionToken(token: string | null): void {
+  if (typeof window === "undefined") return;
+  if (token) {
+    sessionStorage.setItem("session_token", token);
+  } else {
+    sessionStorage.removeItem("session_token");
+  }
+}
+
 type ApiRequestOptions = RequestInit & { auth?: boolean };
 
 export async function apiRequest(path: string, options: ApiRequestOptions = {}): Promise<Response> {
