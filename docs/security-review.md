@@ -13,7 +13,7 @@ This document separates protections visible in the code from controls that still
 - Background job listing, enqueueing, inspection, cancellation, and schedule management are restricted to users with the built-in Administrator role.
 - DocType validation and migration-plan endpoints are restricted to Administrators; publishing already had this restriction.
 - HTTP API responses receive `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and `Cache-Control: no-store`.
-- The embedded Wails frontend receives a restrictive Content Security Policy and browser security headers from the asset-server middleware.
+- The embedded Wails frontend receives a restrictive Content Security Policy and browser security headers from the asset-server middleware. This protects loaded content but is not a native WebView navigation policy.
 - Desktop bearer tokens are held in frontend module memory rather than persisted in WebView storage; browser sessions continue using `sessionStorage`.
 - Unauthorized API responses clear the in-memory desktop token as well as browser session metadata.
 - Profile updates reject inactive accounts at the authentication service layer.
@@ -34,7 +34,7 @@ This document separates protections visible in the code from controls that still
 ## High-priority verification still required
 
 1. **Authorization coverage:** test every HTTP route and every registered method for missing/insufficient permissions, especially metadata publish/validate/migration, background jobs, links, submit/cancel, and custom methods. Confirm no method can bypass resource permissions.
-2. **Desktop trust boundary:** verify Wails-bound methods cannot be invoked by untrusted external origins or arbitrary local processes, and that every sensitive method authenticates the supplied session token.
+2. **Desktop trust boundary:** source review confirms the exposed desktop service methods that read or mutate account/application data validate the supplied session token, and runtime calls replace caller-supplied roles with roles loaded from the authenticated user. Wails `AllowSimpleEventEmit` remains at its secure default (`false`). However, the current app does not explicitly configure a navigation-origin allowlist, and the asset CSP alone does not prove that external navigation or arbitrary local-process invocation is blocked. Verify those behaviors in the packaged WebView on each supported OS before production; do not treat this as closed.
 3. **Production network exposure:** the default HTTP bind is loopback, but configuration can change it. Any non-loopback deployment must terminate TLS, restrict network access, and configure trusted proxy behavior deliberately.
 4. **Rate limiting deployment:** the current limiter is process-local and per source IP. Add shared storage or edge rate limiting if multiple server instances are deployed. If behind a proxy, preserve the current safe behavior until trusted proxy IP ranges are explicitly configured.
 5. **Account lifecycle:** no user provisioning, role-assignment, deactivation, or administrator bootstrap command/API was found in the reviewed CLI/HTTP surface. Verify how the first administrator is created and how account/role changes are performed operationally before production. Any future management flow must restrict privilege grants to Administrators and revoke sessions when an account is deactivated or its roles change.
