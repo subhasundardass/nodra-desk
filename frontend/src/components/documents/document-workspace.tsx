@@ -111,7 +111,7 @@ export function DocumentWorkspace({ initialDocType, showDocTypeSelector = true }
     setDocStatus(0);
     setIsExisting(false);
     setFeedback(null);
-  }, [definitionQuery.data?.checksum]);
+  }, [definition?.name, definitionQuery.data?.checksum]);
 
   useEffect(() => {
     if (definition?.is_single) {
