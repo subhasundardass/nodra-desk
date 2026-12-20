@@ -158,6 +158,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
 
   function startNewDocument() {
     if (!definition) return;
+    if (isDirty && !window.confirm("Discard your unsaved changes and start a new document?")) return;
     setValues(initialValues(definition.fields));
     setDocumentName(definition.is_single ? definition.name : "");
     setDocStatus(0);
