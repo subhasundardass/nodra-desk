@@ -117,7 +117,7 @@ export function DocumentWorkspace({ initialDocType, showDocTypeSelector = true }
     if (definition?.is_single) {
       void loadDocument(definition.name);
     }
-  }, [definitionQuery.data?.checksum]);
+  }, [definition?.name, definitionQuery.data?.checksum]);
 
   function updateValue(fieldname: string, value: unknown) {
     setValues((current) => ({ ...current, [fieldname]: value }));
