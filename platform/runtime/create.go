@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 
 	"github.com/incurl/nodra-desk/platform/documents"
 )
@@ -15,11 +14,7 @@ func (r *Runtime) Create(ctx context.Context, request Request) error {
 		return errors.New("runtime document service is required")
 	}
 
-	if strings.TrimSpace(request.Document) == "" {
-		return errors.New("document name is required")
-	}
-
-	publishedDefinition, err := r.physicalDefinition(request.Resource)
+	publishedDefinition, documentName, err := r.resolveDocumentName(request.Resource, request.Document)
 	if err != nil {
 		return err
 	}
@@ -29,7 +24,7 @@ func (r *Runtime) Create(ctx context.Context, request Request) error {
 	}
 
 	document := documents.NewDocument(request.Resource, request.Values)
-	document.Name = strings.TrimSpace(request.Document)
+	document.Name = documentName
 
 	// Validate caller-supplied values, including read-only restrictions.
 	if err := r.validateDocument(ctx, document, request.Values); err != nil {

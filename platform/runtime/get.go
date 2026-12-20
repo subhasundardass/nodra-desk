@@ -17,15 +17,13 @@ func (r *Runtime) Get(
 		return documents.Document{}, errors.New("runtime document service is required")
 	}
 
-	documentName := strings.TrimSpace(request.Document)
-	if documentName == "" {
-		return documents.Document{}, errors.New("document name is required")
+	_, documentName, err := r.resolveDocumentName(request.Resource, request.Document)
+	if err != nil {
+		return documents.Document{}, err
 	}
-
 	if err := r.Validate(request, "read"); err != nil {
 		return documents.Document{}, err
 	}
-
 	return r.getPhysicalDocument(ctx, request.Resource, documentName)
 }
 

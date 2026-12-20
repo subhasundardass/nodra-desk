@@ -106,7 +106,7 @@ function DocTypeFormPage() {
   useEffect(() => {
     if (!definition) return;
     setValues(initialValues(definition.fields));
-    setDocumentName("");
+    setDocumentName(definition.is_single ? definition.name : "");
     setDocStatus(0);
     setIsExisting(false);
     setFeedback(null);
@@ -120,21 +120,22 @@ function DocTypeFormPage() {
   function startNewDocument() {
     if (!definition) return;
     setValues(initialValues(definition.fields));
-    setDocumentName("");
+    setDocumentName(definition.is_single ? definition.name : "");
     setDocStatus(0);
     setIsExisting(false);
     setFeedback(null);
   }
 
   async function loadDocument(targetName = documentName) {
-    if (!activeName || !targetName.trim()) {
+    const name = definition?.is_single ? definition.name : targetName.trim();
+    if (!activeName || !name) {
       setFeedback({ kind: "error", message: "Enter a document name before loading." });
       return;
     }
     setBusy(true);
     setFeedback(null);
     try {
-      const document = await getDocument(activeName, targetName.trim());
+      const document = await getDocument(activeName, name);
       setDocumentName(document.name);
       setValues(document.values ?? {});
       setDocStatus(document.docstatus ?? 0);
@@ -148,10 +149,11 @@ function DocTypeFormPage() {
   }
 
   async function saveDocument() {
-    if (!definition || !documentName.trim()) {
+    if (!definition || (!definition.is_single && !documentName.trim())) {
       setFeedback({ kind: "error", message: "Document name is required." });
       return;
     }
+    const name = definition.is_single ? definition.name : documentName.trim();
     const missing = definition.fields.find((field) => {
       if (!field.reqd || field.read_only) return false;
       const value = values[field.fieldname];
@@ -175,10 +177,11 @@ function DocTypeFormPage() {
     setFeedback(null);
     try {
       if (isExisting) {
-        await updateDocument(activeName, documentName.trim(), writableValues);
+        await updateDocument(activeName, name, writableValues);
         setFeedback({ kind: "success", message: "Document saved." });
       } else {
-        await createDocument(activeName, documentName.trim(), writableValues);
+        await createDocument(activeName, name, writableValues);
+        setDocumentName(name);
         setIsExisting(true);
         setFeedback({ kind: "success", message: "Document created and saved." });
       }
@@ -191,7 +194,8 @@ function DocTypeFormPage() {
   }
 
   async function runLifecycleAction(action: "submit" | "cancel" | "delete") {
-    if (!activeName || !documentName.trim()) return;
+    if (!activeName || (!definition?.is_single && !documentName.trim())) return;
+    const name = definition?.is_single ? definition.name : documentName.trim();
     const prompts = {
       submit: "Submit this document? It will become read-only.",
       cancel: "Cancel this submitted document?",
@@ -203,17 +207,17 @@ function DocTypeFormPage() {
     setFeedback(null);
     try {
       if (action === "submit") {
-        await submitDocument(activeName, documentName.trim());
+        await submitDocument(activeName, name);
         setDocStatus(1);
         void queryClient.invalidateQueries({ queryKey: ["documents", activeName] });
         setFeedback({ kind: "success", message: "Document submitted." });
       } else if (action === "cancel") {
-        await cancelDocument(activeName, documentName.trim());
+        await cancelDocument(activeName, name);
         setDocStatus(2);
         void queryClient.invalidateQueries({ queryKey: ["documents", activeName] });
         setFeedback({ kind: "success", message: "Document cancelled." });
       } else {
-        await deleteDocument(activeName, documentName.trim());
+        await deleteDocument(activeName, name);
         void queryClient.invalidateQueries({ queryKey: ["documents", activeName] });
         startNewDocument();
         setFeedback({ kind: "success", message: "Document deleted." });
@@ -282,14 +286,16 @@ function DocTypeFormPage() {
               <span className="document-status">{statusLabel(docStatus)}</span>
             </div>
 
-            <DocumentList
-              doctype={activeName}
-              fields={definition.fields}
-              onOpen={(name) => {
-                setDocumentName(name);
-                void loadDocument(name);
-              }}
-            />
+            {!definition.is_single ? (
+              <DocumentList
+                doctype={activeName}
+                fields={definition.fields}
+                onOpen={(name) => {
+                  setDocumentName(name);
+                  void loadDocument(name);
+                }}
+              />
+            ) : null}
 
             <div className="flex flex-wrap items-end gap-2 border-b border-[#d8d8d8] px-3 py-3">
               <div className="min-w-56 flex-1">
@@ -301,15 +307,17 @@ function DocTypeFormPage() {
                   value={documentName}
                   onChange={(event) => setDocumentName(event.target.value)}
                   placeholder="Enter document ID"
-                  disabled={busy || isExisting}
+                  disabled={busy || isExisting || definition.is_single}
                 />
               </div>
               <Button type="button" variant="outline" disabled={busy || !documentName.trim()} onClick={() => void loadDocument()}>
                 <Search size={14} /> Load
               </Button>
-              <Button type="button" variant="outline" disabled={busy} onClick={startNewDocument}>
-                <FilePlus2 size={14} /> New
-              </Button>
+              {!definition.is_single ? (
+                <Button type="button" variant="outline" disabled={busy} onClick={startNewDocument}>
+                  <FilePlus2 size={14} /> New
+                </Button>
+              ) : null}
               {!readOnly ? (
                 <Button type="button" disabled={busy} onClick={saveDocument}>
                   {busy ? <LoaderCircle size={14} className="animate-spin" /> : <Save size={14} />}
@@ -362,7 +370,9 @@ function DocTypeFormPage() {
             <p className="metadata-form-note">
               {isExisting
                 ? `Document ${documentName} · Revision is managed by the server.`
-                : "New document · Enter a document name, complete the required fields and save."}
+                : definition.is_single
+                  ? "Single DocType · Complete the settings and save."
+                  : "New document · Enter a document name, complete the required fields and save."}
             </p>
           </>
         ) : null}

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 )
 
 // Submit submits a document after checking permission, metadata, and hooks.
@@ -13,11 +12,7 @@ func (r *Runtime) Submit(ctx context.Context, request Request) error {
 		return errors.New("runtime document service is required")
 	}
 
-	if strings.TrimSpace(request.Document) == "" {
-		return errors.New("document name is required")
-	}
-
-	publishedDefinition, err := r.physicalDefinition(request.Resource)
+	publishedDefinition, documentName, err := r.resolveDocumentName(request.Resource, request.Document)
 	if err != nil {
 		return err
 	}
@@ -25,8 +20,6 @@ func (r *Runtime) Submit(ctx context.Context, request Request) error {
 	if err := r.Validate(request, "submit"); err != nil {
 		return err
 	}
-
-	documentName := strings.TrimSpace(request.Document)
 
 	document, err := r.getPhysicalDocument(ctx, request.Resource, documentName)
 	if err != nil {
@@ -79,11 +72,7 @@ func (r *Runtime) Cancel(ctx context.Context, request Request) error {
 		return errors.New("runtime document service is required")
 	}
 
-	if strings.TrimSpace(request.Document) == "" {
-		return errors.New("document name is required")
-	}
-
-	publishedDefinition, err := r.physicalDefinition(request.Resource)
+	publishedDefinition, documentName, err := r.resolveDocumentName(request.Resource, request.Document)
 	if err != nil {
 		return err
 	}
@@ -91,8 +80,6 @@ func (r *Runtime) Cancel(ctx context.Context, request Request) error {
 	if err := r.Validate(request, "cancel"); err != nil {
 		return err
 	}
-
-	documentName := strings.TrimSpace(request.Document)
 
 	document, err := r.getPhysicalDocument(ctx, request.Resource, documentName)
 	if err != nil {

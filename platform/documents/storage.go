@@ -10,14 +10,12 @@ const (
 	GenericStorage
 )
 
-// StorageResolver selects generic storage for single DocTypes and DocTypes
-// containing child tables. Other DocTypes use their generated physical table.
+// StorageResolver uses generic storage only for DocTypes with child tables,
+// until physical child-row persistence is available. Single DocTypes always
+// use their own physical table.
 type StorageResolver struct{}
 
 func (StorageResolver) Resolve(definition metadata.Definition) StorageBackend {
-	if definition.IsSingle {
-		return GenericStorage
-	}
 	for _, field := range definition.Fields {
 		if field.Fieldtype == "Table" {
 			return GenericStorage

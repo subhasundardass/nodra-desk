@@ -3,6 +3,7 @@ package runtime
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"github.com/incurl/nodra-desk/platform/documents"
 	"github.com/incurl/nodra-desk/platform/metadata"
@@ -22,6 +23,21 @@ func (r *Runtime) physicalDefinition(resource string) (metadata.Definition, erro
 	return published.Definition, nil
 }
 
+func (r *Runtime) resolveDocumentName(resource, requested string) (metadata.Definition, string, error) {
+	definition, err := r.physicalDefinition(resource)
+	if err != nil {
+		return metadata.Definition{}, "", err
+	}
+	if definition.IsSingle {
+		return definition, definition.Name, nil
+	}
+	name := strings.TrimSpace(requested)
+	if name == "" {
+		return metadata.Definition{}, "", errors.New("document name is required")
+	}
+	return definition, name, nil
+}
+
 func (r *Runtime) getPhysicalDocument(ctx context.Context, resource, name string) (documents.Document, error) {
 	definition, err := r.physicalDefinition(resource)
 	if err != nil {
@@ -29,6 +45,9 @@ func (r *Runtime) getPhysicalDocument(ctx context.Context, resource, name string
 	}
 	if r.documents == nil {
 		return documents.Document{}, errors.New("runtime document service is required")
+	}
+	if definition.IsSingle {
+		name = definition.Name
 	}
 	return r.documents.GetForDefinition(ctx, definition, name)
 }

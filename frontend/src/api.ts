@@ -25,6 +25,7 @@ export type DocTypeDefinition = {
   module: string;
   description?: string;
   is_child?: boolean;
+  is_single?: boolean;
   is_virtual?: boolean;
   is_submittable?: boolean;
   fields: DocTypeFieldDefinition[];

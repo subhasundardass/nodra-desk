@@ -255,8 +255,8 @@ func validatePhysicalDefinition(def metadata.Definition) error {
 	if err := def.Validate(); err != nil {
 		return fmt.Errorf("invalid physical DocType definition: %w", err)
 	}
-	if strings.TrimSpace(def.Name) == "" || def.IsChild || def.IsVirtual || def.IsSingle {
-		return errors.New("a stored, non-child, non-single DocType is required")
+	if strings.TrimSpace(def.Name) == "" || def.IsChild || def.IsVirtual {
+		return errors.New("a stored, non-child DocType is required")
 	}
 	for _, field := range def.Fields {
 		if field.Fieldtype == "Table" {

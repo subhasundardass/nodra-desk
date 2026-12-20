@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 )
 
 // Update modifies only the supplied document fields.
@@ -13,11 +12,7 @@ func (r *Runtime) Update(ctx context.Context, request Request) error {
 		return errors.New("runtime document service is required")
 	}
 
-	if strings.TrimSpace(request.Document) == "" {
-		return errors.New("document name is required")
-	}
-
-	publishedDefinition, err := r.physicalDefinition(request.Resource)
+	publishedDefinition, documentName, err := r.resolveDocumentName(request.Resource, request.Document)
 	if err != nil {
 		return err
 	}
@@ -26,7 +21,7 @@ func (r *Runtime) Update(ctx context.Context, request Request) error {
 		return err
 	}
 
-	document, err := r.getPhysicalDocument(ctx, request.Resource, strings.TrimSpace(request.Document))
+	document, err := r.getPhysicalDocument(ctx, request.Resource, documentName)
 	if err != nil {
 		return err
 	}
