@@ -3274,3 +3274,77 @@ textarea {
   .metadata-form-panel .metadata-child-table-grid { min-width: 620px; }
   .metadata-form-panel .metadata-child-table-footer { padding-inline: 7px; }
 }
+
+
+/* Shared ERP table system: all data tables use the same visual language. */
+table.erp-data-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: #354656;
+  background: #fff;
+  font-size: 12px;
+  line-height: 1.35;
+}
+table.erp-data-table thead th {
+  height: 35px;
+  padding: 0 9px;
+  border-right: 1px solid #d3dde6;
+  border-bottom: 1px solid #aebdcb;
+  color: #304557;
+  background: linear-gradient(180deg, #f6f8fa 0%, #e7edf3 100%);
+  box-shadow: inset 0 1px 0 #fff;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.3;
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+table.erp-data-table thead th:last-child { border-right: 0; }
+table.erp-data-table tbody td {
+  min-height: 36px;
+  padding: 6px 9px;
+  border-right: 1px solid #edf1f4;
+  border-bottom: 1px solid #e5eaef;
+  color: #354656;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 450;
+  vertical-align: middle;
+}
+table.erp-data-table tbody td:last-child { border-right: 0; }
+table.erp-data-table tbody tr:nth-child(even) td { background: #f8fafc; }
+table.erp-data-table tbody tr:hover td { background: #edf5fc; }
+table.erp-data-table tbody tr:last-child td { border-bottom: 0; }
+table.erp-data-table tbody td[colspan] {
+  height: 76px;
+  color: #758392;
+  background: #fbfcfd;
+  font-size: 12px;
+  text-align: center;
+}
+table.erp-data-table :focus-visible {
+  outline-color: #6e9fc7;
+  outline-offset: 1px;
+}
+.metadata-form-panel table.erp-data-table thead th {
+  height: 35px;
+  padding-inline: 9px;
+}
+.metadata-form-panel table.erp-data-table tbody td {
+  min-height: 40px;
+  padding: 5px 7px;
+}
+.doctype-detail-page table.erp-data-table { min-width: 760px; border: 0; }
+.doctype-detail-page table.erp-data-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.document-list-table { min-width: 760px; }
+.document-list-table tbody td { height: 37px; }
+@media (max-width: 760px) {
+  table.erp-data-table thead th { padding-inline: 7px; }
+  table.erp-data-table tbody td { padding-inline: 7px; }
+}
