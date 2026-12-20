@@ -2698,6 +2698,36 @@ textarea {
 }
 
 
+/* DocType Manager heading keeps its refresh action on the same row. */
+.doctype-manager-panel > .workspace-panel-heading {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.doctype-manager-panel > .workspace-panel-heading > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.doctype-manager-panel > .workspace-panel-heading > .workspace-secondary-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  width: auto;
+  min-width: max-content;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  .doctype-manager-panel > .workspace-panel-heading {
+    gap: 8px;
+  }
+  .doctype-manager-panel > .workspace-panel-heading > .workspace-secondary-button {
+    min-width: 0;
+  }
+}
+
 /* DocType Manager: the section stays edge-to-edge; its content owns the inset. */
 .doctype-manager-panel > .workspace-panel-heading {
   min-height: 56px;
