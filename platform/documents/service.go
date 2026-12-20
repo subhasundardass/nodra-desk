@@ -265,7 +265,7 @@ func (s *Service) SearchLinkOptionsForDefinition(ctx context.Context, definition
 // CreateWithNameSeries allocates a DocType series number and persists the
 // document atomically. Non-series DocTypes continue through normal creation.
 func (s *Service) CreateWithNameSeries(ctx context.Context, definition metadata.Definition, doc Document) (string, error) {
-	if definition.NamingRule != "series" {
+	if definition.IsSingle || definition.NamingRule != "series" {
 		if err := s.CreateForDefinition(ctx, definition, doc); err != nil {
 			return "", err
 		}
