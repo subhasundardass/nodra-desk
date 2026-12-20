@@ -1,0 +1,168 @@
+/* Nodra Desk global design system.
+   Import after style.css. New application UI should use these tokens and component classes. */
+:root {
+  --nd-color-brand: var(--brand, #005fb8);
+  --nd-color-brand-hover: var(--brand-strong, #004f99);
+  --nd-color-text: var(--text-primary, #202020);
+  --nd-color-text-muted: var(--text-secondary, #626262);
+  --nd-color-text-subtle: var(--text-muted, #808080);
+  --nd-color-surface: var(--surface-panel, #fff);
+  --nd-color-surface-app: var(--surface-app, #f3f3f3);
+  --nd-color-surface-subtle: var(--surface-subtle, #fafafa);
+  --nd-color-surface-input: var(--surface-input, #f7f8fa);
+  --nd-color-border: var(--border-default, #d1d1d1);
+  --nd-color-border-strong: var(--border-strong, #c5cbd2);
+  --nd-color-focus: var(--border-focus, #6b91bd);
+  --nd-color-danger: var(--state-danger, #9f302b);
+  --nd-color-success: var(--state-success, #287a48);
+  --nd-color-warning: var(--state-warning, #93620b);
+  --nd-control-height: var(--erp-control-height, 30px);
+  --nd-control-radius: var(--radius-control, 2px);
+  --nd-font-family: var(--font-family-ui, "Roboto", "Segoe UI", Arial, sans-serif);
+  --nd-font-size-control: var(--font-size-control, 13px);
+  --nd-font-size-body: var(--font-size-body, 13px);
+  --nd-font-size-label: 12px;
+  --nd-font-size-table-header: 12px;
+  --nd-font-weight-normal: 400;
+  --nd-font-weight-medium: 500;
+  --nd-font-weight-semibold: 650;
+  --nd-table-header-height: 34px;
+  --nd-table-row-height: 36px;
+}
+
+/* Buttons */
+.erp-button {
+  display: inline-flex;
+  min-width: 0;
+  height: var(--nd-control-height);
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--nd-color-border-strong);
+  border-radius: var(--nd-control-radius);
+  background: #e8edf3;
+  color: var(--nd-color-text);
+  box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #c8c8c8;
+  font: 500 var(--nd-font-size-control)/1 var(--nd-font-family);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.erp-button:hover:not(:disabled) { background: #dce6f1; }
+.erp-button:active:not(:disabled) { transform: translateY(1px); }
+.erp-button:focus-visible { outline: 2px solid var(--nd-color-focus); outline-offset: 2px; }
+.erp-button:disabled { cursor: not-allowed; opacity: .6; }
+.erp-button--secondary { border-color: var(--nd-color-border); background: #f3f3f3; box-shadow: none; }
+.erp-button--secondary:hover:not(:disabled) { background: #e9e9e9; }
+.erp-button--outline { border-color: #9ba9b7; background: #fff; box-shadow: none; }
+.erp-button--outline:hover:not(:disabled) { background: #f3f7fb; }
+.erp-button--ghost { border-color: transparent; background: transparent; box-shadow: none; }
+.erp-button--ghost:hover:not(:disabled) { border-color: var(--nd-color-border); background: #ededed; }
+.erp-button--destructive { border-color: #a4262c; background: #c42b32; color: #fff; box-shadow: inset 1px 1px 0 #ffffff55, inset -1px -1px 0 #7d171c; }
+.erp-button--destructive:hover:not(:disabled) { background: #a4262c; }
+.erp-button--sm { padding-inline: 8px; font-size: 12px; }
+.erp-button--icon { width: var(--nd-control-height); padding: 0; }
+
+/* Inputs and form fields */
+.erp-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: var(--nd-control-height);
+  padding: 0 8px;
+  border: 1px solid var(--nd-color-border-strong);
+  border-radius: var(--nd-control-radius);
+  background: var(--nd-color-surface-input);
+  color: var(--nd-color-text);
+  font: 500 var(--nd-font-size-control)/1.3 var(--nd-font-family);
+}
+.erp-input::placeholder { color: #888; font-weight: 400; }
+.erp-input:hover:not(:disabled):not(:focus) { border-color: #9daab7; }
+.erp-input:focus { border-color: var(--nd-color-focus); outline: 0; background: var(--nd-color-surface); box-shadow: 0 0 0 1px var(--nd-color-focus); }
+.erp-input:disabled, .erp-input[readonly] { background: #eee; color: var(--nd-color-text-muted); cursor: not-allowed; }
+.erp-input[aria-invalid="true"] { border-color: var(--nd-color-danger); }
+.erp-form-field { display: grid; min-width: 0; gap: 4px; }
+.erp-form-field-label { color: #303030; font-size: var(--nd-font-size-label); font-weight: 650; }
+.erp-form-field-required { margin-left: 2px; color: var(--nd-color-danger); }
+.erp-form-field-message { margin: 0; color: var(--nd-color-text-muted); font-size: 11px; }
+.erp-form-field-message--error { color: var(--nd-color-danger); }
+
+/* Badges */
+.erp-badge {
+  display: inline-flex;
+  min-height: 20px;
+  align-items: center;
+  padding: 0 6px;
+  border: 1px solid #c5dff5;
+  border-radius: 2px;
+  background: #eff6fc;
+  color: #005a9e;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1;
+}
+.erp-badge--secondary { border-color: #d6d6d6; background: #f3f3f3; color: #424242; }
+.erp-badge--outline { border-color: #b5b5b5; background: #fff; color: #202020; }
+.erp-badge--success { border-color: #c8dfce; background: #eff7f0; color: #256b35; }
+.erp-badge--warning { border-color: #ead9ae; background: #fff8e6; color: #805b00; }
+.erp-badge--danger { border-color: #f1c6c7; background: #fdf3f4; color: #a4262c; }
+
+/* Shared data table contract */
+table.erp-data-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--nd-color-text);
+  background: var(--nd-color-surface);
+  font: var(--nd-font-weight-normal) var(--nd-font-size-body)/1.35 var(--nd-font-family);
+}
+table.erp-data-table thead th {
+  box-sizing: border-box;
+  height: var(--nd-table-header-height);
+  padding: 0 9px;
+  border-right: 1px solid #d5dfe7;
+  border-bottom: 1px solid #bdcbd7;
+  background: linear-gradient(180deg, #f2f6f9 0%, #e4ebf1 100%);
+  color: #111;
+  box-shadow: inset 0 1px 0 #fff;
+  font-size: var(--nd-font-size-table-header);
+  font-weight: var(--nd-font-weight-semibold);
+  line-height: 1.2;
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+table.erp-data-table thead th:last-child { border-right: 0; }
+table.erp-data-table tbody td {
+  min-height: var(--nd-table-row-height);
+  padding: 6px 9px;
+  border-right: 1px solid #edf1f4;
+  border-bottom: 1px solid #e5eaef;
+  background: #fff;
+  color: var(--nd-color-text);
+  font-size: var(--nd-font-size-body);
+  font-weight: 400;
+  vertical-align: middle;
+}
+table.erp-data-table tbody td:last-child { border-right: 0; }
+table.erp-data-table tbody tr:nth-child(even) td { background: #f8fafc; }
+table.erp-data-table tbody tr:hover td { background: #edf5fc; }
+table.erp-data-table tbody tr:last-child td { border-bottom: 0; }
+table.erp-data-table tbody td[colspan] { height: 76px; color: var(--nd-color-text-muted); text-align: center; }
+@media (max-width: 760px) {
+  table.erp-data-table thead th, table.erp-data-table tbody td { padding-inline: 7px; }
+}
+
+/* Standard table surface wrapper and renderer hooks */
+.erp-data-table-container {
+  width: 100%;
+  min-width: 0;
+  overflow: auto;
+  border: 1px solid var(--nd-color-border);
+  border-radius: 2px;
+  background: var(--nd-color-surface);
+}
+.erp-data-table-header-cell { font: inherit; }
+.erp-data-table-row { height: var(--nd-table-row-height); }
+.erp-data-table-cell { white-space: nowrap; }
+.erp-data-table-empty { height: 64px; padding: 12px; color: var(--nd-color-text-muted); text-align: center; }

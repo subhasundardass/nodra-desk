@@ -1,124 +1,53 @@
-# Phase 1 API: DocType catalog and migration preview
+# Phase 1 metadata API (historical contract)
 
-Base URL in local development: `http://127.0.0.1:8080`.
+> **Status:** This page preserves the original Phase 1 catalog/validation/migration-preview API contract. It is a phase-specific reference, not a complete description of the current API surface. Check the current HTTP route implementation and the [README API overview](../README.md) before relying on these routes for a new integration.
 
-Phase 1 publishes the bundled `SalesInvoice` definition as the initial catalog entry. It provides read, validation, and migration-preview endpoints. It does **not** create runtime DocTypes, publish edits, execute DDL, or create/read business documents; those arrive in later phases.
+## Original scope
 
-All endpoints use the server's existing authentication behavior. If `NODRA_DESK_HTTP_TOKEN` is set, send `Authorization: Bearer <token>`. `/healthz` remains public. Requests and responses use JSON. DocType request bodies are limited to 1 MiB.
+Phase 1 introduced a metadata catalog for published DocTypes and read/validation/migration-preview operations. It did not implement runtime DocType authoring, reviewed schema migration execution, or the full document API.
 
-## Published DocTypes
+The examples below document that original API shape and should be treated as historical unless confirmed against the current server.
 
-### `GET /api/v1/meta/doctypes`
+## Original endpoints
 
-Returns all published DocTypes in name order.
+### List published DocTypes
 
-```sh
-curl http://127.0.0.1:8080/api/v1/meta/doctypes
-```
+`GET /api/v1/meta/doctypes`
 
-Response `200 OK`:
+Originally returned published DocTypes in name order, with a versioned definition and checksum.
 
-```json
-[
-  {
-    "definition": {
-      "name": "SalesInvoice",
-      "module": "App",
-      "fields": []
-    },
-    "version": 1,
-    "checksum": "<sha256>"
-  }
-]
-```
+### Get one published DocType
 
-The abbreviated `fields` above represents the full published definition. Version numbers start at 1. The checksum is SHA-256 of the normalized definition, including stable field IDs.
+`GET /api/v1/meta/doctypes/{name}`
 
-### `GET /api/v1/meta/doctypes/{name}`
+Originally returned one published definition and its catalog version.
 
-Returns one published definition and its catalog version.
+### Validate a definition
 
-```sh
-curl http://127.0.0.1:8080/api/v1/meta/doctypes/SalesInvoice
-```
+`POST /api/v1/meta/doctypes/validate`
 
-Response `200 OK` uses the same `VersionedDefinition` shape as the list item. Unknown or unpublished names return `404`:
+Originally normalized and validated a submitted definition without publishing it.
 
-```json
-{"error":"doctype not found"}
-```
+### Preview a migration
 
-## Validate a definition
+`POST /api/v1/meta/doctypes/{name}/migration-plan`
 
-### `POST /api/v1/meta/doctypes/validate`
+Originally compared a proposed definition with the current published revision and returned an advisory migration plan. It did not execute DDL.
 
-Validates the submitted metadata without writing it to the catalog. Missing `field_id` values are filled deterministically in the returned normalized definition.
+## Historical metadata notes
 
-```sh
-curl -X POST http://127.0.0.1:8080/api/v1/meta/doctypes/validate \
-  -H 'Content-Type: application/json' \
-  --data-binary @internal/modules/metadata/examples/SalesInvoice.json
-```
+The original Phase 1 implementation supported DocType properties for identity, naming, lifecycle flags, title/search fields, fields, workflow metadata, and permissions. The built-in field types are now documented in [Metadata architecture](architecture/metadata.md).
 
-Response `200 OK`:
+Metadata publication and DocType schema synchronization are separate operations. See [Storage architecture](architecture/storage.md) for the current storage contract.
 
-```json
-{
-  "valid": true,
-  "definition": {
-    "name": "SalesInvoice",
-    "module": "App",
-    "fields": [
-      {"field_id":"fld_<stable-hash>","fieldname":"buyer","label":"Buyer","fieldtype":"Link","options":"Party","reqd":true}
-    ]
-  }
-}
-```
+## Verification before using this contract
 
-Invalid JSON returns `400 Bad Request`; structurally invalid metadata returns `422 Unprocessable Entity`:
+Before building a client against this page:
 
-```json
-{"error":"invalid DocType definition: fields[0].fieldname: must be unique"}
-```
+1. Inspect `internal/transport/http/metadata.go` and the current route registration.
+2. Confirm the current authentication middleware and request size limits.
+3. Confirm response envelopes and error status codes.
+4. Confirm the currently supported field types and metadata properties.
+5. Run the relevant HTTP route tests.
 
-Validation covers names, fields, supported Phase 1 field types, field options, naming series, title/search fields, workflow states/transitions, and unique role permission entries. Link and child-table target names are checked for valid syntax; target existence is deferred until the related DocTypes are registered.
-
-## Preview a migration
-
-### `POST /api/v1/meta/doctypes/{name}/migration-plan`
-
-Compares a proposed definition with the current published revision and returns structured operations. It never changes metadata or the database. The path name must equal `definition.name`.
-
-```sh
-curl -X POST http://127.0.0.1:8080/api/v1/meta/doctypes/SalesInvoice/migration-plan \
-  -H 'Content-Type: application/json' \
-  --data-binary @internal/modules/metadata/examples/SalesInvoice.json
-```
-
-Response `200 OK`:
-
-```json
-{
-  "doctype": "SalesInvoice",
-  "from_version": 1,
-  "to_version": 2,
-  "checksum": "<sha256>",
-  "breaking": false,
-  "executable": false,
-  "operations": [
-    {"kind":"metadata_only_change"}
-  ]
-}
-```
-
-The first version of a new DocType returns `from_version: 0` and operations describing the table and fields that a future migration runner would need to create. Type changes and field removals are marked as breaking. Child-table storage is reported as a dependency. Plans are advisory until a later phase implements reviewed publication and execution.
-
-Malformed JSON returns `400`; a path/body name mismatch returns `400`; invalid definitions return `422`.
-
-## Supported Phase 1 metadata
-
-DocType properties: `name`, `module`, `description`, `naming_rule`, `naming_series`, `is_submittable`, `is_child`, `is_single`, `is_tree`, `is_virtual`, `title_field`, `search_fields`, `fields`, `workflow`, and `permissions`.
-
-Field types: `Data`, `SmallText`, `Text`, `Link`, `Date`, `Select`, `Table`, `Int`, `Float`, `Currency`, `Check`, `Datetime`, and `JSON`. Fields support `field_id`, `fieldname`, `label`, `options`, `reqd`, `read_only`, `in_list_view`, `in_standard_filter`, `precision`, and `default`.
-
-The supplied SalesInvoice example also demonstrates series naming, Link and Table references, calculated/read-only fields, a select workflow with transitions, and role permissions. Phase 1 stores these as metadata; it does not yet execute invoice workflows, enforce document permissions, or render forms.
+Do not assume an old example response or route is current merely because it remains in this historical reference.

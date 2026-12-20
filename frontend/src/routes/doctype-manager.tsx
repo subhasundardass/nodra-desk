@@ -45,7 +45,7 @@ function DocTypeManagerPage() {
         title="DocType Manager"
         description="Discover project DocType definitions, validate them, and publish them into this workspace."
       />
-      <WorkspaceSection className="workspace-form-panel">
+      <WorkspaceSection className="workspace-form-panel doctype-manager-panel">
         <div className="workspace-panel-heading">
           <div>
             <h2>Project DocTypes</h2>
@@ -57,7 +57,7 @@ function DocTypeManagerPage() {
           </div>
           <button
             type="button"
-            className="workspace-secondary-button"
+            className="doctype-manager-refresh-button"
             onClick={() => void query.refetch()}
             disabled={query.isFetching}
           >
@@ -76,7 +76,7 @@ function DocTypeManagerPage() {
           </p>
         ) : (
           <div className="max-w-full overflow-x-auto">
-            <table className="form-catalogue-table">
+            <table className="form-catalogue-table erp-data-table">
               <thead>
                 <tr><th>DocType</th><th>Module</th><th>Definition file</th><th>Fields</th><th>Kind</th><th>Status</th><th /></tr>
               </thead>

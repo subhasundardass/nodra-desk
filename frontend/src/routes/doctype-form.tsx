@@ -17,6 +17,7 @@ function DocTypeFormRoute() {
       initialDocType={doctype}
       initialDocumentName={name}
       showDocTypeSelector={!doctype}
+      showDocumentList={false}
     />
   );
 }

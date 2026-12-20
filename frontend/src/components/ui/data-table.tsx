@@ -40,17 +40,13 @@ export function DataTable<TData>({
   });
 
   return (
-    <div className={cn("w-full overflow-auto rounded-[2px] border border-[#d1d1d1]", className)}>
-      <table className="w-full border-collapse bg-white text-[13px] text-[#202020]">
-        <thead className="sticky top-0 z-[1] bg-[#f3f3f3]">
+    <div className={cn("erp-data-table-container", className)}>
+      <table className="erp-data-table">
+        <thead>
           {table.getHeaderGroups().map((group) => (
-            <tr key={group.id} className="border-b border-[#d6d6d6]">
+            <tr key={group.id} className="erp-data-table-row">
               {group.headers.map((header) => (
-                <th
-                  key={header.id}
-                  colSpan={header.colSpan}
-                  className="h-8 whitespace-nowrap border-b border-[#d6d6d6] px-2 text-left align-middle text-[12px] font-semibold text-[#424242]"
-                >
+                <th key={header.id} colSpan={header.colSpan} className="erp-data-table-header-cell">
                   {header.isPlaceholder ? null : flexRender(
                     header.column.columnDef.header,
                     header.getContext(),
@@ -66,10 +62,10 @@ export function DataTable<TData>({
               <tr
                 key={row.id}
                 onDoubleClick={() => onRowDoubleClick?.(row.original)}
-                className="h-[var(--erp-row-height)] border-b border-[#ededed] transition-colors last:border-0 hover:bg-[#f2f7fc]"
+                className="erp-data-table-row"
               >
                 {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className="whitespace-nowrap px-2 py-1 align-middle">
+                  <td key={cell.id} className="erp-data-table-cell">
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>
                 ))}
@@ -77,10 +73,7 @@ export function DataTable<TData>({
             ))
           ) : (
             <tr>
-              <td
-                colSpan={columns.length}
-                className="h-16 px-3 text-center text-xs text-[#626262]"
-              >
+              <td colSpan={columns.length} className="erp-data-table-empty">
                 {emptyMessage}
               </td>
             </tr>

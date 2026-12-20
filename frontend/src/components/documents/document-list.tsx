@@ -69,6 +69,12 @@ function statusLabel(status: number): string {
   return "Draft";
 }
 
+function statusTone(status: number): string {
+  if (status === 1) return "is-submitted";
+  if (status === 2) return "is-cancelled";
+  return "is-draft";
+}
+
 export function DocumentList({ doctype, fields, onOpen }: Props) {
   const [search, setSearch] = useState("");
   const [columnDrafts, setColumnDrafts] = useState<Record<string, { operator: string; value: string }>>({});
@@ -273,18 +279,18 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
 
   return (
-    <section className="border-b border-[#d8d8d8]">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-3">
-        <div>
-          <h3 className="text-sm font-semibold text-[#292929]">Documents</h3>
-          <p className="text-[11px] text-[#777]">{total} records</p>
+    <section className="document-list">
+      <div className="document-list-toolbar">
+        <div className="document-list-heading">
+          <h3>Documents</h3>
+          <p>{total.toLocaleString()} records</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-48">
+        <div className="document-list-tools">
+          <div className="document-list-search">
             <Search size={13} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[#777]" />
             <Input
               aria-label="Search documents"
-              className="pl-7"
+              className="document-list-search-input pl-7"
               value={search}
               onChange={(event) => { setSearch(event.target.value); setPage(0); }}
               placeholder="Search documents…"
@@ -307,26 +313,26 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
       ) : query.isError ? (
         <p className="px-3 py-6 text-xs text-red-700" role="alert">{getApiErrorMessage(query.error, "Could not load documents")}</p>
       ) : (
-        <div className="max-w-full overflow-x-auto">
-          <table className="form-catalogue-table">
+        <div className="document-list-table-wrap">
+          <table className="form-catalogue-table erp-data-table document-list-table">
             <thead>
               <tr>
                 <th>
                   <div className="flex items-center gap-1">
-                    <button type="button" className="font-semibold" onClick={() => toggleSort("name")}>Name</button>
+                    <button type="button" className="document-list-sort" onClick={() => toggleSort("name")}>Name</button>
                     {renderColumnMenu("name", "Data", "Name")}
                   </div>
                 </th>
                 {columns.map((field) => (
                   <th key={field.fieldname}>
                     <div className="flex items-center gap-1">
-                      <button type="button" className="font-semibold" onClick={() => toggleSort(field.fieldname)}>{field.label}</button>
+                      <button type="button" className="document-list-sort" onClick={() => toggleSort(field.fieldname)}>{field.label}</button>
                       {renderColumnMenu(field.fieldname, field.fieldtype, field.label)}
                     </div>
                   </th>
                 ))}
-                <th>Status</th>
-                <th>Modified</th>
+                <th className="document-list-meta-column">Status</th>
+                <th className="document-list-meta-column">Modified</th>
               </tr>
             </thead>
             <tbody>
@@ -335,16 +341,16 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
                   <td>
                     <button
                       type="button"
-                      className="font-medium text-[#005fb8] underline-offset-2 hover:underline"
+                      className="document-list-record-link"
                       onClick={() => onOpen(document.name)}
                     >
                       {document.name}
                     </button>
                   </td>
                   {columns.map((field) => (
-                    <td key={field.fieldname}>{displayValue(document.values?.[field.fieldname], field)}</td>
+                    <td key={field.fieldname} className={["Int", "Float", "Currency"].includes(field.fieldtype) ? "is-numeric" : undefined}>{displayValue(document.values?.[field.fieldname], field)}</td>
                   ))}
-                  <td>{statusLabel(document.docstatus)}</td>
+                  <td><span className={`document-list-status ${statusTone(document.docstatus)}`}>{statusLabel(document.docstatus)}</span></td>
                   <td>{document.updated_at ? displayValue(document.updated_at, { fieldname: "updated_at", label: "Modified", fieldtype: "Datetime" }) : "—"}</td>
                 </tr>
               ))}
@@ -358,9 +364,9 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
         </div>
       )}
 
-      <div className="flex items-center justify-between px-3 py-2 text-[11px] text-[#666]">
-        <span>{total ? `Showing ${page * pageSize + 1}–${Math.min((page + 1) * pageSize, total)} of ${total}` : "No records"}</span>
-        <div className="flex items-center gap-2">
+      <div className="document-list-pagination">
+        <span className="document-list-range">{total ? `Showing ${page * pageSize + 1}–${Math.min((page + 1) * pageSize, total)} of ${total}` : "No records"}</span>
+        <div className="document-list-page-controls">
           <Button type="button" size="sm" variant="outline" disabled={page === 0 || query.isFetching} onClick={() => setPage((value) => Math.max(0, value - 1))}>Previous</Button>
           <span>Page {page + 1} of {pageCount}</span>
           <Button type="button" size="sm" variant="outline" disabled={page + 1 >= pageCount || query.isFetching} onClick={() => setPage((value) => value + 1)}>Next</Button>

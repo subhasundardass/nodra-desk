@@ -29,7 +29,7 @@ export function InlineFormField({
   } as CSSProperties;
 
   return (
-    <div className={cn("erp-inline-form-field", className)} style={style}>
+    <div className={cn("erp-inline-form-field", required && "erp-inline-form-field-required", error && "erp-inline-form-field-invalid", className)} style={style}>
       <label className="erp-inline-form-label" htmlFor={htmlFor}>
         {label}
         {required ? <span className="erp-inline-form-required">*</span> : null}

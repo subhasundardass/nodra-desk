@@ -23,6 +23,7 @@ import {
 } from "../navigation";
 
 import "../style.css";
+import "../design-system.css";
 
 export const Route = createRootRoute({
   component: RootComponent,
@@ -60,6 +61,10 @@ function RootComponent() {
     (pathname === "/doctype-form" || pathname === "/doctype-detail") && typeof routeSearch.doctype === "string"
       ? routeSearch.doctype
       : undefined;
+  const selectedDocumentName =
+    pathname === "/doctype-form" && typeof routeSearch.name === "string"
+      ? routeSearch.name
+      : undefined;
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -91,7 +96,7 @@ function RootComponent() {
 
   const activeNavigation = findActiveNavigation(pathname);
   const currentPage =
-    selectedDocType ?? activeNavigation?.label ?? "Nodra Desk";
+    selectedDocumentName ?? selectedDocType ?? activeNavigation?.label ?? "Nodra Desk";
   const activeRoute: AppRoute | null =
     pathname === "/" ||
     pathname === "/form-components" ||
@@ -104,9 +109,11 @@ function RootComponent() {
       ? pathname
       : null;
   const activeTabId =
-    (activeRoute === "/doctype-form" || activeRoute === "/doctype-detail") && selectedDocType
-      ? `${activeRoute}:${selectedDocType}`
-      : activeRoute;
+    activeRoute === "/doctype-form" && selectedDocType
+      ? `${activeRoute}:${selectedDocType}:${selectedDocumentName ?? "new"}`
+      : activeRoute === "/doctype-detail" && selectedDocType
+        ? `${activeRoute}:${selectedDocType}`
+        : activeRoute;
   const [tabs, setTabs] = useState<WorkspaceTab[]>([]);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const accountMenuRef = useRef<HTMLDivElement>(null);
@@ -160,7 +167,7 @@ function RootComponent() {
     if (!activeRoute || !activeTabId) return;
     const search =
       (activeRoute === "/doctype-form" || activeRoute === "/doctype-detail") && selectedDocType
-        ? { doctype: selectedDocType }
+        ? { doctype: selectedDocType, ...(activeRoute === "/doctype-form" && selectedDocumentName ? { name: selectedDocumentName } : {}) }
         : undefined;
 
     setTabs((current) => {
@@ -171,13 +178,13 @@ function RootComponent() {
         { id: activeTabId, to: activeRoute, title: currentPage, search },
       ];
     });
-  }, [activeRoute, activeTabId, currentPage, selectedDocType]);
+  }, [activeRoute, activeTabId, currentPage, selectedDocType, selectedDocumentName]);
 
   function navigateToTab(tab: WorkspaceTab) {
     if (tab.to === "/doctype-form" && tab.search) {
       void navigate({
         to: "/doctype-form",
-        search: { doctype: tab.search.doctype ?? undefined, name: undefined },
+        search: { doctype: tab.search.doctype ?? undefined, name: tab.search.name },
       });
     } else if (tab.to === "/doctype-detail" && tab.search) {
       void navigate({

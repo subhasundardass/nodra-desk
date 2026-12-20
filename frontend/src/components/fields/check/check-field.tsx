@@ -9,6 +9,7 @@ export function CheckField(props: FieldInputProps) {
         type="checkbox"
         checked={checked}
         disabled={isFieldDisabled(props)}
+        aria-invalid={Boolean(props.error)}
         onChange={(event) => props.onChange(event.target.checked)}
       />
       <span>{checked ? "Enabled" : "Disabled"}</span>

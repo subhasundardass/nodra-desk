@@ -1,13 +1,22 @@
 {
   "name": "TestDocument",
   "module": "Custom",
-  "description": "Test document for development",
+  "description": "Development DocType for testing forms, permissions, workflow transitions, filters and document lists.",
+  "title_field": "title",
+  "search_fields": [
+    "name",
+    "title",
+    "category",
+    "priority",
+    "workflow_state"
+  ],
   "fields": [
     {
       "fieldname": "title",
       "label": "Title",
       "fieldtype": "Data",
-      "reqd": true
+      "reqd": true,
+      "in_list_view": true
     },
     {
       "fieldname": "description",
@@ -15,11 +24,237 @@
       "fieldtype": "Text"
     },
     {
+      "fieldname": "category",
+      "label": "Category",
+      "fieldtype": "Select",
+      "options": [
+        "General",
+        "Customer Request",
+        "Internal Task",
+        "Maintenance",
+        "Purchase Request"
+      ],
+      "default": "General",
+      "in_list_view": true,
+      "in_standard_filter": true
+    },
+    {
+      "fieldname": "priority",
+      "label": "Priority",
+      "fieldtype": "Select",
+      "options": [
+        "Low",
+        "Normal",
+        "High",
+        "Urgent"
+      ],
+      "default": "Normal",
+      "in_list_view": true,
+      "in_standard_filter": true
+    },
+    {
       "fieldname": "status",
       "label": "Status",
       "fieldtype": "Select",
-      "options": ["Open", "In Progress", "Completed"],
-      "default": "Open"
+      "options": [
+        "Open",
+        "In Progress",
+        "Completed",
+        "On Hold"
+      ],
+      "default": "Open",
+      "in_list_view": true,
+      "in_standard_filter": true
+    },
+    {
+      "fieldname": "workflow_state",
+      "label": "Workflow State",
+      "fieldtype": "Select",
+      "options": [
+        "Draft",
+        "Pending Review",
+        "Approved",
+        "Rejected",
+        "Cancelled"
+      ],
+      "default": "Draft",
+      "reqd": true,
+      "in_list_view": true,
+      "in_standard_filter": true
+    },
+    {
+      "fieldname": "due_date",
+      "label": "Due Date",
+      "fieldtype": "Date",
+      "in_list_view": true
+    },
+    {
+      "fieldname": "amount",
+      "label": "Estimated Amount",
+      "fieldtype": "Currency",
+      "precision": 2,
+      "default": 0,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "is_active",
+      "label": "Active",
+      "fieldtype": "Check",
+      "default": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "review_notes",
+      "label": "Review Notes",
+      "fieldtype": "SmallText",
+      "depends_on": "workflow_state",
+      "depends_on_value": "Rejected"
+    }
+  ],
+  "workflow": {
+    "state_field": "workflow_state",
+    "states": [
+      {
+        "state": "Draft",
+        "doc_status": 0,
+        "is_initial": true,
+        "color": "gray"
+      },
+      {
+        "state": "Pending Review",
+        "doc_status": 10,
+        "color": "blue"
+      },
+      {
+        "state": "Approved",
+        "doc_status": 20,
+        "is_final": true,
+        "color": "green"
+      },
+      {
+        "state": "Rejected",
+        "doc_status": 30,
+        "color": "red"
+      },
+      {
+        "state": "Cancelled",
+        "doc_status": 98,
+        "is_final": true,
+        "color": "gray"
+      }
+    ],
+    "transitions": [
+      {
+        "from": "Draft",
+        "action": "Submit for Review",
+        "to": "Pending Review",
+        "roles": [
+          "Employee",
+          "Sales User",
+          "Sales Manager",
+          "System Manager",
+          "Administrator"
+        ]
+      },
+      {
+        "from": "Pending Review",
+        "action": "Approve",
+        "to": "Approved",
+        "roles": [
+          "Reviewer",
+          "Sales Manager",
+          "System Manager",
+          "Administrator"
+        ]
+      },
+      {
+        "from": "Pending Review",
+        "action": "Reject",
+        "to": "Rejected",
+        "roles": [
+          "Reviewer",
+          "Sales Manager",
+          "System Manager",
+          "Administrator"
+        ]
+      },
+      {
+        "from": "Rejected",
+        "action": "Revise",
+        "to": "Draft",
+        "roles": [
+          "Employee",
+          "Sales User",
+          "Sales Manager",
+          "System Manager",
+          "Administrator"
+        ]
+      },
+      {
+        "from": "Approved",
+        "action": "Cancel",
+        "to": "Cancelled",
+        "roles": [
+          "System Manager",
+          "Administrator"
+        ]
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "Administrator",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": true,
+      "submit": true,
+      "cancel": true
+    },
+    {
+      "role": "System Manager",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": true,
+      "submit": true,
+      "cancel": true
+    },
+    {
+      "role": "Sales Manager",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": true,
+      "submit": true,
+      "cancel": true
+    },
+    {
+      "role": "Reviewer",
+      "read": true,
+      "write": true,
+      "create": false,
+      "delete": false,
+      "submit": false,
+      "cancel": false
+    },
+    {
+      "role": "Sales User",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": false,
+      "submit": false,
+      "cancel": false
+    },
+    {
+      "role": "Employee",
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": false,
+      "submit": false,
+      "cancel": false
     }
   ]
 }

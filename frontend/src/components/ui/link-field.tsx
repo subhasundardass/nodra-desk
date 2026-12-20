@@ -18,6 +18,7 @@ export interface LinkFieldProps {
   emptyMessage?: string;
   resultLimit?: number;
   disabled?: boolean;
+  invalid?: boolean;
   loadOptions?: (query: string, limit: number) => Promise<LinkOption[]>;
 }
 
@@ -29,6 +30,7 @@ export function LinkField({
   emptyMessage = "No records found",
   resultLimit = 20,
   disabled = false,
+  invalid = false,
   loadOptions,
 }: LinkFieldProps) {
   const listId = useId();
@@ -213,6 +215,7 @@ export function LinkField({
           className="erp-link-input"
           role="combobox"
           aria-autocomplete="list"
+          aria-invalid={invalid}
           aria-expanded={open}
           aria-controls={listId}
           aria-activedescendant={open && filtered[activeIndex] ? listId + "-option-" + activeIndex : undefined}
