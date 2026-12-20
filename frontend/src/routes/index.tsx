@@ -75,7 +75,7 @@ function OverviewPage() {
               Work with business records created from your registered
               application resources.
             </p>
-            <Link to="/documents" className="tile-link">
+            <Link to="/documents" search={{ doctype: undefined }} className="tile-link">
               Browse documents <span aria-hidden="true">→</span>
             </Link>
           </article>
