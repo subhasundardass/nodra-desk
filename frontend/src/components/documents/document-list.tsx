@@ -70,9 +70,7 @@ function statusLabel(status: number): string {
 
 export function DocumentList({ doctype, fields, onOpen }: Props) {
   const [search, setSearch] = useState("");
-  const [filterField, setFilterField] = useState("");
-  const [filterValue, setFilterValue] = useState("");
-  const [filterOperator, setFilterOperator] = useState("eq");
+  const [columnDrafts, setColumnDrafts] = useState<Record<string, { operator: string; value: string }>>({});
   const [appliedFilters, setAppliedFilters] = useState<Record<string, string>>({});
   const [sortBy, setSortBy] = useState("name");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
@@ -85,11 +83,6 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
       ? configured
       : fields.filter((field) => field.fieldtype !== "Table").slice(0, 3);
   }, [fields]);
-  const filterFields = useMemo(
-    () => columns.filter((field) => field.fieldtype !== "Table" && field.fieldtype !== "JSON"),
-    [columns],
-  );
-
   function availableOperators(fieldType: string) {
     const operators = [{ value: "eq", label: "=" }, { value: "ne", label: "!=" }];
     if (["Int", "Float", "Currency", "Date", "Datetime"].includes(fieldType)) {
