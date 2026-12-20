@@ -16,6 +16,7 @@ type Server struct {
 	runtime        *platformruntime.Runtime
 	logger         *slog.Logger
 	backgroundJobs *platformjob.Engine
+	loginLimiter   *loginRateLimiter
 }
 
 func New(
@@ -29,11 +30,12 @@ func New(
 		logger = slog.Default()
 	}
 	s := &Server{
-		metadata: m,
-		catalog: metadata.NewCatalog(""),
-		auth: a,
-		runtime: r,
-		logger: logger,
+		metadata:     m,
+		catalog:      metadata.NewCatalog(""),
+		auth:         a,
+		runtime:      r,
+		logger:       logger,
+		loginLimiter: newLoginRateLimiter(),
 	}
 	if len(background) > 0 {
 		s.backgroundJobs = background[0]
