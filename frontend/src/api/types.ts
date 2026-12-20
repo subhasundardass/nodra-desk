@@ -20,15 +20,53 @@ export type DocTypeFieldDefinition = {
   in_standard_filter?: boolean;
 };
 
+export type DocTypePermissionDefinition = {
+  role: string;
+  read?: boolean;
+  write?: boolean;
+  create?: boolean;
+  delete?: boolean;
+  submit?: boolean;
+  cancel?: boolean;
+};
+
+export type DocTypeWorkflowState = {
+  state: string;
+  doc_status: number;
+  is_initial?: boolean;
+  is_final?: boolean;
+  color?: string;
+};
+
+export type DocTypeWorkflowTransition = {
+  from: string;
+  action: string;
+  to: string;
+  roles?: string[];
+};
+
+export type DocTypeWorkflowDefinition = {
+  state_field: string;
+  states: DocTypeWorkflowState[];
+  transitions: DocTypeWorkflowTransition[];
+};
+
 export type DocTypeDefinition = {
   name: string;
   module: string;
   description?: string;
+  naming_rule?: string;
+  naming_series?: string;
+  title_field?: string;
+  search_fields?: string[];
   is_child?: boolean;
   is_single?: boolean;
+  is_tree?: boolean;
   is_virtual?: boolean;
   is_submittable?: boolean;
   fields: DocTypeFieldDefinition[];
+  permissions?: DocTypePermissionDefinition[];
+  workflow?: DocTypeWorkflowDefinition;
 };
 
 export type VersionedDocType = {
