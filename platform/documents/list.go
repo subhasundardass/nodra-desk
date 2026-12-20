@@ -96,19 +96,27 @@ func (r *Repository) ListPhysical(ctx context.Context, definition metadata.Defin
 			return ListResult{}, err
 		}
 		fieldDef, ok := fields[field]
+		if field == "name" {
+			fieldDef = metadata.Field{Fieldname: "name", Fieldtype: "Data"}
+			ok = true
+		}
 		if !ok {
 			return ListResult{}, fmt.Errorf("unknown filter field %q", field)
 		}
-		info, registered := metadata.LookupFieldType(fieldDef.Fieldtype)
-		if !registered || !info.Filterable {
-			return ListResult{}, fmt.Errorf("field %q does not support filtering", field)
+		if field != "name" {
+			info, registered := metadata.LookupFieldType(fieldDef.Fieldtype)
+			if !registered || !info.Filterable {
+				return ListResult{}, fmt.Errorf("field %q does not support filtering", field)
+			}
 		}
 		if err := validateFilterOperator(fieldDef.Fieldtype, operator); err != nil {
 			return ListResult{}, err
 		}
-		parsed, err := parsePhysicalFilter(fieldDef, value, dialectName)
-		if err != nil {
-			return ListResult{}, err
+		parsed := any(value)
+		if field != "name" {
+			var err error
+			parsed, err = parsePhysicalFilter(fieldDef, value, dialectName)
+			if err != nil { return ListResult{}, err }
 		}
 		if operator == query.Like || operator == query.ILike {
 			parsed = "%" + strings.TrimSpace(value) + "%"
