@@ -101,6 +101,10 @@ export function DocumentWorkspace({ initialDocType, showDocTypeSelector = true }
   );
 
   useEffect(() => {
+    if (initialDocType) setSelectedName(initialDocType);
+  }, [initialDocType]);
+
+  useEffect(() => {
     if (!definition) return;
     setValues(initialValues(definition.fields));
     setDocumentName(definition.is_single ? definition.name : "");
