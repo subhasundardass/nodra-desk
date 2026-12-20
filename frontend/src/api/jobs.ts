@@ -1,12 +1,8 @@
-import { apiRequest, desktopService, readJSON, readVoid } from "./client";
+import { apiRequest, desktopService, isDesktop, readJSON, readVoid } from "./client";
 import type { Job } from "./types";
 
 export async function listJobs(): Promise<Job[]> {
-  if (typeof window !== "undefined" && (
-    window.location.protocol === "wails:" ||
-    window.location.hostname === "wails.localhost" ||
-    window.location.hostname.endsWith(".wails.localhost")
-  )) {
+  if (isDesktop()) {
     const service = await desktopService();
     return service.GetJobs(50, 0);
   }
@@ -15,11 +11,7 @@ export async function listJobs(): Promise<Job[]> {
 }
 
 export async function createJob(name: string): Promise<Job> {
-  if (typeof window !== "undefined" && (
-    window.location.protocol === "wails:" ||
-    window.location.hostname === "wails.localhost" ||
-    window.location.hostname.endsWith(".wails.localhost")
-  )) {
+  if (isDesktop()) {
     const service = await desktopService();
     return service.CreateJob(name, {});
   }
@@ -32,11 +24,7 @@ export async function createJob(name: string): Promise<Job> {
 }
 
 export async function cancelJob(id: number): Promise<void> {
-  if (typeof window !== "undefined" && (
-    window.location.protocol === "wails:" ||
-    window.location.hostname === "wails.localhost" ||
-    window.location.hostname.endsWith(".wails.localhost")
-  )) {
+  if (isDesktop()) {
     const service = await desktopService();
     await service.CancelJob(id);
     return;
