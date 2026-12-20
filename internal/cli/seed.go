@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/incurl/nodra-desk/internal/infrastructure/database"
 	platformdocuments "github.com/incurl/nodra-desk/platform/documents"
 	"github.com/incurl/nodra-desk/platform/metadata"
 	platformruntime "github.com/incurl/nodra-desk/platform/runtime"
@@ -31,7 +30,7 @@ func newSeedTestDocumentsCommand() *cobra.Command {
 		Long:  "Create deterministic TestDocument records through the runtime. Existing TD-DEMO records are skipped, so the command is safe to run repeatedly.",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			cfg, db, err := openConfiguredDatabase(cmd.Context(), configPath)
+			_, db, err := openConfiguredDatabase(cmd.Context(), configPath)
 			if err != nil {
 				return err
 			}
