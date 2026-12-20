@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, ChevronDown, Filter, LoaderCircle, Search, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Filter, LoaderCircle, Search, X } from "lucide-react";
 
 import { getApiErrorMessage, listDocuments } from "../../api";
 import type { DocTypeFieldDefinition } from "../../api";
@@ -244,6 +244,11 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
               placeholder="Search documents…"
             />
           </div>
+          {Object.keys(appliedFilters).length > 0 ? (
+            <Button type="button" size="sm" variant="outline" onClick={() => { setAppliedFilters({}); setColumnDrafts({}); setPage(0); }}>
+              <X size={12} /> Clear filters ({Object.keys(appliedFilters).length})
+            </Button>
+          ) : null}
           <select
             className="erp-input h-[var(--erp-control-height)] min-w-32 px-2 text-xs"
             aria-label="Sort documents by"
@@ -292,7 +297,8 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
                 <th>Status</th>
                 <th>Modified</th>
               </tr>
-            </thead>            <tbody>
+            </thead>
+            <tbody>
               {(query.data?.items ?? []).map((document) => (
                 <tr key={document.name}>
                   <td>
