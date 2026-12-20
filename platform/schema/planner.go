@@ -134,7 +134,7 @@ func (p *Planner) Plan(
 			continue
 		}
 
-		if oldColumn.DataType != column.DataType ||
+		if !dataTypesEqual(oldColumn.DataType, column.DataType, existing.Dialect) ||
 			oldColumn.Nullable != column.Nullable ||
 			oldColumn.Unique != column.Unique ||
 			oldColumn.PrimaryKey != column.PrimaryKey ||
@@ -315,8 +315,127 @@ func indexPointer(index IndexSchema) *IndexSchema {
 	return &copy
 }
 
+// dataTypesEqual compares logical types using the physical capabilities of
+// the database. SQLite stores dates, timestamps, JSON and ordinary text using
+// TEXT affinity, and booleans and integers using INTEGER affinity. Those
+// logical distinctions cannot produce an ALTER COLUMN operation in SQLite.
+func dataTypesEqual(existing, desired DataType, dialect Dialect) bool {
+	if existing == desired {
+		return true
+	}
+	if dialect != DialectSQLite {
+		return false
+	}
+
+	return sqliteAffinity(existing) == sqliteAffinity(desired)
+}
+
+func sqliteAffinity(dataType DataType) string {
+	switch dataType {
+	case TypeInteger, TypeBoolean:
+		return "INTEGER"
+	case TypeReal:
+		return "REAL"
+	case TypeDecimal:
+		return "NUMERIC"
+	case TypeDate, TypeTimestamp, TypeText, TypeJSON:
+		return "TEXT"
+	default:
+		return string(dataType)
+	}
+}
+
+// defaultsEqual compares metadata defaults with defaults returned by SQL
+// introspection. SQLite returns SQL literals (for example, 'Draft' or (1)),
+// while metadata contains their decoded Go values.
 func defaultsEqual(a, b any) bool {
-	return fmt.Sprintf("%#v", a) == fmt.Sprintf("%#v", b)
+	return normalizeDefault(a) == normalizeDefault(b)
+}
+
+func normalizeDefault(value any) string {
+	switch v := value.(type) {
+	case nil:
+		return "null"
+	case string:
+		return normalizeDefaultString(v)
+	case bool:
+		if v {
+			return "bool:true"
+		}
+		return "bool:false"
+	case int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64,
+		float32, float64:
+		return normalizeDefaultNumber(fmt.Sprint(v))
+	default:
+		return fmt.Sprintf("%T:%v", value, value)
+	}
+}
+
+func normalizeDefaultString(value string) string {
+	value = strings.TrimSpace(value)
+	for len(value) >= 2 && value[0] == '(' && value[len(value)-1] == ')' &&
+		hasBalancedOuterParentheses(value) {
+		value = strings.TrimSpace(value[1 : len(value)-1])
+	}
+
+	if len(value) >= 2 && value[0] == '\'' && value[len(value)-1] == '\'' {
+		return "string:" + strings.ReplaceAll(value[1:len(value)-1], "''", "'")
+	}
+	if len(value) >= 2 && value[0] == '"' && value[len(value)-1] == '"' {
+		return "string:" + strings.ReplaceAll(value[1:len(value)-1], "\"\"", "\"")
+	}
+
+	switch strings.ToUpper(value) {
+	case "TRUE":
+		return "bool:true"
+	case "FALSE":
+		return "bool:false"
+	case "NULL":
+		return "null"
+	}
+
+	if number := normalizeDefaultNumber(value); strings.HasPrefix(number, "number:") {
+		return number
+	}
+
+	return "string:" + value
+}
+
+func normalizeDefaultNumber(value string) string {
+	number, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
+	if err != nil {
+		return ""
+	}
+	return "number:" + strconv.FormatFloat(number, 'g', -1, 64)
+}
+
+func hasBalancedOuterParentheses(value string) bool {
+	depth := 0
+	inSingleQuote := false
+	for index, character := range value {
+		if character == '\'' {
+			if inSingleQuote && index+1 < len(value) && value[index+1] == '\'' {
+				continue
+			}
+			inSingleQuote = !inSingleQuote
+		}
+		if inSingleQuote {
+			continue
+		}
+		switch character {
+		case '(':
+			depth++
+		case ')':
+			depth--
+			if depth == 0 && index != len(value)-1 {
+				return false
+			}
+			if depth < 0 {
+				return false
+			}
+		}
+	}
+	return depth == 0 && !inSingleQuote
 }
 
 func stringSlicesEqual(a, b []string) bool {
