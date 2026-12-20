@@ -1656,6 +1656,10 @@ input[type="number"],
   justify-content: flex-end;
   gap: 8px;
   padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 .documents-header-toolbar > label {
   color: #4d5964;
