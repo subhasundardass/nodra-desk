@@ -22,16 +22,16 @@ export function FormField({
   className,
 }: FormFieldProps) {
   return (
-    <div className={cn("grid min-w-0 gap-1", className)}>
-      <label htmlFor={htmlFor} className="text-xs font-semibold text-[#303030]">
+    <div className={cn("erp-form-field", className)}>
+      <label htmlFor={htmlFor} className="erp-form-field-label">
         {label}
-        {required ? <span className="ml-0.5 text-[#a4262c]">*</span> : null}
+        {required ? <span className="erp-form-field-required">*</span> : null}
       </label>
       {children}
       {error ? (
-        <p className="text-[11px] text-[#a4262c]" role="alert">{error}</p>
+        <p className="erp-form-field-message erp-form-field-message--error" role="alert">{error}</p>
       ) : hint ? (
-        <p className="text-[11px] text-[#626262]">{hint}</p>
+        <p className="erp-form-field-message">{hint}</p>
       ) : null}
     </div>
   );
