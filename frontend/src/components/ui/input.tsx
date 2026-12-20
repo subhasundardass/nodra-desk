@@ -11,10 +11,7 @@ export function Input({ className, type = "text", ref, ...props }: InputProps) {
     <input
       ref={ref}
       type={type}
-      className={cn(
-        "erp-input flex w-full min-w-0 px-2 text-[length:var(--erp-control-font-size)] font-medium placeholder:font-normal",
-        className,
-      )}
+      className={cn("erp-input", className)}
       {...props}
     />
   );
