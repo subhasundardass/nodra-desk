@@ -3538,19 +3538,19 @@ table.erp-data-table :focus-visible {
 }
 
 /* Document form usability: filled controls, clear required/error states. */
-.metadata-form-panel .erp-inline-form-control input:not([type="checkbox]):not([type="radio"]),
+.metadata-form-panel .erp-inline-form-control input:not([type="checkbox"]):not([type="radio"]),
 .metadata-form-panel .erp-inline-form-control select,
 .metadata-form-panel .erp-inline-form-control textarea {
   background-color: #f6f8fa;
   border-color: #c7d2dc;
   transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
-.metadata-form-panel .erp-inline-form-control input:not([type="checkbox]):not([type="radio"]):hover,
+.metadata-form-panel .erp-inline-form-control input:not([type="checkbox"]):not([type="radio"]):hover,
 .metadata-form-panel .erp-inline-form-control select:hover,
 .metadata-form-panel .erp-inline-form-control textarea:hover {
   border-color: #aebdca;
 }
-.metadata-form-panel .erp-inline-form-control input:not([type="checkbox]):not([type="radio"]):focus,
+.metadata-form-panel .erp-inline-form-control input:not([type="checkbox"]):not([type="radio"]):focus,
 .metadata-form-panel .erp-inline-form-control select:focus,
 .metadata-form-panel .erp-inline-form-control textarea:focus {
   background-color: #fff;
