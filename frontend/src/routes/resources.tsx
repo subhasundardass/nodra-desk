@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Database, LoaderCircle } from "lucide-react";
 
-import { listDocTypes } from "../api";
+import { getApiErrorMessage, listDocTypes } from "../api";
 import { WorkspaceHeader, WorkspaceSection } from "../components/ui/workspace";
 
 export const Route = createFileRoute("/resources")({
@@ -41,7 +41,7 @@ function ResourcesPage() {
           </p>
         ) : query.isError ? (
           <p className="metadata-form-error" role="alert">
-            {query.error instanceof Error ? query.error.message : "Could not load resources."}
+            {getApiErrorMessage(query.error, "Could not load resources.")}
           </p>
         ) : resources.length === 0 ? (
           <p className="metadata-form-state">No published resources are available.</p>
