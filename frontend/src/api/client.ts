@@ -36,12 +36,21 @@ function getApiBase(): string {
   return window.NodraDesk?.apiBase ?? "";
 }
 
+// Desktop session tokens stay in module memory so they are not persisted in
+// WebView storage. Browser sessions retain sessionStorage behavior.
+let desktopToken = "";
+
 export function sessionToken(): string {
-  return typeof window === "undefined" ? "" : sessionStorage.getItem("session_token") ?? "";
+  if (typeof window === "undefined") return "";
+  return isDesktop() ? desktopToken : sessionStorage.getItem("session_token") ?? "";
 }
 
 export function setSessionToken(token: string | null): void {
   if (typeof window === "undefined") return;
+  if (isDesktop()) {
+    desktopToken = token ?? "";
+    return;
+  }
   if (token) {
     sessionStorage.setItem("session_token", token);
   } else {
