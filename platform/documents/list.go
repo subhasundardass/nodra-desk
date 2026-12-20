@@ -81,46 +81,51 @@ func (r *Repository) ListPhysical(ctx context.Context, definition metadata.Defin
 	}
 	table := "tbl_" + strings.ToLower(definition.Name)
 
-	for field, value := range options.Filters {
+	type filterClause struct {
+		field string
+		operator query.Operator
+		value any
+	}
+	filterClauses := make([]filterClause, 0, len(options.Filters))
+	for key, value := range options.Filters {
 		if strings.TrimSpace(value) == "" {
 			continue
+		}
+		field, operator, err := parseListFilterKey(key)
+		if err != nil {
+			return ListResult{}, err
 		}
 		fieldDef, ok := fields[field]
 		if !ok {
 			return ListResult{}, fmt.Errorf("unknown filter field %q", field)
 		}
-		if info, registered := metadata.LookupFieldType(fieldDef.Fieldtype); !registered || !info.Filterable {
+		info, registered := metadata.LookupFieldType(fieldDef.Fieldtype)
+		if !registered || !info.Filterable {
 			return ListResult{}, fmt.Errorf("field %q does not support filtering", field)
 		}
-	}
-
-	parsedFilters := make(map[string]any, len(options.Filters))
-	for field, value := range options.Filters {
-		if strings.TrimSpace(value) == "" {
-			continue
+		if err := validateFilterOperator(fieldDef.Fieldtype, operator); err != nil {
+			return ListResult{}, err
 		}
-		parsed, err := parsePhysicalFilter(fields[field], value, dialectName)
+		parsed, err := parsePhysicalFilter(fieldDef, value, dialectName)
 		if err != nil {
 			return ListResult{}, err
 		}
-		parsedFilters[field] = parsed
+		if operator == query.Like || operator == query.ILike {
+			parsed = "%" + strings.TrimSpace(value) + "%"
+		}
+		filterClauses = append(filterClauses, filterClause{field: field, operator: operator, value: parsed})
 	}
+	sort.Slice(filterClauses, func(i, j int) bool {
+		if filterClauses[i].field == filterClauses[j].field {
+			return filterClauses[i].operator < filterClauses[j].operator
+		}
+		return filterClauses[i].field < filterClauses[j].field
+	})
 
 	buildBase := func() *query.Builder {
 		builder := query.New(dialectName).From(table)
-		filterKeys := make([]string, 0, len(options.Filters))
-		for field, value := range options.Filters {
-			if strings.TrimSpace(value) == "" {
-				continue
-			}
-			if _, ok := fields[field]; !ok {
-				continue
-			}
-			filterKeys = append(filterKeys, field)
-		}
-		sort.Strings(filterKeys)
-		for _, field := range filterKeys {
-			builder.Where(strings.ToLower(field), query.Equal, parsedFilters[field])
+		for _, filter := range filterClauses {
+			builder.Where(strings.ToLower(filter.field), filter.operator, filter.value)
 		}
 		if search := strings.TrimSpace(options.Search); search != "" {
 			searchFields := append([]string(nil), definition.SearchFields...)
@@ -250,6 +255,41 @@ func normalizeSQLValue(value any) any {
 		return string(bytes)
 	}
 	return value
+}
+
+func parseListFilterKey(key string) (string, query.Operator, error) {
+	parts := strings.SplitN(key, "__", 2)
+	field := strings.TrimSpace(parts[0])
+	if field == "" {
+		return "", "", fmt.Errorf("filter field is required")
+	}
+	if len(parts) == 1 || parts[1] == "eq" {
+		return field, query.Equal, nil
+	}
+	operators := map[string]query.Operator{
+		"ne": query.NotEqual, "gt": query.GreaterThan, "gte": query.GreaterEqual,
+		"lt": query.LessThan, "lte": query.LessEqual, "like": query.Like, "ilike": query.ILike,
+	}
+	operator, ok := operators[parts[1]]
+	if !ok {
+		return "", "", fmt.Errorf("unsupported filter operator %q", parts[1])
+	}
+	return field, operator, nil
+}
+
+func validateFilterOperator(fieldType string, operator query.Operator) error {
+	textField := fieldType == "Data" || fieldType == "SmallText" || fieldType == "Text" || fieldType == "Link" || fieldType == "Select"
+	numericField := fieldType == "Int" || fieldType == "Float" || fieldType == "Currency"
+	orderedField := numericField || fieldType == "Date" || fieldType == "Datetime"
+	switch operator {
+	case query.Equal, query.NotEqual:
+		return nil
+	case query.GreaterThan, query.GreaterEqual, query.LessThan, query.LessEqual:
+		if orderedField { return nil }
+	case query.Like, query.ILike:
+		if textField { return nil }
+	}
+	return fmt.Errorf("operator %q is not supported for field type %s", operator, fieldType)
 }
 
 func parsePhysicalFilter(field metadata.Field, value string, dialectName query.Dialect) (any, error) {
