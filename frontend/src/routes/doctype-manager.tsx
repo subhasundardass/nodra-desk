@@ -114,7 +114,7 @@ function DocTypeManagerPage() {
                           </button>
                         )}
                         {definition && entry.status === "published" && !definition.is_child && !definition.is_virtual && (
-                          <Link to="/doctype-form" search={{ doctype: definition.name }} className="font-medium text-[#005fb8] hover:underline">Open</Link>
+                          <Link to="/doctype-form" search={{ doctype: definition.name, name: undefined }} className="font-medium text-[#005fb8] hover:underline">Open</Link>
                         )}
                       </td>
                     </tr>
