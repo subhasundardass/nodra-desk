@@ -32,3 +32,7 @@ export function readSession(): { token: string; user: AuthUser | null } {
     return { token: "", user: null };
   }
 }
+
+export function updateSessionUser(user: AuthUser): void {
+  sessionStorage.setItem(USER_KEY, JSON.stringify(user));
+}
