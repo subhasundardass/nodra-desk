@@ -44,7 +44,7 @@ function DocTypeDetailPage() {
 
   if (!doctype) {
     return (
-      <div className="workspace-page">
+      <div className="workspace-page doctype-detail-page">
         <WorkspaceHeader eyebrow="DEVELOPMENT / METADATA" title="DocType details" description="Choose a DocType from the manager to inspect its metadata." />
         <WorkspaceSection><Link to="/doctype-manager" className="font-medium text-[#005fb8] hover:underline">Back to DocType Manager</Link></WorkspaceSection>
       </div>
@@ -52,12 +52,12 @@ function DocTypeDetailPage() {
   }
 
   if (catalogQuery.isLoading) {
-    return <div className="workspace-page"><p className="metadata-form-state"><LoaderCircle size={15} className="animate-spin" /> Loading DocType metadata…</p></div>;
+    return <div className="workspace-page doctype-detail-page"><p className="metadata-form-state"><LoaderCircle size={15} className="animate-spin" /> Loading DocType metadata…</p></div>;
   }
 
   if (catalogQuery.isError) {
     return (
-      <div className="workspace-page">
+      <div className="workspace-page doctype-detail-page">
         <WorkspaceHeader eyebrow="DEVELOPMENT / METADATA" title={doctype} description="Could not load the project DocType catalog." />
         <WorkspaceSection><p className="metadata-form-error">{getApiErrorMessage(catalogQuery.error, "Could not load DocType metadata.")}</p><Link to="/doctype-manager" className="mt-3 inline-flex items-center gap-1 text-sm text-[#005fb8]"><ArrowLeft size={14} /> Back to DocType Manager</Link></WorkspaceSection>
       </div>
@@ -66,7 +66,7 @@ function DocTypeDetailPage() {
 
   if (!entry || !definition) {
     return (
-      <div className="workspace-page">
+      <div className="workspace-page doctype-detail-page">
         <WorkspaceHeader eyebrow="DEVELOPMENT / METADATA" title={doctype} description="This DocType definition is not present in the configured project directory." />
         <WorkspaceSection><Link to="/doctype-manager" className="inline-flex items-center gap-1 text-sm text-[#005fb8]"><ArrowLeft size={14} /> Back to DocType Manager</Link></WorkspaceSection>
       </div>
@@ -82,7 +82,7 @@ function DocTypeDetailPage() {
         : "Draft";
 
   return (
-    <div className="workspace-page">
+    <div className="workspace-page doctype-detail-page">
       <WorkspaceHeader
         eyebrow="DEVELOPMENT / METADATA"
         title={definition.name}
@@ -97,21 +97,21 @@ function DocTypeDetailPage() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+      <div className="doctype-detail-metrics">
         {[
           ["Published version", entry.published_version ? `v${entry.published_version}` : "Not published"],
           ["Status", statusLabel],
           ["Fields", String(definition.fields.length)],
           ["Kind", kind],
         ].map(([label, value]) => (
-          <div key={label} className="workspace-section px-3 py-3">
+          <div key={label} className="workspace-section doctype-detail-metric">
             <p className="text-xs text-[#777]">{label}</p>
             <p className="mt-1 text-sm font-semibold text-[#222]">{value}</p>
           </div>
         ))}
       </div>
 
-      <WorkspaceSection className="workspace-form-panel">
+      <WorkspaceSection className="workspace-form-panel doctype-detail-section">
         <div className="workspace-panel-heading"><div><h2><FileText size={15} /> General</h2><p>Core DocType configuration</p></div></div>
         <dl>
           <DetailRow label="Name" value={definition.name} />
@@ -131,10 +131,10 @@ function DocTypeDetailPage() {
         {entry.error && <p className="metadata-form-error">{entry.error}</p>}
       </WorkspaceSection>
 
-      <WorkspaceSection className="workspace-form-panel">
+      <WorkspaceSection className="workspace-form-panel doctype-detail-section">
         <div className="workspace-panel-heading"><div><h2><Layers3 size={15} /> Fields</h2><p>{definition.fields.length} field definitions</p></div></div>
         <div className="max-w-full overflow-x-auto">
-          <table className="form-catalogue-table">
+          <table className="form-catalogue-table doctype-detail-table">
             <thead><tr><th>Fieldname</th><th>Label</th><th>Type</th><th>Required</th><th>Read only</th><th>Hidden</th><th>Depends on</th><th>Default</th><th>List view</th><th>Options</th></tr></thead>
             <tbody>
               {definition.fields.map((field) => (
@@ -156,11 +156,11 @@ function DocTypeDetailPage() {
         </div>
       </WorkspaceSection>
 
-      <WorkspaceSection className="workspace-form-panel">
+      <WorkspaceSection className="workspace-form-panel doctype-detail-section">
         <div className="workspace-panel-heading"><div><h2><ShieldCheck size={15} /> Role permissions</h2><p>Permissions declared in the project definition</p></div></div>
         {definition.permissions?.length ? (
           <div className="max-w-full overflow-x-auto">
-            <table className="form-catalogue-table">
+            <table className="form-catalogue-table doctype-detail-table">
               <thead><tr><th>Role</th><th>Read</th><th>Write</th><th>Create</th><th>Delete</th><th>Submit</th><th>Cancel</th></tr></thead>
               <tbody>{definition.permissions.map((permission) => <tr key={permission.role}><td className="font-medium">{permission.role}</td><td>{flag(permission.read)}</td><td>{flag(permission.write)}</td><td>{flag(permission.create)}</td><td>{flag(permission.delete)}</td><td>{flag(permission.submit)}</td><td>{flag(permission.cancel)}</td></tr>)}</tbody>
             </table>
@@ -168,19 +168,19 @@ function DocTypeDetailPage() {
         ) : <p className="metadata-form-state"><KeyRound size={14} /> No role permissions are declared in this definition.</p>}
       </WorkspaceSection>
 
-      <WorkspaceSection className="workspace-form-panel">
+      <WorkspaceSection className="workspace-form-panel doctype-detail-section">
         <div className="workspace-panel-heading"><div><h2><GitBranch size={15} /> Workflow</h2><p>Document states and allowed transitions</p></div></div>
         {definition.workflow ? (
           <>
             <p className="px-3 py-2 text-sm">State field: <strong>{definition.workflow.state_field}</strong></p>
             <div className="max-w-full overflow-x-auto">
-              <table className="form-catalogue-table">
+              <table className="form-catalogue-table doctype-detail-table">
                 <thead><tr><th>State</th><th>Document status</th><th>Initial</th><th>Final</th></tr></thead>
                 <tbody>{definition.workflow.states.map((state) => <tr key={state.state}><td>{state.state}</td><td>{state.doc_status}</td><td>{flag(state.is_initial)}</td><td>{flag(state.is_final)}</td></tr>)}</tbody>
               </table>
             </div>
             <div className="max-w-full overflow-x-auto">
-              <table className="form-catalogue-table">
+              <table className="form-catalogue-table doctype-detail-table">
                 <thead><tr><th>From</th><th>Action</th><th>To</th><th>Roles</th></tr></thead>
                 <tbody>{(definition.workflow.transitions ?? []).map((transition, index) => <tr key={`${transition.from}-${transition.action}-${index}`}><td>{transition.from}</td><td>{transition.action}</td><td>{transition.to}</td><td>{transition.roles?.join(", ") || "—"}</td></tr>)}</tbody>
               </table>
