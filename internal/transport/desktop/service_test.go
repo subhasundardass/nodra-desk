@@ -207,3 +207,41 @@ func TestDesktopCallRejectsFrontendRoleEscalation(t *testing.T) {
 		t.Fatalf("expected permission denied error, got %v", err)
 	}
 }
+
+
+func TestDesktopUpdateProfile(t *testing.T) {
+	service, token := newTestDesktopService(t, "Administrator")
+
+	updated, err := service.UpdateProfile(
+		context.Background(),
+		token,
+		platformauth.UpdateProfileRequest{
+			Name:     "Ada Lovelace",
+			Phone:    "+919876543210",
+			Timezone: "Asia/Kolkata",
+			Language: "en-IN",
+		},
+	)
+	if err != nil {
+		t.Fatalf("update profile: %v", err)
+	}
+	if updated.Name != "Ada Lovelace" ||
+		updated.Phone != "+919876543210" ||
+		updated.Timezone != "Asia/Kolkata" ||
+		updated.Language != "en-IN" {
+		t.Fatalf("unexpected updated profile: %+v", updated)
+	}
+}
+
+func TestDesktopUpdateProfileRejectsInvalidSession(t *testing.T) {
+	service, _ := newTestDesktopService(t, "Administrator")
+
+	_, err := service.UpdateProfile(
+		context.Background(),
+		"invalid-session-token",
+		platformauth.UpdateProfileRequest{Name: "Ada"},
+	)
+	if !errors.Is(err, platformauth.ErrInvalidSession) {
+		t.Fatalf("expected invalid session error, got %v", err)
+	}
+}
