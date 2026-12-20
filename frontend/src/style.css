@@ -3891,3 +3891,99 @@ table.erp-data-table :focus-visible {
 }
 .app-shell.sidebar-collapsed .sidebar-action span { display: none; }
 .app-shell.sidebar-collapsed .sidebar-bottom { display: none; }
+
+
+/* Account security: use the same compact section header and ERP field rhythm. */
+.account-security-panel {
+  width: 100%;
+  max-width: 680px;
+  overflow: hidden;
+}
+.account-security-panel > .workspace-panel-heading {
+  min-height: 56px;
+  margin: 0;
+  padding: 11px 14px;
+  border-bottom: 1px solid #e1e6eb;
+  background: #fafbfd;
+}
+.account-security-panel > .workspace-panel-heading h2 {
+  color: #263746;
+  font-size: 13px;
+  font-weight: 650;
+}
+.account-security-panel > .workspace-panel-heading h2 svg {
+  color: #58758e;
+}
+.account-security-panel > .workspace-panel-heading p {
+  margin-top: 4px;
+  color: #687783;
+}
+.account-security-form {
+  display: grid;
+  width: 100%;
+  max-width: 520px;
+  gap: 13px;
+  padding: 16px 18px 18px;
+}
+.account-security-form .auth-field {
+  gap: 5px;
+  color: #344454;
+  font-size: 12px;
+  font-weight: 600;
+}
+.account-security-form .erp-input {
+  width: 100%;
+  min-width: 0;
+  height: var(--erp-control-height);
+  border: 1px solid var(--erp-input-border);
+  border-radius: var(--erp-control-radius);
+  color: var(--erp-input-text);
+  background: #f6f8fa;
+  box-shadow: var(--erp-input-inset-shadow);
+  font-size: var(--erp-control-font-size);
+  font-weight: var(--erp-control-font-weight);
+}
+.account-security-form .erp-input:hover {
+  border-color: #aebdca;
+}
+.account-security-form .erp-input:focus {
+  border-color: var(--erp-input-focus-border);
+  outline: 0;
+  background: #fff;
+  box-shadow: var(--erp-input-focus-shadow);
+}
+.account-security-help {
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+.account-security-actions {
+  display: flex;
+  justify-content: flex-start;
+  padding-top: 3px;
+}
+.account-security-actions > .erp-button {
+  min-height: var(--erp-control-height);
+}
+.account-security-panel .auth-error {
+  width: 100%;
+}
+.account-security-success {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--state-success);
+  font-size: 11px;
+}
+@media (max-width: 520px) {
+  .account-security-form {
+    max-width: none;
+    padding: 14px 12px 16px;
+  }
+  .account-security-panel > .workspace-panel-heading {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+}
