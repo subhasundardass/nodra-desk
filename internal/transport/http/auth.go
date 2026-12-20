@@ -110,3 +110,34 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) {
 	// Password change revokes all sessions, including the current one.
 	w.WriteHeader(http.StatusNoContent)
 }
+
+func (s *Server) updateProfile(w http.ResponseWriter, r *http.Request) {
+	user, ok := authenticatedUser(r.Context())
+	if !ok {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return
+	}
+
+	var request platformauth.UpdateProfileRequest
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&request); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid profile update request"})
+		return
+	}
+
+	updated, err := s.auth.UpdateProfile(r.Context(), user.ID, request)
+	if err != nil {
+		switch {
+		case errors.Is(err, platformauth.ErrInvalidProfile):
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		case errors.Is(err, platformauth.ErrNotFound):
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "user account not found"})
+		case errors.Is(err, platformauth.ErrInactiveUser):
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "user account is inactive"})
+		default:
+			internalError(w, err)
+		}
+		return
+	}
+
+	writeJSON(w, http.StatusOK, updated)
+}
