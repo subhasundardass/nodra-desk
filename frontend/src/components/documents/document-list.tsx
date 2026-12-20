@@ -58,7 +58,7 @@ function selectOptions(field: DocTypeFieldDefinition | undefined): string[] {
     return field.options.filter((item): item is string => typeof item === "string");
   }
   return typeof field.options === "string"
-    ? field.options.split(/\\r?\\n/).map((item) => item.trim()).filter(Boolean)
+    ? field.options.split(/\r?\n/).map((item) => item.trim()).filter(Boolean)
     : [];
 }
 
