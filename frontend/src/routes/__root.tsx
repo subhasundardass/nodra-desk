@@ -57,7 +57,7 @@ function RootComponent() {
     select: (state) => state.location.search as Record<string, unknown>,
   });
   const selectedDocType =
-    pathname === "/doctype-form" && typeof routeSearch.doctype === "string"
+    (pathname === "/doctype-form" || pathname === "/doctype-detail") && typeof routeSearch.doctype === "string"
       ? routeSearch.doctype
       : undefined;
   const navigate = useNavigate();
@@ -98,12 +98,13 @@ function RootComponent() {
     pathname === "/form" ||
     pathname === "/resources" ||
     pathname === "/doctype-manager" ||
-    pathname === "/doctype-form"
+    pathname === "/doctype-form" ||
+    pathname === "/doctype-detail"
       ? pathname
       : null;
   const activeTabId =
-    activeRoute === "/doctype-form" && selectedDocType
-      ? `/doctype-form:${selectedDocType}`
+    (activeRoute === "/doctype-form" || activeRoute === "/doctype-detail") && selectedDocType
+      ? `${activeRoute}:${selectedDocType}`
       : activeRoute;
   const [tabs, setTabs] = useState<WorkspaceTab[]>([]);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
@@ -157,7 +158,7 @@ function RootComponent() {
   useEffect(() => {
     if (!activeRoute || !activeTabId) return;
     const search =
-      activeRoute === "/doctype-form" && selectedDocType
+      (activeRoute === "/doctype-form" || activeRoute === "/doctype-detail") && selectedDocType
         ? { doctype: selectedDocType }
         : undefined;
 
@@ -175,6 +176,11 @@ function RootComponent() {
     if (tab.to === "/doctype-form" && tab.search) {
       void navigate({
         to: "/doctype-form",
+        search: { doctype: tab.search.doctype },
+      });
+    } else if (tab.to === "/doctype-detail" && tab.search) {
+      void navigate({
+        to: "/doctype-detail",
         search: { doctype: tab.search.doctype },
       });
     } else {
