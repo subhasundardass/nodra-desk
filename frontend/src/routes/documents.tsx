@@ -67,7 +67,7 @@ function DocumentsPage() {
           </div>
         }
       />
-      <WorkspaceSection className="workspace-form-panel">
+      <WorkspaceSection className="workspace-form-panel documents-list-panel">
         {query.isLoading ? (
           <p className="metadata-form-state"><LoaderCircle size={15} className="animate-spin" /> Loading published DocTypes…</p>
         ) : query.isError ? (
