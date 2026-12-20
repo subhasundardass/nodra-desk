@@ -66,6 +66,17 @@ function isFieldVisible(field: DocTypeFieldDefinition, values: Record<string, un
   return Array.isArray(dependency) ? dependency.length > 0 : Boolean(dependency);
 }
 
+function isValidDateValue(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+function isValidDatetimeValue(value: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) && Number.isFinite(Date.parse(value));
+}
+
 function initialValues(fields: DocTypeFieldDefinition[]): Record<string, unknown> {
   return Object.fromEntries(fields.map((field) => [field.fieldname, initialFieldValue(field)]));
 }
@@ -246,8 +257,11 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
           nextErrors[field.fieldname] = `${field.label} must be a whole number.`;
         }
       } else if (field.fieldtype === "Date" && typeof value === "string" &&
-          !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-        nextErrors[field.fieldname] = `${field.label} must be a valid date.`;
+          !isValidDateValue(value)) {
+        nextErrors[field.fieldname] = field.label + " must be a valid date.";
+      } else if (field.fieldtype === "Datetime" && typeof value === "string" &&
+          !isValidDatetimeValue(value)) {
+        nextErrors[field.fieldname] = field.label + " must be a valid date and time.";
       } else if (field.fieldtype === "JSON" && typeof value === "string") {
         try { JSON.parse(value); } catch {
           nextErrors[field.fieldname] = `${field.label} must contain valid JSON.`;
@@ -332,9 +346,12 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
                 nextErrors[errorKey] = `Choose a valid ${childField.label.toLowerCase()} option.`;
               }
             } else if (childField.fieldtype === "Date" && typeof value === "string" &&
-                !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-              nextErrors[errorKey] = `${childField.label} must be a valid date.`;
-            }
+                !isValidDateValue(value)) {
+              nextErrors[errorKey] = childField.label + " must be a valid date.";
+            } else if (childField.fieldtype === "Datetime" && typeof value === "string" &&
+                !isValidDatetimeValue(value)) {
+              nextErrors[errorKey] = childField.label + " must be a valid date and time.";
+
           }
         }
       } catch (error) {
