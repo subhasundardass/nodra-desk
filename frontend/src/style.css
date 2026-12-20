@@ -3348,3 +3348,121 @@ table.erp-data-table :focus-visible {
   table.erp-data-table thead th { padding-inline: 7px; }
   table.erp-data-table tbody td { padding-inline: 7px; }
 }
+
+/* Form field consistency: use the shared ERP control contract in document forms. */
+.metadata-form-panel .erp-inline-form-field {
+  min-width: 0;
+  column-gap: 12px;
+  row-gap: 5px;
+}
+.metadata-form-panel .erp-inline-form-label {
+  padding-top: 7px;
+  color: #344454;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.metadata-form-panel .erp-inline-form-required {
+  display: inline-block;
+  margin-left: 3px;
+  color: #b8322b;
+  font-size: 13px;
+  font-weight: 700;
+}
+.metadata-form-panel .erp-inline-form-control {
+  width: 100%;
+  min-width: 0;
+}
+.metadata-form-panel .erp-inline-form-control > input,
+.metadata-form-panel .erp-inline-form-control > select,
+.metadata-form-panel .erp-inline-form-control > textarea,
+.metadata-form-panel .erp-inline-form-control > .erp-input,
+.metadata-form-panel .erp-inline-form-control .erp-link-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--erp-input-border);
+  border-radius: var(--erp-control-radius);
+  color: var(--erp-input-text);
+  background: var(--erp-input-background);
+  box-shadow: var(--erp-input-inset-shadow);
+  font-family: var(--font-family-ui);
+  font-size: var(--erp-control-font-size);
+  font-weight: var(--erp-control-font-weight);
+}
+.metadata-form-panel .erp-inline-form-control > input,
+.metadata-form-panel .erp-inline-form-control > select,
+.metadata-form-panel .erp-inline-form-control > .erp-input,
+.metadata-form-panel .erp-inline-form-control .erp-link-input {
+  height: var(--erp-control-height);
+  min-height: var(--erp-control-height);
+  padding: 0 8px;
+}
+.metadata-form-panel .erp-inline-form-control > textarea {
+  min-height: 76px;
+  padding: 7px 8px;
+  line-height: 1.45;
+  resize: vertical;
+}
+.metadata-form-panel .erp-inline-form-control > input:focus,
+.metadata-form-panel .erp-inline-form-control > select:focus,
+.metadata-form-panel .erp-inline-form-control > textarea:focus,
+.metadata-form-panel .erp-inline-form-control > .erp-input:focus,
+.metadata-form-panel .erp-inline-form-control .erp-link-input:focus {
+  border-color: var(--erp-input-focus-border);
+  outline: 0;
+  background: var(--erp-input-focus-background);
+  box-shadow: var(--erp-input-focus-shadow);
+}
+.metadata-form-panel .erp-inline-form-control [aria-invalid="true"] {
+  border-color: var(--state-danger) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--state-danger) 18%, transparent) !important;
+}
+.metadata-form-panel .erp-inline-form-control [aria-invalid="true"]:focus {
+  border-color: var(--state-danger) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--state-danger) 16%, transparent) !important;
+}
+.metadata-form-panel .erp-inline-form-control :disabled,
+.metadata-form-panel .erp-inline-form-control :read-only {
+  color: var(--erp-input-disabled-text);
+  background: var(--erp-input-disabled-background);
+  cursor: not-allowed;
+}
+.metadata-form-panel .erp-inline-form-control .erp-link-field {
+  width: 100%;
+  min-width: 0;
+}
+.metadata-form-panel .erp-inline-form-control .erp-link-input-wrap {
+  width: 100%;
+}
+.metadata-form-panel .erp-inline-form-control .erp-link-chevron {
+  height: var(--erp-control-height);
+}
+.metadata-form-panel .erp-inline-form-message {
+  margin: 2px 0 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.35;
+}
+.metadata-form-panel .erp-inline-form-error {
+  color: var(--state-danger);
+  font-weight: 500;
+}
+.metadata-form-panel .erp-inline-form-control .erp-check-control {
+  min-height: var(--erp-control-height);
+  gap: 8px;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+}
+.metadata-form-panel .erp-inline-form-control .erp-check-control input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--brand);
+}
+@media (max-width: 760px) {
+  .metadata-form-panel .erp-inline-form-label {
+    padding-top: 0;
+    font-size: 13px;
+  }
+}
