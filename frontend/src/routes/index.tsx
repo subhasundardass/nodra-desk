@@ -22,8 +22,8 @@ function OverviewPage() {
           <span className="welcome-kicker">WELCOME TO NODRA DESK</span>
           <h2>A clear workspace for the way your business works.</h2>
           <p>
-            Build around your business resources, documents and workflows.
-            Your registered application resources will become available here.
+            Build around your business resources, documents and workflows. Your
+            registered application resources will become available here.
           </p>
         </div>
         <div className="welcome-art" aria-hidden="true">
@@ -53,7 +53,9 @@ function OverviewPage() {
 
         <div className="workspace-grid">
           <article className="workspace-tile">
-            <span className="tile-icon resource-icon" aria-hidden="true">▦</span>
+            <span className="tile-icon resource-icon" aria-hidden="true">
+              ▦
+            </span>
             <h3>Application resources</h3>
             <p>
               DocTypes define the data, fields and behavior used by your
@@ -65,7 +67,9 @@ function OverviewPage() {
           </article>
 
           <article className="workspace-tile">
-            <span className="tile-icon document-icon" aria-hidden="true">▤</span>
+            <span className="tile-icon document-icon" aria-hidden="true">
+              ▤
+            </span>
             <h3>Documents</h3>
             <p>
               Work with business records created from your registered
@@ -75,15 +79,14 @@ function OverviewPage() {
           </article>
 
           <article className="workspace-tile">
-            <span className="tile-icon jobs-icon" aria-hidden="true">⌁</span>
+            <span className="tile-icon jobs-icon" aria-hidden="true">
+              ⌁
+            </span>
             <h3>Background jobs</h3>
             <p>
               Review and create background jobs handled by the application
               runtime.
             </p>
-            <Link to="/jobs" className="tile-link">
-              Open jobs <span aria-hidden="true">→</span>
-            </Link>
           </article>
         </div>
       </section>
