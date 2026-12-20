@@ -3,6 +3,8 @@ package documents
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 	"github.com/incurl/nodra-desk/platform/metadata"
 )
 
@@ -161,6 +163,26 @@ func (s *Service) SearchLinkOptionsPhysical(ctx context.Context, definition meta
 
 // CreateForDefinition writes through the backend selected for this DocType.
 func (s *Service) CreateForDefinition(ctx context.Context, definition metadata.Definition, doc Document) error {
+	if s == nil || s.repo == nil {
+		return ErrNotConfigured
+	}
+	if doc.Values == nil {
+		doc.Values = make(map[string]any)
+	}
+	for _, field := range definition.Fields {
+		if _, exists := doc.Values[field.Fieldname]; !exists && field.Default != nil {
+			doc.Values[field.Fieldname] = metadata.CloneFieldDefault(field.Default)
+		}
+		if field.ReadOnly {
+			delete(doc.Values, field.Fieldname)
+			if field.Default != nil {
+				doc.Values[field.Fieldname] = metadata.CloneFieldDefault(field.Default)
+			}
+		}
+	}
+	if err := validateDefinitionValues(definition, doc.Values); err != nil {
+		return err
+	}
 	if (StorageResolver{}).Resolve(definition) == GenericStorage {
 		return s.Create(ctx, doc)
 	}
@@ -177,10 +199,54 @@ func (s *Service) GetForDefinition(ctx context.Context, definition metadata.Defi
 
 // UpdateForDefinition updates through the backend selected for this DocType.
 func (s *Service) UpdateForDefinition(ctx context.Context, definition metadata.Definition, doc Document) error {
+	if s == nil || s.repo == nil {
+		return ErrNotConfigured
+	}
+	current, err := s.GetForDefinition(ctx, definition, doc.Name)
+	if err != nil {
+		return err
+	}
+	merged := make(map[string]any, len(current.Values)+len(doc.Values))
+	for key, value := range current.Values {
+		merged[key] = value
+	}
+	for key, value := range doc.Values {
+		merged[key] = value
+	}
+	for _, field := range definition.Fields {
+		if field.ReadOnly {
+			if submitted, exists := doc.Values[field.Fieldname]; exists && !sameFieldValue(submitted, current.Values[field.Fieldname]) {
+				return fmt.Errorf("field %q is read-only", field.Fieldname)
+			}
+			merged[field.Fieldname] = current.Values[field.Fieldname]
+		}
+	}
+	doc.Values = merged
+	if err := validateDefinitionValues(definition, doc.Values); err != nil {
+		return err
+	}
 	if (StorageResolver{}).Resolve(definition) == GenericStorage {
 		return s.Update(ctx, doc)
 	}
 	return s.UpdatePhysical(ctx, definition, doc)
+}
+
+func validateDefinitionValues(definition metadata.Definition, values map[string]any) error {
+	for _, field := range definition.Fields {
+		value, exists := values[field.Fieldname]
+		empty := !exists || value == nil || value == ""
+		if text, ok := value.(string); ok && strings.TrimSpace(text) == "" {
+			empty = true
+		}
+		if field.Required && empty {
+			return fmt.Errorf("field %q is required", field.Label)
+		}
+	}
+	return nil
+}
+
+func sameFieldValue(left, right any) bool {
+	return fmt.Sprintf("%#v", left) == fmt.Sprintf("%#v", right)
 }
 
 // DeleteForDefinition deletes through the backend selected for this DocType.
