@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, ChevronDown, Filter, LoaderCircle, Search, X } from "lucide-react";
 
@@ -72,6 +73,7 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
   const [search, setSearch] = useState("");
   const [columnDrafts, setColumnDrafts] = useState<Record<string, { operator: string; value: string }>>({});
   const [openFilterColumn, setOpenFilterColumn] = useState<string | null>(null);
+  const [filterMenuPosition, setFilterMenuPosition] = useState<{ top: number; left: number } | null>(null);
   const [appliedFilters, setAppliedFilters] = useState<Record<string, string>>({});
   const [sortBy, setSortBy] = useState("name");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
@@ -117,6 +119,7 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
     setAppliedFilters(next);
     setPage(0);
     setOpenFilterColumn(null);
+    setFilterMenuPosition(null);
   }
 
   function clearColumnFilter(fieldname: string) {
@@ -130,6 +133,7 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
     setColumnDrafts((current) => ({ ...current, [fieldname]: { operator: fieldname === "name" ? "like" : "eq", value: "" } }));
     setPage(0);
     setOpenFilterColumn(null);
+    setFilterMenuPosition(null);
   }
 
   function hasColumnFilter(fieldname: string) {
@@ -148,15 +152,24 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
           aria-label={`Filter ${label}`}
           aria-expanded={openFilterColumn === fieldname}
           title={active ? `${label} is filtered` : `Sort or filter ${label}`}
-          onClick={() => setOpenFilterColumn((current) => current === fieldname ? null : fieldname)}
+          onClick={(event) => {
+            if (openFilterColumn === fieldname) {
+              setOpenFilterColumn(null);
+              setFilterMenuPosition(null);
+              return;
+            }
+            const rect = event.currentTarget.getBoundingClientRect();
+            setFilterMenuPosition({ top: rect.bottom + 4, left: Math.max(8, Math.min(rect.left, window.innerWidth - 286)) });
+            setOpenFilterColumn(fieldname);
+          }}
         >
           {active ? <Filter size={12} /> : <ChevronDown size={13} />}
         </button>
-        {openFilterColumn === fieldname ? (
-          <div className="document-column-menu" role="dialog" aria-label={`${label} sort and filter`}>
+        {openFilterColumn === fieldname && filterMenuPosition ? createPortal(
+          <div className="document-column-menu document-column-menu-portal" role="dialog" aria-label={`${label} sort and filter`} style={{ top: filterMenuPosition.top, left: filterMenuPosition.left }}>
             <div className="document-column-menu-title">
               <strong>{label}</strong>
-              <button type="button" onClick={() => setOpenFilterColumn(null)} aria-label="Close menu"><X size={13} /></button>
+              <button type="button" onClick={() => { setOpenFilterColumn(null); setFilterMenuPosition(null); }} aria-label="Close menu"><X size={13} /></button>
             </div>
             <button type="button" className="document-column-menu-action" onClick={() => { setSortBy(fieldname); setSortOrder("asc"); setPage(0); setOpenFilterColumn(null); }}>
               <ArrowUp size={13} /> Sort A to Z / Smallest to Largest
@@ -200,7 +213,8 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
               <Button type="button" size="sm" onClick={() => applyColumnFilter(fieldname)}>Apply</Button>
             </div>
             {active ? <p className="document-column-menu-hint">A filter is currently active on this column.</p> : null}
-          </div>
+          </div>,
+          document.body,
         ) : null}
       </div>
     );
