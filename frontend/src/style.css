@@ -3991,3 +3991,11 @@ table.erp-data-table :focus-visible {
     padding-left: 12px;
   }
 }
+
+/* Documents page header toolbar is intentionally unboxed. */
+.erp-toolbar.documents-header-toolbar {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
