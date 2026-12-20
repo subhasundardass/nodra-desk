@@ -109,7 +109,7 @@ function RootComponent() {
   const accountMenuRef = useRef<HTMLDivElement>(null);
   const currentSession = readSession();
   const accountEmail = currentSession.user?.email ?? "";
-  const accountName = accountEmail.split("@")[0] || "User";
+  const accountName = currentSession.user?.name || accountEmail.split("@")[0] || "User";
 
   useEffect(() => {
     if (!accountMenuOpen) return;
