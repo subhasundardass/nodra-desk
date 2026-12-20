@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { CheckCircle2, KeyRound, LockKeyhole, Monitor, ShieldCheck, X } from "lucide-react";
 
@@ -26,7 +26,7 @@ function AccountSecurityPage() {
   const [revokingSession, setRevokingSession] = useState<number | null>(null);
   const [sessionsError, setSessionsError] = useState("");
 
-  async function refreshSessions() {
+  const refreshSessions = useCallback(async () => {
     setSessionsBusy(true);
     setSessionsError("");
     try {
@@ -36,11 +36,11 @@ function AccountSecurityPage() {
     } finally {
       setSessionsBusy(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
     void refreshSessions();
-  }, []);
+  }, [refreshSessions]);
 
   async function revokeActiveSession(session: SessionInfo) {
     setRevokingSession(session.id);
