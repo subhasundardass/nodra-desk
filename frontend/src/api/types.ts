@@ -48,7 +48,7 @@ export type DocTypeWorkflowTransition = {
 export type DocTypeWorkflowDefinition = {
   state_field: string;
   states: DocTypeWorkflowState[];
-  transitions?: DocTypeWorkflowTransition[];
+  transitions: DocTypeWorkflowTransition[];
 };
 
 export type DocTypeDefinition = {
@@ -66,7 +66,7 @@ export type DocTypeDefinition = {
   is_submittable?: boolean;
   fields: DocTypeFieldDefinition[];
   permissions?: DocTypePermissionDefinition[];
-  workflow?: DocTypeWorkflowDefinition;
+  workflow?: DocTypeWorkflowDefinition | null;
 };
 
 export type VersionedDocType = {
@@ -77,7 +77,7 @@ export type VersionedDocType = {
 
 export type DocTypeCatalogEntry = {
   path: string;
-  definition?: DocTypeDefinition;
+  definition?: DocTypeDefinition | null;
   status: "draft" | "published" | "invalid" | "update_available" | string;
   published_version?: number;
   error?: string;
