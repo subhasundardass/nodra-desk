@@ -251,6 +251,7 @@ function RootComponent() {
         <TreeMenu
           items={navigationItems}
           selectedId={selectedId}
+          collapsed={sidebarCollapsed}
           defaultExpandedIds={["workspace", "operations"]}
           ariaLabel="Application navigation"
         />
