@@ -6,8 +6,7 @@ import {
 } from "../components/layout/workspace-tabs";
 import { AppFooter } from "../components/layout/app-footer";
 import { clearSession, readSession, saveSession } from "../auth/session";
-import { getCurrentSession } from "../api/auth";
-import { logout } from "../api/auth";
+import { getCurrentSession, logout } from "../api/auth";
 import {
   createRootRoute,
   Link,
