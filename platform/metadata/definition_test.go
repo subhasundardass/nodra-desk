@@ -251,3 +251,26 @@ func TestValidateRejectsPermissionRolesThatNormalizeToDuplicates(t *testing.T) {
 		t.Fatalf("Validate() error = %v, want duplicate normalized role error", err)
 	}
 }
+
+
+// TestFieldVisibilityMetadataValidates verifies conditional field rules are
+// accepted only when they reference another declared field.
+func TestFieldVisibilityMetadataValidates(t *testing.T) {
+	definition := Definition{
+		Name: "ConditionalFields",
+		Module: "Testing",
+		Fields: []Field{
+			{Fieldname: "has_details", Label: "Has details", Fieldtype: "Check"},
+			{Fieldname: "details", Label: "Details", Fieldtype: "Data", DependsOn: "has_details", DependsOnValue: "true"},
+			{Fieldname: "internal_note", Label: "Internal note", Fieldtype: "Data", Hidden: true},
+		},
+	}
+	if err := definition.Validate(); err != nil {
+		t.Fatalf("conditional field definition should validate: %v", err)
+	}
+
+	definition.Fields[1].DependsOn = "missing"
+	if err := definition.Validate(); err == nil || !strings.Contains(err.Error(), "depends_on") {
+		t.Fatalf("Validate() error = %v, want invalid depends_on reference", err)
+	}
+}
