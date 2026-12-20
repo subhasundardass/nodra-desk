@@ -22,8 +22,6 @@ import {
   type AppRoute,
 } from "../navigation";
 
-import "../style.css";
-import "../design-system.css";
 
 export const Route = createRootRoute({
   component: RootComponent,
