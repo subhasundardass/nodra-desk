@@ -2823,6 +2823,49 @@ textarea {
   padding: 12px 14px;
 }
 
+
+/* Document form section header and field grouping. */
+.metadata-form-panel .metadata-form-section {
+  min-width: 0;
+  background: #fff;
+}
+.metadata-form-panel .metadata-form-section-heading {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  border-bottom: 1px solid #e2e8ee;
+  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f8 100%);
+}
+.metadata-form-panel .metadata-form-section-heading h3 {
+  margin: 0;
+  color: #263746;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.metadata-form-panel .metadata-form-section-heading p {
+  margin: 2px 0 0;
+  color: #71808d;
+  font-size: 11px;
+  line-height: 1.35;
+}
+.metadata-form-panel .metadata-form-section .inline-document-grid {
+  padding-top: 18px;
+  padding-bottom: 20px;
+}
+@media (max-width: 760px) {
+  .metadata-form-panel .metadata-form-section-heading {
+    min-height: 44px;
+    padding: 8px 10px;
+  }
+  .metadata-form-panel .metadata-form-section .inline-document-grid {
+    padding-top: 14px;
+    padding-bottom: 16px;
+  }
+}
+
 /* DocType Manager: the section stays edge-to-edge; its content owns the inset. */
 .doctype-manager-panel > .workspace-panel-heading {
   min-height: 56px;
