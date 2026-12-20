@@ -30,7 +30,11 @@ export type CurrentSession = {
 };
 
 export type UpdateProfileRequest = {
-  custom_fields: Record<string, unknown>;
+  name: string;
+  phone: string;
+  timezone: string;
+  language: string;
+  profile_image: string;
 };
 
 export type ChangePasswordRequest = {
