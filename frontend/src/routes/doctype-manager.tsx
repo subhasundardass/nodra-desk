@@ -76,7 +76,7 @@ function DocTypeManagerPage() {
           </p>
         ) : (
           <div className="max-w-full overflow-x-auto">
-            <table className="form-catalogue-table">
+            <table className="form-catalogue-table erp-data-table">
               <thead>
                 <tr><th>DocType</th><th>Module</th><th>Definition file</th><th>Fields</th><th>Kind</th><th>Status</th><th /></tr>
               </thead>
