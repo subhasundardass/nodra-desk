@@ -32,6 +32,12 @@ func (r *Runtime) resolveDocumentName(resource, requested string) (metadata.Defi
 		return definition, definition.Name, nil
 	}
 	name := strings.TrimSpace(requested)
+	if definition.NamingRule == "series" {
+		if name != "" {
+			return metadata.Definition{}, "", errors.New("document name is generated automatically for this DocType")
+		}
+		return definition, "", nil
+	}
 	if name == "" {
 		return metadata.Definition{}, "", errors.New("document name is required")
 	}
