@@ -19,6 +19,9 @@ const (
 type TableSchema struct {
 	Name    string
 	DocType string
+	// Dialect identifies the database engine used by schema introspection.
+	// It is empty on desired schemas and populated on existing schemas.
+	Dialect Dialect
 	Columns []ColumnSchema
 	Indexes []IndexSchema
 }
