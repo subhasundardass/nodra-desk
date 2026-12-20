@@ -16,6 +16,7 @@ var (
 	ErrInvalidCredentials = errors.New("invalid email or password")
 	ErrInactiveUser       = errors.New("user account is inactive")
 	ErrInvalidSession     = errors.New("invalid or expired session")
+	ErrInvalidProfile     = errors.New("invalid profile")
 )
 
 type User struct {
