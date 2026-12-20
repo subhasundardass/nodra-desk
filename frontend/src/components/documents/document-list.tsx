@@ -97,7 +97,10 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
   function updateColumnDraft(fieldname: string, patch: Partial<{ operator: string; value: string }>) {
     setColumnDrafts((current) => ({
       ...current,
-      [fieldname]: { operator: fieldname === "name" ? "like" : "eq", value: "", ...current[fieldname], ...patch },
+      [fieldname]: {
+        operator: patch.operator ?? current[fieldname]?.operator ?? (fieldname === "name" ? "like" : "eq"),
+        value: patch.value ?? current[fieldname]?.value ?? "",
+      },
     }));
   }
 
