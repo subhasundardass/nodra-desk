@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 
 import {
-  ApiError, cancelDocument, createDocument, deleteDocument, getDocument,
+  ApiError, cancelDocument, createDocument, deleteDocument, getApiErrorMessage, getDocument,
   getDocType, listDocTypes, searchLinkOptions, submitDocument, updateDocument,
 } from "../api";
 import type { DocTypeFieldDefinition } from "../api";
@@ -285,13 +285,13 @@ function DocTypeFormPage() {
         {docTypesQuery.isLoading ? (
           <p className="metadata-form-state"><LoaderCircle size={15} className="animate-spin" /> Loading DocTypes…</p>
         ) : docTypesQuery.isError ? (
-          <p className="metadata-form-error"><AlertCircle size={15} /> {docTypesQuery.error.message}</p>
+          <p className="metadata-form-error"><AlertCircle size={15} /> {getApiErrorMessage(docTypesQuery.error, "Could not load DocTypes")}</p>
         ) : availableDocTypes.length === 0 ? (
           <p className="metadata-form-state">No published DocTypes are available.</p>
         ) : definitionQuery.isLoading ? (
           <p className="metadata-form-state"><LoaderCircle size={15} className="animate-spin" /> Loading definition…</p>
         ) : definitionQuery.isError ? (
-          <p className="metadata-form-error"><AlertCircle size={15} /> {definitionQuery.error.message}</p>
+          <p className="metadata-form-error"><AlertCircle size={15} /> {getApiErrorMessage(definitionQuery.error, "Could not load DocType definition")}</p>
         ) : definition ? (
           <>
             <div className="metadata-form-heading">
