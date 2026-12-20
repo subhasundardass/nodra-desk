@@ -88,7 +88,7 @@ func (r *Repository) CreateWithNameSeries(ctx context.Context, definition metada
 	}
 	defer tx.Rollback()
 
-	now := time.Now().UTC()
+	now := time.Now()
 	_, key, err := FormatNameSeries(definition.NamingSeries, now, 1)
 	if err != nil {
 		return "", fmt.Errorf("invalid naming series: %w", err)
