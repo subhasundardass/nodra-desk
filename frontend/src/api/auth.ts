@@ -12,7 +12,7 @@ export type LoginResponse = {
   user: AuthUser;
 };
 
-export type ChangePasswordRequest = {
+export type CurrentSession = { user: AuthUser; expires_at: string };\n\nexport type ChangePasswordRequest = {
   current_password: string;
   new_password: string;
 };
@@ -51,5 +51,5 @@ export async function logout(token: string): Promise<void> {
     const service = await desktopService();
     await service.Logout(token);
   }
-  // The HTTP logout endpoint is added with the authentication transport.
+  if (!isDesktop()) {\n    await readVoid(await apiRequest("/api/v1/auth/logout", { method: "POST" }), "Could not sign out.");\n  }
 }
