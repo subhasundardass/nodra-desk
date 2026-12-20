@@ -30,41 +30,67 @@ function RootComponent() {
     if (storedPreference === "true") setSidebarPreference(true);
     if (storedPreference === "false") setSidebarPreference(false);
 
-    const updateCompactMode = () => {
-      setIsCompactWindow(media.matches);
-    };
-
+    const updateCompactMode = () => setIsCompactWindow(media.matches);
     updateCompactMode();
     media.addEventListener("change", updateCompactMode);
     return () => media.removeEventListener("change", updateCompactMode);
   }, []);
+
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const routeSearch = useRouterState({
+    select: (state) => state.location.search as Record<string, unknown>,
+  });
+  const selectedDocType = typeof routeSearch.doctype === "string" ? routeSearch.doctype : undefined;
   const navigate = useNavigate();
   const activeNavigation = findActiveNavigation(pathname);
-  const currentPage = activeNavigation?.label ?? "Nodra Desk";
-  const activeRoute: AppRoute | null = pathname === "/" || pathname === "/jobs" || pathname === "/form-components" || pathname === "/form" || pathname === "/doctype-form" ? pathname : null;
+  const currentPage = selectedDocType ?? activeNavigation?.label ?? "Nodra Desk";
+  const activeRoute: AppRoute | null =
+    pathname === "/" ||
+    pathname === "/jobs" ||
+    pathname === "/form-components" ||
+    pathname === "/form" ||
+    pathname === "/resources" ||
+    pathname === "/doctype-form"
+      ? pathname
+      : null;
+  const activeTabId = activeRoute === "/doctype-form" && selectedDocType
+    ? `/doctype-form:${selectedDocType}`
+    : activeRoute;
   const [tabs, setTabs] = useState<WorkspaceTab[]>([]);
 
   useEffect(() => {
-    if (!activeRoute) return;
+    if (!activeRoute || !activeTabId) return;
+    const search = activeRoute === "/doctype-form" && selectedDocType
+      ? { doctype: selectedDocType }
+      : undefined;
+
     setTabs((current) => {
-      const existing = current.find((tab) => tab.to === activeRoute);
+      const existing = current.find((tab) => tab.id === activeTabId);
       if (existing) return current;
-      return [...current, { id: activeRoute, to: activeRoute, title: currentPage }];
+      return [...current, { id: activeTabId, to: activeRoute, title: currentPage, search }];
     });
-  }, [activeRoute, currentPage]);
+  }, [activeRoute, activeTabId, currentPage, selectedDocType]);
+
+  function navigateToTab(tab: WorkspaceTab) {
+    if (tab.search) {
+      void navigate({ to: tab.to, search: tab.search });
+    } else {
+      void navigate({ to: tab.to });
+    }
+  }
 
   function closeTab(tabId: string) {
     const index = tabs.findIndex((tab) => tab.id === tabId);
     if (index < 0 || tabs.length <= 1) return;
-    const closingActive = tabs[index]?.to === activeRoute;
+    const closingActive = tabs[index]?.id === activeTabId;
     const nextTabs = tabs.filter((tab) => tab.id !== tabId);
     setTabs(nextTabs);
     if (closingActive) {
       const nextTab = nextTabs[Math.max(0, index - 1)] ?? nextTabs[0];
-      if (nextTab) void navigate({ to: nextTab.to });
+      if (nextTab) navigateToTab(nextTab);
     }
   }
+
   const selectedId = activeNavigation?.id;
   const navigationItems: TreeMenuItem[] = navigationDefinition.map((section) => ({
     ...section,
@@ -72,78 +98,80 @@ function RootComponent() {
       const destination = item.to;
       return {
         ...item,
-        onSelect: destination
-          ? () => void navigate({ to: destination })
-          : undefined,
+        onSelect: destination ? () => void navigate({ to: destination }) : undefined,
       };
     }),
   }));
 
   return (
     <div className={`app-shell${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
-          <aside className="sidebar">
-            <Link to="/" className="brand" aria-label="Nodra Desk home">
-              <span className="brand-mark">N</span>
-              <span className="brand-copy">
-                <strong>Nodra Desk</strong>
-                <small>Business workspace</small>
-              </span>
-            </Link>
+      <aside className="sidebar">
+        <Link to="/" className="brand" aria-label="Nodra Desk home">
+          <span className="brand-mark">N</span>
+          <span className="brand-copy">
+            <strong>Nodra Desk</strong>
+            <small>Business workspace</small>
+          </span>
+        </Link>
 
-            <TreeMenu items={navigationItems} selectedId={selectedId} defaultExpandedIds={["workspace", "operations"]} ariaLabel="Application navigation" />
+        <TreeMenu
+          items={navigationItems}
+          selectedId={selectedId}
+          defaultExpandedIds={["workspace", "operations"]}
+          ariaLabel="Application navigation"
+        />
 
-            <div className="sidebar-bottom">
-              <div className="workspace-card">
-                <span className="workspace-avatar">ND</span>
-                <span className="workspace-copy">
-                  <strong>Local workspace</strong>
-                  <small>Personal environment</small>
-                </span>
-                <span className="workspace-state" aria-label="Local" />
-              </div>
-              <p className="sidebar-version">NODRA DESK · DEVELOPMENT</p>
-            </div>
-          </aside>
-
-          <div className="app-main">
-            <header className="topbar">
-              <button
-                type="button"
-                className="sidebar-toggle"
-                onClick={() => {
-                  const nextCollapsed = !sidebarCollapsed;
-                  setSidebarPreference(nextCollapsed);
-                  window.localStorage.setItem("nodra-desk.sidebar-collapsed", String(nextCollapsed));
-                }}
-                aria-label={sidebarCollapsed ? "Open navigation panel" : "Collapse navigation panel"}
-                aria-expanded={!sidebarCollapsed}
-                title={sidebarCollapsed ? "Open navigation panel" : "Collapse navigation panel"}
-              >
-                {sidebarCollapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
-              </button>
-              <div className="topbar-context">
-                <span className="topbar-product">Nodra Desk</span>
-                <span className="topbar-divider">/</span>
-                <span className="topbar-current">{currentPage}</span>
-              </div>
-              <div className="topbar-status">
-                <span className="status-dot" />
-                Local environment
-              </div>
-            </header>
-
-            <WorkspaceTabs
-              tabs={tabs}
-              activePath={activeRoute}
-              onSelect={(tab) => void navigate({ to: tab.to })}
-              onClose={closeTab}
-            />
-            <main className="page-content">
-              <Outlet />
-            </main>
-
+        <div className="sidebar-bottom">
+          <div className="workspace-card">
+            <span className="workspace-avatar">ND</span>
+            <span className="workspace-copy">
+              <strong>Local workspace</strong>
+              <small>Personal environment</small>
+            </span>
+            <span className="workspace-state" aria-label="Local" />
           </div>
-          <AppFooter />
+          <p className="sidebar-version">NODRA DESK · DEVELOPMENT</p>
+        </div>
+      </aside>
+
+      <div className="app-main">
+        <header className="topbar">
+          <button
+            type="button"
+            className="sidebar-toggle"
+            onClick={() => {
+              const nextCollapsed = !sidebarCollapsed;
+              setSidebarPreference(nextCollapsed);
+              window.localStorage.setItem("nodra-desk.sidebar-collapsed", String(nextCollapsed));
+            }}
+            aria-label={sidebarCollapsed ? "Open navigation panel" : "Collapse navigation panel"}
+            aria-expanded={!sidebarCollapsed}
+            title={sidebarCollapsed ? "Open navigation panel" : "Collapse navigation panel"}
+          >
+            {sidebarCollapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
+          </button>
+          <div className="topbar-context">
+            <span className="topbar-product">Nodra Desk</span>
+            <span className="topbar-divider">/</span>
+            <span className="topbar-current">{currentPage}</span>
+          </div>
+          <div className="topbar-status">
+            <span className="status-dot" />
+            Local environment
+          </div>
+        </header>
+
+        <WorkspaceTabs
+          tabs={tabs}
+          activeId={activeTabId}
+          onSelect={navigateToTab}
+          onClose={closeTab}
+        />
+        <main className="page-content">
+          <Outlet />
+        </main>
+      </div>
+      <AppFooter />
     </div>
   );
 }
