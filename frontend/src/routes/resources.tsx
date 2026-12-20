@@ -27,10 +27,10 @@ function ResourcesPage() {
         description="Browse published DocTypes and open their document lists or single settings."
       />
 
-      <WorkspaceSection className="workspace-form-panel">
+      <WorkspaceSection className="workspace-form-panel resources-panel">
         <div className="workspace-panel-heading">
           <div>
-            <h2>Published DocTypes</h2>
+            <h2><Database size={15} /> Published Resources</h2>
             <p>{query.isLoading ? "Checking access…" : query.isError ? "Resources unavailable" : `${resources.length} available resources`}</p>
           </div>
         </div>
@@ -44,10 +44,10 @@ function ResourcesPage() {
             {getApiErrorMessage(query.error, "Could not load resources.")}
           </p>
         ) : resources.length === 0 ? (
-          <p className="metadata-form-state">No published resources are available. <Link to="/doctype-manager" className="font-medium text-[#005fb8] hover:underline">Open DocType Manager</Link> to discover and publish project definitions.</p>
+          <p className="metadata-form-state">No published resources are available. <Link to="/doctype-manager" className="resources-open-link">Open DocType Manager</Link> to discover and publish project definitions.</p>
         ) : (
           <div className="max-w-full overflow-x-auto">
-            <table className="form-catalogue-table">
+            <table className="form-catalogue-table resources-table">
               <thead>
                 <tr>
                   <th>Resource</th>
