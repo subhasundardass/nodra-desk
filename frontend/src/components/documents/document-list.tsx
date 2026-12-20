@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Filter, LoaderCircle, Search, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Filter, LoaderCircle, Search, X } from "lucide-react";
 
 import { getApiErrorMessage, listDocuments } from "../../api";
 import type { DocTypeFieldDefinition } from "../../api";
@@ -255,21 +255,6 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
               <X size={12} /> Clear filters ({Object.keys(appliedFilters).length})
             </Button>
           ) : null}
-          <select
-            className="erp-input h-[var(--erp-control-height)] min-w-32 px-2 text-xs"
-            aria-label="Sort documents by"
-            value={sortBy}
-            onChange={(event) => { setSortBy(event.target.value); setPage(0); }}
-          >
-            <option value="name">Name</option>
-            <option value="created_at">Created</option>
-            <option value="updated_at">Modified</option>
-            {columns.map((field) => <option key={field.fieldname} value={field.fieldname}>{field.label}</option>)}
-          </select>
-          <Button type="button" size="sm" variant="outline" onClick={() => toggleSort(sortBy)}>
-            {sortOrder === "asc" ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-            {sortOrder.toUpperCase()}
-          </Button>
         </div>
       </div>
 
