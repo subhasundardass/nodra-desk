@@ -279,40 +279,42 @@ function RootComponent() {
           ariaLabel="Application navigation"
         />
 
-        <div className="sidebar-settings" ref={sidebarSettingsRef}>
-          <button
-            type="button"
-            className="sidebar-settings-trigger"
-            aria-haspopup="menu"
-            aria-expanded={sidebarSettingsOpen}
-            title="Settings"
-            onClick={() => setSidebarSettingsOpen((open) => !open)}
-          >
-            <Settings size={16} aria-hidden="true" />
-            <span>Settings</span>
-          </button>
-          {sidebarSettingsOpen && (
-            <div className="sidebar-settings-menu" role="menu" aria-label="Settings">
-              <Link
-                to="/account/profile"
-                className="sidebar-settings-item"
-                role="menuitem"
-                onClick={() => setSidebarSettingsOpen(false)}
-              >
-                <UserRound size={15} aria-hidden="true" />
-                Profile
-              </Link>
-              <Link
-                to="/account/security"
-                className="sidebar-settings-item"
-                role="menuitem"
-                onClick={() => setSidebarSettingsOpen(false)}
-              >
-                <ShieldCheck size={15} aria-hidden="true" />
-                Change password
-              </Link>
-            </div>
-          )}
+        <div className="sidebar-actions">
+          <div className="sidebar-settings" ref={sidebarSettingsRef}>
+            <button
+              type="button"
+              className="sidebar-action sidebar-settings-trigger"
+              aria-haspopup="menu"
+              aria-expanded={sidebarSettingsOpen}
+              title="Settings"
+              onClick={() => setSidebarSettingsOpen((open) => !open)}
+            >
+              <Settings size={16} aria-hidden="true" />
+              <span>Settings</span>
+            </button>
+            {sidebarSettingsOpen && (
+              <div className="sidebar-settings-menu" role="menu" aria-label="Settings">
+                <Link
+                  to="/account/profile"
+                  className="sidebar-settings-item"
+                  role="menuitem"
+                  onClick={() => setSidebarSettingsOpen(false)}
+                >
+                  <UserRound size={15} aria-hidden="true" />
+                  Profile
+                </Link>
+                <Link
+                  to="/account/security"
+                  className="sidebar-settings-item"
+                  role="menuitem"
+                  onClick={() => setSidebarSettingsOpen(false)}
+                >
+                  <ShieldCheck size={15} aria-hidden="true" />
+                  Change password
+                </Link>
+              </div>
+            )}
+          </div>
         </div>
         <div className="sidebar-bottom">
           <div className="workspace-card">
