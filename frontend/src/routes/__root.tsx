@@ -5,6 +5,8 @@ import {
   type WorkspaceTab,
 } from "../components/layout/workspace-tabs";
 import { AppFooter } from "../components/layout/app-footer";
+import { clearSession, readSession } from "../auth/session";
+import { logout } from "../api/auth";
 import {
   createRootRoute,
   Link,
@@ -28,6 +30,7 @@ export const Route = createRootRoute({
 
 function RootComponent() {
   const [isCompactWindow, setIsCompactWindow] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
   const [sidebarPreference, setSidebarPreference] = useState<boolean | null>(
     null,
   );
@@ -58,6 +61,20 @@ function RootComponent() {
       ? routeSearch.doctype
       : undefined;
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (pathname === "/login") {
+      setAuthReady(true);
+      return;
+    }
+    const { token } = readSession();
+    if (!token) {
+      void navigate({ to: "/login", search: { redirect: pathname } });
+      return;
+    }
+    setAuthReady(true);
+  }, [pathname, navigate]);
+
   const activeNavigation = findActiveNavigation(pathname);
   const currentPage =
     selectedDocType ?? activeNavigation?.label ?? "Nodra Desk";
@@ -75,6 +92,18 @@ function RootComponent() {
       ? `/doctype-form:${selectedDocType}`
       : activeRoute;
   const [tabs, setTabs] = useState<WorkspaceTab[]>([]);
+  const currentSession = readSession();
+
+  async function signOut() {
+    try {
+      if (currentSession.token) await logout(currentSession.token);
+    } catch {
+      // Local sign-out still clears this browser session.
+    }
+    clearSession();
+    setAuthReady(false);
+    await navigate({ to: "/login" });
+  }
 
   useEffect(() => {
     if (!activeRoute || !activeTabId) return;
@@ -140,6 +169,9 @@ function RootComponent() {
       }),
     }),
   );
+
+  if (pathname === "/login") return <Outlet />;
+  if (!authReady) return <main className="auth-loading">Checking your session…</main>;
 
   return (
     <div className={`app-shell${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
@@ -208,9 +240,10 @@ function RootComponent() {
             <span className="topbar-divider">/</span>
             <span className="topbar-current">{currentPage}</span>
           </div>
-          <div className="topbar-status">
-            <span className="status-dot" />
-            Local environment
+          <div className="topbar-account">
+            <span className="topbar-user">{currentSession.user?.email ?? "Signed in"}</span>
+            <Link to="/account/security" className="topbar-account-link">Account security</Link>
+            <button type="button" className="topbar-signout" onClick={() => void signOut()}>Sign out</button>
           </div>
         </header>
 
