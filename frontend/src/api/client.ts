@@ -79,6 +79,7 @@ export async function apiRequest(path: string, options: ApiRequestOptions = {}):
 
   const response = await fetch(`${getApiBase()}${path}`, { ...requestOptions, headers });
   if (response.status === 401 && auth && path !== "/api/v1/auth/change-password") {
+    setSessionToken(null);
     sessionStorage.removeItem("session_token");
     sessionStorage.removeItem("session_user");
     sessionStorage.removeItem("session_expires_at");
