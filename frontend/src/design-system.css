@@ -152,3 +152,17 @@ table.erp-data-table tbody td[colspan] { height: 76px; color: var(--nd-color-tex
 @media (max-width: 760px) {
   table.erp-data-table thead th, table.erp-data-table tbody td { padding-inline: 7px; }
 }
+
+/* Standard table surface wrapper and renderer hooks */
+.erp-data-table-container {
+  width: 100%;
+  min-width: 0;
+  overflow: auto;
+  border: 1px solid var(--nd-color-border);
+  border-radius: 2px;
+  background: var(--nd-color-surface);
+}
+.erp-data-table-header-cell { font: inherit; }
+.erp-data-table-row { height: var(--nd-table-row-height); }
+.erp-data-table-cell { white-space: nowrap; }
+.erp-data-table-empty { height: 64px; padding: 12px; color: var(--nd-color-text-muted); text-align: center; }
