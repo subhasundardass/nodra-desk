@@ -2681,3 +2681,17 @@ textarea {
   .document-list-table { min-width: 720px; }
   .document-list-pagination { gap: 8px; }
 }
+
+/* Keep the document list toolbar inset, while the data table spans the panel. */
+.metadata-form-panel > .document-list {
+  width: calc(100% + 22px);
+  margin: 10px -11px 0;
+  border-right: 0;
+  border-left: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.metadata-form-panel > .document-list .document-list-toolbar {
+  padding-right: 12px;
+  padding-left: 12px;
+}
