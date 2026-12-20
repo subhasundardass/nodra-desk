@@ -45,7 +45,7 @@ function DocTypeDetailPage() {
   if (!doctype) {
     return (
       <div className="workspace-page">
-        <WorkspaceHeader title="DocType details" description="Choose a DocType from the manager to inspect its metadata." />
+        <WorkspaceHeader eyebrow="DEVELOPMENT / METADATA" title="DocType details" description="Choose a DocType from the manager to inspect its metadata." />
         <WorkspaceSection><Link to="/doctype-manager" className="font-medium text-[#005fb8] hover:underline">Back to DocType Manager</Link></WorkspaceSection>
       </div>
     );
@@ -58,7 +58,7 @@ function DocTypeDetailPage() {
   if (catalogQuery.isError) {
     return (
       <div className="workspace-page">
-        <WorkspaceHeader title={doctype} description="Could not load the project DocType catalog." />
+        <WorkspaceHeader eyebrow="DEVELOPMENT / METADATA" title={doctype} description="Could not load the project DocType catalog." />
         <WorkspaceSection><p className="metadata-form-error">{getApiErrorMessage(catalogQuery.error, "Could not load DocType metadata.")}</p><Link to="/doctype-manager" className="mt-3 inline-flex items-center gap-1 text-sm text-[#005fb8]"><ArrowLeft size={14} /> Back to DocType Manager</Link></WorkspaceSection>
       </div>
     );
@@ -90,7 +90,7 @@ function DocTypeDetailPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Link to="/doctype-manager" className="inline-flex items-center gap-1 border border-[#d6d6d6] bg-white px-3 py-2 text-xs font-medium text-[#333] hover:bg-[#f7f7f7]"><ArrowLeft size={14} /> DocType Manager</Link>
             {entry.status === "published" && !definition.is_child && !definition.is_virtual && (
-              <Link to="/doctype-form" search={{ doctype }} className="inline-flex items-center border border-[#0a0a0a] bg-[#0a0a0a] px-3 py-2 text-xs font-medium text-white hover:bg-[#333]">Open records</Link>
+              <Link to="/doctype-form" search={{ doctype, name: undefined }} className="inline-flex items-center border border-[#0a0a0a] bg-[#0a0a0a] px-3 py-2 text-xs font-medium text-white hover:bg-[#333]">Open records</Link>
             )}
           </div>
         }
