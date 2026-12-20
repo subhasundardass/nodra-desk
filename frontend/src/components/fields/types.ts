@@ -1,4 +1,7 @@
 import type { LinkOption } from "../ui/link-field";
+import type { DocTypeFieldDefinition } from "../../api/types";
+
+export type { DocTypeFieldDefinition } from "../../api/types";
 
 export type DocFieldType =
   | "Data" | "SmallText" | "Text" | "Link" | "Date" | "Select" | "Table"
@@ -19,18 +22,6 @@ export interface DocField {
   currencySymbol?: string;
   rows?: number;
   unsupportedType?: string;
-}
-
-export interface DocTypeFieldDefinition {
-  field_id?: string;
-  fieldname: string;
-  label: string;
-  fieldtype: string;
-  options?: unknown;
-  reqd?: boolean;
-  read_only?: boolean;
-  precision?: number | null;
-  default?: unknown;
 }
 
 export interface FieldInputProps {
