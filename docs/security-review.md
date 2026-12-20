@@ -19,6 +19,9 @@ This document separates protections visible in the code from controls that still
 - Profile updates reject inactive accounts at the authentication service layer.
 - HTTP server defaults now include read-header, read, write, and idle timeouts plus a 32 KiB maximum header size.
 - Unit tests cover login throttling, allowlist behavior, HTTP security headers, and the desktop asset CSP/security headers.
+- Production configuration rejects automatic Ent schema migration, in-memory SQLite databases, and PostgreSQL TCP DSNs that do not use `sslmode=verify-full`.
+- Production SQLite startup verifies that the database directory grants no group/other permissions and restricts the database file to mode `0600`.
+- Production database backup, encryption, and restore procedures are documented in `docs/operations/database-backups.md`; these procedures still require deployment-specific implementation and restore drills.
 
 ## Existing protections confirmed by source review
 
@@ -40,7 +43,7 @@ This document separates protections visible in the code from controls that still
 5. **Account lifecycle:** no user provisioning, role-assignment, deactivation, or administrator bootstrap command/API was found in the reviewed CLI/HTTP surface. Verify how the first administrator is created and how account/role changes are performed operationally before production. Any future management flow must restrict privilege grants to Administrators and revoke sessions when an account is deactivated or its roles change.
 6. **Security audit trail:** `platform/audit` currently contains only an entry model, a repository interface, and a validation service; it has no concrete database repository and is not wired into authentication, document mutations, or metadata publication. Implement durable audit events for successful/failed logins, logout, password changes, account/role/permission changes, document mutations, and privileged metadata changes. Never log passwords, bearer tokens, or sensitive field values.
 7. **Dependency and build security:** run Go vulnerability scanning and dependency review; pin and review CI actions; verify frontend dependency audit and lockfile integrity.
-8. **Data protection and operations:** verify database/file permissions, backup encryption and restore procedures, secret handling, production logging, and patch/upgrade policy.
+8. **Data protection and operations:** configure PostgreSQL application/migration/backup roles separately; provision TLS certificates and a verified CA; protect SQLite parent directories and artifact storage; enable provider/database encryption at rest; keep backup encryption keys separate; configure off-host retention and alerting; and complete documented isolated restore drills. Nodra Desk does not currently schedule, encrypt, or restore backups itself.
 9. **Session policy:** review 24-hour session lifetime, concurrent session controls, and whether idle timeout or administrative session revocation is required.
 10. **Browser security:** review the complete frontend for XSS sinks and unsafe HTML rendering. The desktop CSP reduces script injection risk, but does not replace an XSS review; an active script can still perform actions through the authenticated desktop bridge.
 
@@ -49,11 +52,12 @@ This document separates protections visible in the code from controls that still
 - Multi-factor authentication.
 - HTTPS/TLS termination inside the Go application.
 - CSRF token protection. The HTTP API currently uses explicit bearer authorization headers rather than ambient cookies; reassess if cookie authentication is introduced.
-- Database encryption at rest.
+- Database encryption at rest; this must be enabled and verified in the deployment/storage provider.
+- Built-in backup scheduling, backup encryption, or restore automation.
 - Centralized/distributed rate limiting.
 - Complete immutable security audit logging. The current `platform/audit` package is an unwired abstraction, not an operational audit trail.
 - A completed penetration test or formal security certification.
 
 ## Validation
 
-The GitHub Actions test workflow was queued after the initial security changes. Do not treat the changes as verified until that workflow completes successfully and the remaining verification items above have been tested.
+The new production database validation and SQLite permission tests have been committed, but have not yet been independently run in this environment. GitHub Actions must complete successfully before treating them as verified. Deployment-specific TLS, role grants, storage permissions, backup encryption, and restore drills remain operational tasks.
