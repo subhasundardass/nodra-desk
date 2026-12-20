@@ -157,6 +157,16 @@ func (s *Service) UpdateProfile(
 	if userID <= 0 {
 		return UserDTO{}, errors.New("valid user ID is required")
 	}
+	currentUser, err := s.repo.FindUserByID(ctx, userID)
+	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			return UserDTO{}, ErrNotFound
+		}
+		return UserDTO{}, fmt.Errorf("load user for profile update: %w", err)
+	}
+	if !currentUser.Active {
+		return UserDTO{}, ErrInactiveUser
+	}
 
 	request.Name = strings.TrimSpace(request.Name)
 	request.Phone = strings.TrimSpace(request.Phone)
