@@ -109,16 +109,16 @@ func TestPlannerKeepsRealSQLiteChangesAndPostgresTypeChangesVisible(t *testing.T
 		t.Fatal("SQLite integer and real must remain distinct")
 	}
 
-	if !defaultsEqual(" 'Draft' ", "Draft") {
+	if !defaultsEqual(" 'Draft' ", "Draft", DialectSQLite) {
 		t.Fatal("quoted SQL string default should match metadata string")
 	}
-	if !defaultsEqual("('Draft')", "Draft") {
+	if !defaultsEqual("('Draft')", "Draft", DialectSQLite) {
 		t.Fatal("quoted string default with parentheses should match metadata string")
 	}
-	if !defaultsEqual("(1)", 1) {
+	if !defaultsEqual("(1)", 1, DialectSQLite) {
 		t.Fatal("numeric SQL default should match numeric metadata default")
 	}
-	if defaultsEqual("'Open'", "Closed") {
+	if defaultsEqual("'Open'", "Closed", DialectSQLite) {
 		t.Fatal("different string defaults must remain different")
 	}
 }
