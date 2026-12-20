@@ -41,7 +41,7 @@ export function DataTable<TData>({
 
   return (
     <div className={cn("w-full overflow-auto rounded-[2px] border border-[#d1d1d1]", className)}>
-      <table className="w-full border-collapse bg-white text-[13px] text-[#202020]">
+      <table className="erp-data-table w-full border-collapse bg-white text-[13px] text-[#202020]">
         <thead className="sticky top-0 z-[1] bg-[#f3f3f3]">
           {table.getHeaderGroups().map((group) => (
             <tr key={group.id} className="border-b border-[#d6d6d6]">
