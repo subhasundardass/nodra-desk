@@ -24,14 +24,30 @@ function AccountProfilePage() {
             {(user?.email?.[0] ?? "U").toUpperCase()}
           </span>
           <div>
-            <h2>{user?.email ?? "Signed-in user"}</h2>
+            <h2>{user?.name || user?.email || "Signed-in user"}</h2>
             <p>Account profile</p>
           </div>
         </div>
         <div className="account-profile-details">
           <div className="account-profile-field">
+            <span>Full name</span>
+            <strong>{user?.name || "Not set"}</strong>
+          </div>
+          <div className="account-profile-field">
             <span>Email address</span>
             <strong>{user?.email ?? "Not available"}</strong>
+          </div>
+          <div className="account-profile-field">
+            <span>Phone</span>
+            <strong>{user?.phone || "Not set"}</strong>
+          </div>
+          <div className="account-profile-field">
+            <span>Timezone</span>
+            <strong>{user?.timezone || "UTC"}</strong>
+          </div>
+          <div className="account-profile-field">
+            <span>Language</span>
+            <strong>{user?.language || "en"}</strong>
           </div>
           <div className="account-profile-field">
             <span>Account ID</span>
