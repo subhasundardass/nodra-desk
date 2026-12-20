@@ -370,7 +370,7 @@ func normalizePostgresMetadataDefault(value any) string {
 	}
 }
 
-// normalizePostgresDefault handles PostgreSQL's deparser output for simple
+// normalizePostgresExistingDefault handles PostgreSQL's deparser output for simple
 // defaults. PostgreSQL commonly appends casts to literals, for example
 // 'Draft'::text, '2025-01-01'::date, or '{}'::jsonb. Only known literal casts
 // are removed; expressions such as nextval(...) and now() remain expressions.
