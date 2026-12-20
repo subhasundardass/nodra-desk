@@ -43,6 +43,15 @@ func TestPostgresDefaultNormalization(t *testing.T) {
 	if defaultsEqual("nextval('sequence'::regclass)", "nextval('sequence'::regclass)", DialectPostgres) {
 		t.Fatal("unrecognized PostgreSQL expressions must not be normalized as metadata literals")
 	}
+	if !defaultsEqual("'now()'::text", "now()", DialectPostgres) {
+		t.Fatal("a quoted PostgreSQL text default must match the same metadata string")
+	}
+	if defaultsEqual("now()", "now()", DialectPostgres) {
+		t.Fatal("a PostgreSQL expression must not match a metadata string literal")
+	}
+	if defaultsEqual("CURRENT_TIMESTAMP", "CURRENT_TIMESTAMP", DialectPostgres) {
+		t.Fatal("a PostgreSQL keyword expression must not match a metadata string literal")
+	}
 }
 
 func TestPostgresPlannerKeepsNativeTypesStrict(t *testing.T) {
