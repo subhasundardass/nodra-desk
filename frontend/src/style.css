@@ -45,8 +45,8 @@
   --border: #d1d1d1;
   --input: #9ba9b7;
   --ring: #005fb8;
-  --erp-control-height: 28px;
-  --erp-input-height: 30px;
+  --erp-control-height: 30px;
+  --erp-input-height: var(--erp-control-height);
   --erp-input-border: #c5cbd2;
   --erp-input-background: #f7f8fa;
   --erp-input-text: #202020;
@@ -1700,4 +1700,20 @@ input[type="number"],
   .documents-header-toolbar select {
     width: min(250px, calc(100vw - 150px));
   }
+}
+
+
+/* Final shared control sizing: keep buttons and single-line form controls aligned. */
+:root {
+  --erp-control-height: 30px;
+  --erp-input-height: var(--erp-control-height);
+}
+button,
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select {
+  height: var(--erp-control-height) !important;
+  min-height: var(--erp-control-height) !important;
+}
+textarea {
+  min-height: var(--erp-control-height);
 }
