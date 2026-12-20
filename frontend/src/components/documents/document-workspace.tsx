@@ -246,7 +246,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
           nextErrors[field.fieldname] = `${field.label} must be a whole number.`;
         }
       } else if (field.fieldtype === "Date" && typeof value === "string" &&
-          !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {
+          !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
         nextErrors[field.fieldname] = `${field.label} must be a valid date.`;
       } else if (field.fieldtype === "JSON" && typeof value === "string") {
         try { JSON.parse(value); } catch {
