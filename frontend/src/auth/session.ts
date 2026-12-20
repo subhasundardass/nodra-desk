@@ -1,7 +1,6 @@
 import type { AuthUser } from "../api/auth";
 import { sessionToken, setSessionToken } from "../api/client";
 
-const TOKEN_KEY = "session_token";
 const USER_KEY = "session_user";
 const EXPIRY_KEY = "session_expires_at";
 
