@@ -72,12 +72,16 @@ func newDBMigrateCommand() *cobra.Command {
 			}
 			defer db.Close()
 
+			cmd.Printf("Starting database migration...\\n")
+			cmd.Printf("Synchronizing framework database schema...\\n")
+
 			// This explicit command also ensures Nodra's Ent-managed framework
 			// tables (including metadata and migration history) exist.
 			if err := db.Client().Schema.Create(cmd.Context()); err != nil {
 				return fmt.Errorf("synchronize framework database schema: %w", err)
 			}
 
+			cmd.Printf("Loading published DocTypes...\\n")
 			items, err := newMetadataRepository(db).ListPublished(cmd.Context())
 			if err != nil {
 				return fmt.Errorf("list published DocTypes: %w", err)
@@ -93,6 +97,7 @@ func newDBMigrateCommand() *cobra.Command {
 			plans := make([]plannedMigration, 0, len(items))
 			summary := databaseMigrationSummary{DocTypes: len(items)}
 			for _, item := range items {
+				cmd.Printf("Checking schema: %s\\n", item.Definition.Name)
 				preview, err := service.Preview(cmd.Context(), item.Definition)
 				if err != nil {
 					return fmt.Errorf("plan DocType %q: %w", item.Definition.Name, err)
