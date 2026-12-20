@@ -240,6 +240,7 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
                   </div>
                 </th>
                 {columns.map((field) => {
+                  if (field.fieldtype === "JSON") return <th key={field.fieldname} />;
                   const draft = columnDrafts[field.fieldname] ?? { operator: "eq", value: "" };
                   return (
                     <th key={field.fieldname}>
