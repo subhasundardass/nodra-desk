@@ -3893,26 +3893,10 @@ table.erp-data-table :focus-visible {
   font-size: 12px;
   font-weight: 600;
 }
+/* Account form fields use the shared ERP input appearance. */
 .account-security-form .erp-input {
   width: 100%;
   min-width: 0;
-  height: var(--erp-control-height);
-  border: 1px solid var(--erp-input-border);
-  border-radius: var(--erp-control-radius);
-  color: var(--erp-input-text);
-  background: #f6f8fa;
-  box-shadow: var(--erp-input-inset-shadow);
-  font-size: var(--erp-control-font-size);
-  font-weight: var(--erp-control-font-weight);
-}
-.account-security-form .erp-input:hover {
-  border-color: #aebdca;
-}
-.account-security-form .erp-input:focus {
-  border-color: var(--erp-input-focus-border);
-  outline: 0;
-  background: #fff;
-  box-shadow: var(--erp-input-focus-shadow);
 }
 .account-security-help {
   color: var(--text-muted);
@@ -3924,9 +3908,6 @@ table.erp-data-table :focus-visible {
   display: flex;
   justify-content: flex-start;
   padding-top: 3px;
-}
-.account-security-actions > .erp-button {
-  min-height: var(--erp-control-height);
 }
 .account-security-panel .auth-error {
   width: 100%;
