@@ -44,6 +44,20 @@ func (s *Service) GetCurrentSession(ctx context.Context, token string) (platform
 	return s.auth.CurrentSession(ctx, token)
 }
 
+func (s *Service) ListSessions(ctx context.Context, token string) ([]platformauth.SessionInfoDTO, error) {
+	if s.auth == nil {
+		return nil, errors.New("authentication service is required")
+	}
+	return s.auth.ListSessions(ctx, token)
+}
+
+func (s *Service) RevokeSession(ctx context.Context, token string, sessionID int) error {
+	if s.auth == nil {
+		return errors.New("authentication service is required")
+	}
+	return s.auth.RevokeSession(ctx, token, sessionID)
+}
+
 func (s *Service) ChangePassword(ctx context.Context, token string, request platformauth.ChangePasswordRequest) error {
 	if s.auth == nil {
 		return errors.New("authentication service is required")
