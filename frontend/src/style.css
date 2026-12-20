@@ -2698,6 +2698,33 @@ textarea {
 }
 
 
+/* DocType Manager: the section stays edge-to-edge; its content owns the inset. */
+.doctype-manager-panel > .workspace-panel-heading {
+  min-height: 56px;
+  margin: 0;
+  padding: 11px 14px;
+  border-bottom: 1px solid #e1e6eb;
+  background: #fafbfd;
+}
+.doctype-manager-panel > .workspace-panel-heading > div {
+  min-width: 0;
+}
+.doctype-manager-panel > .max-w-full.overflow-x-auto {
+  width: 100%;
+  max-width: none;
+  overflow-x: auto;
+}
+.doctype-manager-panel > .metadata-form-state,
+.doctype-manager-panel > .metadata-form-error {
+  margin: 0;
+  padding: 12px 14px;
+}
+.doctype-manager-panel > .mt-3 {
+  margin-top: 0;
+  padding: 10px 14px;
+  border-top: 1px solid #e5e9ed;
+}
+
 /* --------------------------------------------------------------------------
    Design system · Stage 4: document forms and field controls
    -------------------------------------------------------------------------- */
