@@ -96,7 +96,7 @@ export async function changePassword(
   if (isDesktop()) {
     const service = await desktopService();
     await service.ChangePassword(
-      sessionStorage.getItem("session_token") ?? "",
+      sessionToken(),
       request,
     );
     return;
