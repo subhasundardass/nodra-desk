@@ -314,34 +314,34 @@ func (s *Service) UpdateProfile(
 	request.ProfileImage = strings.TrimSpace(request.ProfileImage)
 
 	if request.Name == "" {
-		return UserDTO{}, errors.New("name is required")
+		return UserDTO{}, fmt.Errorf("%w: name is required", ErrInvalidProfile)
 	}
 	if utf8.RuneCountInString(request.Name) > 120 {
-		return UserDTO{}, errors.New("name must be 120 characters or fewer")
+		return UserDTO{}, fmt.Errorf("%w: name must be 120 characters or fewer", ErrInvalidProfile)
 	}
 	if len(request.Phone) > 32 {
-		return UserDTO{}, errors.New("phone must be 32 characters or fewer")
+		return UserDTO{}, fmt.Errorf("%w: phone must be 32 characters or fewer", ErrInvalidProfile)
 	}
 	if request.Timezone == "" {
 		request.Timezone = "UTC"
 	}
 	if _, err := time.LoadLocation(request.Timezone); err != nil {
-		return UserDTO{}, errors.New("timezone must be a valid IANA timezone")
+		return UserDTO{}, fmt.Errorf("%w: timezone must be a valid IANA timezone", ErrInvalidProfile)
 	}
 	if request.Language == "" {
 		request.Language = "en"
 	}
 	if !languageTagPattern.MatchString(request.Language) {
-		return UserDTO{}, errors.New("language must be a valid language tag such as en or en-US")
+		return UserDTO{}, fmt.Errorf("%w: language must be a valid language tag such as en or en-US", ErrInvalidProfile)
 	}
 	if len(request.ProfileImage) > 2048 {
-		return UserDTO{}, errors.New("profile image URL must be 2048 characters or fewer")
+		return UserDTO{}, fmt.Errorf("%w: profile image URL must be 2048 characters or fewer", ErrInvalidProfile)
 	}
 	if request.ProfileImage != "" {
 		imageURL, err := url.ParseRequestURI(request.ProfileImage)
 		if err != nil || imageURL.Host == "" ||
 			(imageURL.Scheme != "https" && imageURL.Scheme != "http") {
-			return UserDTO{}, errors.New("profile image must be an absolute HTTP or HTTPS URL")
+			return UserDTO{}, fmt.Errorf("%w: profile image must be an absolute HTTP or HTTPS URL", ErrInvalidProfile)
 		}
 	}
 
