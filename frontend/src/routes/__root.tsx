@@ -177,7 +177,7 @@ function RootComponent() {
     if (tab.to === "/doctype-form" && tab.search) {
       void navigate({
         to: "/doctype-form",
-        search: { doctype: tab.search.doctype },
+        search: { doctype: tab.search.doctype ?? undefined, name: undefined },
       });
     } else if (tab.to === "/doctype-detail" && tab.search) {
       void navigate({
@@ -214,7 +214,7 @@ function RootComponent() {
                 if (destination === "/doctype-form") {
                   void navigate({
                     to: "/doctype-form",
-                    search: { doctype: undefined },
+                    search: { doctype: undefined, name: undefined },
                   });
                 } else {
                   void navigate({ to: destination });
