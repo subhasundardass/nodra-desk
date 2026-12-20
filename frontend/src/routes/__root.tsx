@@ -72,8 +72,8 @@ function RootComponent() {
   }, [activeRoute, activeTabId, currentPage, selectedDocType]);
 
   function navigateToTab(tab: WorkspaceTab) {
-    if (tab.search) {
-      void navigate({ to: tab.to, search: tab.search });
+    if (tab.to === "/doctype-form" && tab.search) {
+      void navigate({ to: "/doctype-form", search: tab.search });
     } else {
       void navigate({ to: tab.to });
     }
