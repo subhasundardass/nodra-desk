@@ -24,6 +24,9 @@ type Database struct {
 }
 
 func Open(ctx context.Context, cfg config.Config) (*Database, error) {
+	if err := cfg.Validate(); err != nil {
+		return nil, fmt.Errorf("validate database configuration: %w", err)
+	}
 	var driverName, dialectName, dsn string
 	switch cfg.Database.Driver {
 	case "sqlite":
@@ -47,6 +50,12 @@ func Open(ctx context.Context, cfg config.Config) (*Database, error) {
 		db.Close()
 		return nil, fmt.Errorf("connect to %s database: %w", cfg.Database.Driver, err)
 	}
+	if cfg.Database.Driver == "sqlite" && strings.EqualFold(strings.TrimSpace(cfg.App.Environment), "production") {
+		if err := secureSQLiteFile(cfg.Database.DSN); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("secure production SQLite database: %w", err)
+		}
+	}
 	client := ent.NewClient(ent.Driver(entsql.OpenDB(dialectName, db)))
 	if cfg.Database.AutoMigrate {
 		if err := client.Schema.Create(ctx); err != nil {
@@ -55,6 +64,38 @@ func Open(ctx context.Context, cfg config.Config) (*Database, error) {
 		}
 	}
 	return &Database{client: client, sqlDB: db, dialectName: dialectName}, nil
+}
+
+func secureSQLiteFile(name string) error {
+	if name == ":memory:" || strings.Contains(name, "mode=memory") {
+		return fmt.Errorf("production SQLite must use a persistent database file")
+	}
+	path := name
+	if strings.HasPrefix(name, "file:") {
+		u, err := url.Parse(name)
+		if err != nil {
+			return fmt.Errorf("parse SQLite file URI: %w", err)
+		}
+		path = u.Path
+	}
+	if path == "" {
+		return fmt.Errorf("SQLite database path is empty")
+	}
+	absolute, err := filepath.Abs(path)
+	if err != nil {
+		return fmt.Errorf("resolve SQLite database path: %w", err)
+	}
+	dirInfo, err := os.Stat(filepath.Dir(absolute))
+	if err != nil {
+		return fmt.Errorf("inspect SQLite database directory: %w", err)
+	}
+	if dirInfo.Mode().Perm()&0o077 != 0 {
+		return fmt.Errorf("SQLite database directory %q must not grant group or other permissions (run chmod 700)", filepath.Dir(absolute))
+	}
+	if err := os.Chmod(absolute, 0o600); err != nil {
+		return fmt.Errorf("set SQLite database file permissions to 0600: %w", err)
+	}
+	return nil
 }
 
 func (d *Database) Client() *ent.Client { return d.client }
