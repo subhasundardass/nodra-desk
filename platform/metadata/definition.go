@@ -23,6 +23,7 @@ type Definition struct {
 	Description   string       `json:"description,omitempty"`
 	NamingRule    string       `json:"naming_rule,omitempty"`
 	NamingSeries  string       `json:"naming_series,omitempty"`
+	NamingField   string       `json:"naming_field,omitempty"`
 	IsSubmittable bool         `json:"is_submittable,omitempty"`
 	IsChild       bool         `json:"is_child,omitempty"`
 	IsSingle      bool         `json:"is_single,omitempty"`
@@ -235,6 +236,30 @@ func (d Definition) Validate() error {
 
 	if d.NamingSeries != "" && !namingSeriesPattern.MatchString(d.NamingSeries) {
 		add("naming_series", "may contain only letters, numbers, #, underscore, and hyphen")
+	}
+
+	if d.NamingRule == "field" {
+		if strings.TrimSpace(d.NamingField) == "" {
+			add("naming_field", "is required when naming_rule is field")
+		} else if !hasFieldName(d.Fields, d.NamingField) {
+			add("naming_field", "must refer to a declared field")
+		} else {
+			for _, field := range d.Fields {
+				if field.Fieldname == d.NamingField {
+					switch field.Fieldtype {
+					case "Data", "Link", "Select", "Int":
+					default:
+						add("naming_field", "must refer to a Data, Link, Select, or Int field")
+					}
+					if field.ReadOnly || field.Hidden {
+						add("naming_field", "must refer to a visible, editable field")
+					}
+					break
+				}
+			}
+		}
+	} else if d.NamingField != "" {
+		add("naming_field", "is only valid when naming_rule is field")
 	}
 
 	fieldNames := map[string]bool{"name": true}
