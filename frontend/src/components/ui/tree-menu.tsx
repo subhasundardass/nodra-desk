@@ -5,11 +5,12 @@ export interface TreeMenuItem { id: string; label: string; icon?: LucideIcon; ch
 export interface TreeMenuProps { items: TreeMenuItem[]; selectedId?: string; defaultExpandedIds?: string[]; collapsed?: boolean; ariaLabel?: string; }
 
 export function TreeMenu({ items, selectedId, defaultExpandedIds = [], collapsed = false, ariaLabel = "Navigation tree" }: TreeMenuProps) {
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set(collapsed ? [] : defaultExpandedIds));
+  const defaultExpandedKey = defaultExpandedIds.join("\u0000");
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set(collapsed ? [] : defaultExpandedKey.split("\u0000").filter(Boolean)));
 
   useEffect(() => {
-    setExpandedIds(new Set(collapsed ? [] : defaultExpandedIds));
-  }, [collapsed, defaultExpandedIds]);
+    setExpandedIds(new Set(collapsed ? [] : defaultExpandedKey.split("\u0000").filter(Boolean)));
+  }, [collapsed, defaultExpandedKey]);
 
   function toggleExpanded(id: string) {
     setExpandedIds((current) => {
