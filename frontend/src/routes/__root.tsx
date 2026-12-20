@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen, ShieldCheck, UserRound } from "lucide-react";
 import {
   WorkspaceTabs,
@@ -106,7 +106,31 @@ function RootComponent() {
       : activeRoute;
   const [tabs, setTabs] = useState<WorkspaceTab[]>([]);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
   const currentSession = readSession();
+  const accountEmail = currentSession.user?.email ?? "";
+  const accountName = accountEmail.split("@")[0] || "User";
+
+  useEffect(() => {
+    if (!accountMenuOpen) return;
+    function handlePointerDown(event: PointerEvent) {
+      if (
+        event.target instanceof Node &&
+        !accountMenuRef.current?.contains(event.target)
+      ) {
+        setAccountMenuOpen(false);
+      }
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setAccountMenuOpen(false);
+    }
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [accountMenuOpen]);
 
   async function signOut() {
     try {
@@ -258,7 +282,7 @@ function RootComponent() {
             <span className="topbar-divider">/</span>
             <span className="topbar-current">{currentPage}</span>
           </div>
-          <div className="topbar-account">
+          <div className="topbar-account" ref={accountMenuRef}>
             <button
               type="button"
               className="topbar-account-trigger"
@@ -267,27 +291,20 @@ function RootComponent() {
               aria-label="Open account menu"
               onClick={() => setAccountMenuOpen((open) => !open)}
             >
-              <span className="topbar-account-avatar" aria-hidden="true">
-                {(currentSession.user?.email?.[0] ?? "U").toUpperCase()}
-              </span>
-              <span className="topbar-account-identity">
-                <strong>{currentSession.user?.email ?? "Signed in"}</strong>
-                <small>{currentSession.user?.roles?.[0] ?? "User"}</small>
-              </span>
-              <ChevronDown size={14} aria-hidden="true" />
+              <span className="topbar-account-name">{accountName}</span>
+              <ChevronDown size={13} aria-hidden="true" />
             </button>
             {accountMenuOpen && (
               <div className="account-menu" role="menu" aria-label="Account">
                 <div className="account-menu-heading">
-                  <span className="account-menu-avatar" aria-hidden="true">
-                    {(currentSession.user?.email?.[0] ?? "U").toUpperCase()}
-                  </span>
-                  <span>
-                    <strong>{currentSession.user?.email ?? "Signed in"}</strong>
-                    <small>Signed-in account</small>
-                  </span>
+                  <strong>{accountName}</strong>
+                  <small>{accountEmail || "Email not available"}</small>
+                  <small>
+                    {currentSession.user?.roles?.length
+                      ? currentSession.user.roles.join(", ")
+                      : "No roles assigned"}
+                  </small>
                 </div>
-                <div className="account-menu-divider" />
                 <Link
                   to="/account/profile"
                   className="account-menu-item"
@@ -306,7 +323,6 @@ function RootComponent() {
                   <ShieldCheck size={15} aria-hidden="true" />
                   Change password
                 </Link>
-                <div className="account-menu-divider" />
                 <button
                   type="button"
                   className="account-menu-item account-menu-signout"
