@@ -5,7 +5,7 @@ export interface WorkspaceTab {
   id: string;
   to: AppRoute;
   title: string;
-  search?: { doctype?: string };
+  search?: { doctype?: string; name?: string };
 }
 
 export function WorkspaceTabs({
