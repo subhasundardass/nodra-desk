@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 
 	platformauth "github.com/incurl/nodra-desk/platform/auth"
@@ -140,4 +141,34 @@ func (s *Server) updateProfile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusOK, updated)
+}
+
+func (s *Server) listSessions(w http.ResponseWriter, r *http.Request) {
+	sessions, err := s.auth.ListSessions(r.Context(), bearerToken(r))
+	if err != nil {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid or expired session"})
+		return
+	}
+	writeJSON(w, http.StatusOK, sessions)
+}
+
+func (s *Server) revokeSession(w http.ResponseWriter, r *http.Request) {
+	sessionID, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil || sessionID <= 0 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid session ID"})
+		return
+	}
+	if err := s.auth.RevokeSession(r.Context(), bearerToken(r), sessionID); err != nil {
+		if errors.Is(err, platformauth.ErrInvalidSession) {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid or expired session"})
+			return
+		}
+		if errors.Is(err, platformauth.ErrNotFound) {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "session not found"})
+			return
+		}
+		internalError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
