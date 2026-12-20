@@ -76,6 +76,20 @@ func TestSQLitePlannerTreatsEquivalentPhysicalDefinitionsAsCurrent(t *testing.T)
 	if !plan.Executable {
 		t.Fatal("plan is not executable despite having no operations")
 	}
+
+	changed := desired
+	changed.Columns = append([]ColumnSchema(nil), desired.Columns...)
+	changed.Columns[8].Default = "Closed"
+	changePlan, err := NewPlanner().Plan(changed, &existing)
+	if err != nil {
+		t.Fatalf("plan changed default: %v", err)
+	}
+	if len(changePlan.Operations) != 1 ||
+		changePlan.Operations[0].Kind != OperationAlterColumn ||
+		changePlan.Operations[0].Column != "status" ||
+		!changePlan.Breaking {
+		t.Fatalf("changed default plan = %#v, want one breaking status alteration", changePlan)
+	}
 }
 
 func TestPlannerKeepsRealSQLiteChangesAndPostgresTypeChangesVisible(t *testing.T) {
