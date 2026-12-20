@@ -1307,3 +1307,98 @@ input[type="number"],
   .account-profile-edit-grid { grid-template-columns: minmax(0, 1fr); }
   .account-profile-readonly { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+/* Excel-like column sort and filter menus in document lists. */
+.document-column-menu-trigger {
+  display: inline-grid;
+  width: 21px;
+  height: 21px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid transparent;
+  color: #666;
+  background: transparent;
+  cursor: pointer;
+}
+.document-column-menu-trigger:hover,
+.document-column-menu-trigger[aria-expanded="true"] {
+  border-color: #c8d5e1;
+  color: #174f80;
+  background: #edf4fa;
+}
+.document-column-menu-trigger.is-filtered {
+  border-color: #a9c6e0;
+  color: #005fb8;
+  background: #e5f1fb;
+}
+.document-column-menu {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 0;
+  z-index: 80;
+  display: grid;
+  width: 270px;
+  gap: 8px;
+  padding: 9px;
+  border: 1px solid #bfc9d2;
+  background: #fff;
+  box-shadow: 0 5px 18px #172b3d2b;
+  text-align: left;
+  font-weight: 500;
+}
+.document-column-menu-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1px 1px 7px;
+  border-bottom: 1px solid #e7e7e7;
+  color: #292929;
+  font-size: 12px;
+}
+.document-column-menu-title button {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  color: #666;
+  background: transparent;
+  cursor: pointer;
+}
+.document-column-menu-action {
+  display: flex;
+  min-height: 29px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px;
+  border: 0;
+  color: #333;
+  background: #fff;
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+.document-column-menu-action:hover {
+  color: #004578;
+  background: #edf4fa;
+}
+.document-column-menu-divider { height: 1px; background: #e7e7e7; }
+.document-column-menu-label { color: #666; font-size: 10px; font-weight: 600; }
+.document-column-menu-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 7px;
+  border-top: 1px solid #e7e7e7;
+}
+.document-column-menu-clear {
+  padding: 5px 3px;
+  border: 0;
+  color: #555;
+  background: transparent;
+  font-size: 11px;
+  cursor: pointer;
+}
+.document-column-menu-clear:hover { color: #005fb8; text-decoration: underline; }
+.document-column-menu-hint { margin: 0; color: #777; font-size: 10px; }
