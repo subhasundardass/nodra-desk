@@ -19,19 +19,29 @@ func NewRuntime(ctx context.Context, db *database.Database) (*platformruntime.Ru
 }
 
 func NewRuntimeWithModules(ctx context.Context, db *database.Database, modules ...Module) (*platformruntime.Runtime, error) {
-	if db == nil { return nil, fmt.Errorf("database is required") }
+	if db == nil {
+		return nil, fmt.Errorf("database is required")
+	}
 	client := db.Client()
 	docTypeService, err := platformmetadata.NewService(ctx, platformmetadata.NewRepository(client))
-	if err != nil { return nil, fmt.Errorf("initialize metadata service: %w", err) }
+	if err != nil {
+		return nil, fmt.Errorf("initialize metadata service: %w", err)
+	}
 	resourceRegistry := registry.NewRegistry()
 	methodRegistry := methods.NewRegistry()
 	documentService := platformdocuments.NewService(platformdocuments.NewRepositoryWithDB(client, db.SQLDB(), db.Dialect()))
 	hookRegistry := hooks.NewRegistry()
 	jobStore, err := platformjob.NewStore(db.SQLDB(), db.Dialect())
-	if err != nil { return nil, fmt.Errorf("initialize job store: %w", err) }
-	if err := jobStore.Migrate(ctx); err != nil { return nil, fmt.Errorf("migrate job store: %w", err) }
+	if err != nil {
+		return nil, fmt.Errorf("initialize job store: %w", err)
+	}
+	if err := jobStore.Migrate(ctx); err != nil {
+		return nil, fmt.Errorf("migrate job store: %w", err)
+	}
 	jobEngine, err := platformjob.NewEngine(jobStore, nil, platformjob.Config{})
-	if err != nil { return nil, fmt.Errorf("initialize job engine: %w", err) }
+	if err != nil {
+		return nil, fmt.Errorf("initialize job engine: %w", err)
+	}
 	moduleContext := &ModuleContext{Metadata: docTypeService, Documents: documentService,
 		Resources: resourceRegistry, Methods: methodRegistry, Hooks: hookRegistry}
 	if err := registerModules(ctx, moduleContext, modules...); err != nil {

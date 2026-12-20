@@ -36,12 +36,14 @@ type ModuleContext struct {
 	lifecycle *moduleLifecycle
 }
 
-type moduleLifecycle struct { initialized []Module }
+type moduleLifecycle struct{ initialized []Module }
 
 func (l *moduleLifecycle) Shutdown(ctx context.Context) error {
-	if l == nil { return nil }
+	if l == nil {
+		return nil
+	}
 	var result error
-	for i := len(l.initialized)-1; i >= 0; i-- {
+	for i := len(l.initialized) - 1; i >= 0; i-- {
 		if shutdowner, ok := l.initialized[i].(ModuleShutdowner); ok {
 			if err := shutdowner.Shutdown(ctx); err != nil {
 				result = errors.Join(result, fmt.Errorf("shutdown application module %q: %w", l.initialized[i].Name(), err))
@@ -53,14 +55,24 @@ func (l *moduleLifecycle) Shutdown(ctx context.Context) error {
 }
 
 func registerModules(startup context.Context, ctx *ModuleContext, modules ...Module) error {
-	if ctx == nil { return fmt.Errorf("module context is required") }
-	if startup == nil { startup = context.Background() }
+	if ctx == nil {
+		return fmt.Errorf("module context is required")
+	}
+	if startup == nil {
+		startup = context.Background()
+	}
 	registered := make(map[string]struct{}, len(modules))
 	for _, module := range modules {
-		if module == nil { return fmt.Errorf("application module is nil") }
+		if module == nil {
+			return fmt.Errorf("application module is nil")
+		}
 		name := strings.TrimSpace(module.Name())
-		if name == "" { return fmt.Errorf("application module name is required") }
-		if _, exists := registered[name]; exists { return fmt.Errorf("application module %q is registered more than once", name) }
+		if name == "" {
+			return fmt.Errorf("application module name is required")
+		}
+		if _, exists := registered[name]; exists {
+			return fmt.Errorf("application module %q is registered more than once", name)
+		}
 		registered[name] = struct{}{}
 	}
 	for _, module := range modules {
@@ -71,7 +83,9 @@ func registerModules(startup context.Context, ctx *ModuleContext, modules ...Mod
 	lifecycle := &moduleLifecycle{}
 	for _, module := range modules {
 		initializer, ok := module.(ModuleInitializer)
-		if !ok { continue }
+		if !ok {
+			continue
+		}
 		if err := initializer.Initialize(startup); err != nil {
 			rollbackErr := lifecycle.Shutdown(context.Background())
 			return errors.Join(fmt.Errorf("initialize application module %q: %w", module.Name(), err), rollbackErr)

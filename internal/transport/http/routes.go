@@ -17,10 +17,6 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/auth/change-password", s.changePassword)
 
 	// Protected application routes.
-	mux.HandleFunc("GET /api/v1/jobs", s.listJobs)
-	mux.HandleFunc("POST /api/v1/jobs", s.createJob)
-	mux.HandleFunc("GET /api/v1/jobs/{id}", s.getJob)
-	mux.HandleFunc("POST /api/v1/jobs/{id}/cancel", s.cancelJob)
 	mux.HandleFunc("GET /api/v1/background-jobs", s.listBackgroundJobs)
 	mux.HandleFunc("POST /api/v1/background-jobs", s.enqueueBackgroundJob)
 	mux.HandleFunc("GET /api/v1/background-jobs/{id}", s.getBackgroundJob)

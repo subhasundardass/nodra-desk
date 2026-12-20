@@ -132,9 +132,9 @@ func newMethodRouteTestServer(
 
 	server := New(
 		nil,
-		nil,
 		platformauth.NewService(platformauth.NewRepository(client)),
 		runtime,
+		nil,
 		nil,
 	)
 
