@@ -348,7 +348,7 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
                     </button>
                   </td>
                   {columns.map((field) => (
-                    <td key={field.fieldname}>{displayValue(document.values?.[field.fieldname], field)}</td>
+                    <td key={field.fieldname} className={["Int", "Float", "Currency"].includes(field.fieldtype) ? "is-numeric" : undefined}>{displayValue(document.values?.[field.fieldname], field)}</td>
                   ))}
                   <td><span className={`document-list-status ${statusTone(document.docstatus)}`}>{statusLabel(document.docstatus)}</span></td>
                   <td>{document.updated_at ? displayValue(document.updated_at, { fieldname: "updated_at", label: "Modified", fieldtype: "Datetime" }) : "—"}</td>
