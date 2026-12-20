@@ -88,6 +88,7 @@ function DocumentsPage() {
               </Link>
             </div>
             <DocumentList
+              key={activeName}
               doctype={activeName}
               fields={active.definition.fields}
               onOpen={(name) => void navigate({ to: "/doctype-form", search: { doctype: activeName, name } })}
