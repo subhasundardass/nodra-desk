@@ -128,6 +128,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
     setIsExisting(false);
     setFeedback(null);
     setFieldErrors({});
+    setIsDirty(false);
   }, [definition?.name, definitionQuery.data?.checksum]);
 
   useEffect(() => {
@@ -422,6 +423,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
               setDocumentName("");
               setIsExisting(false);
               setDocStatus(0);
+              setIsDirty(false);
               setFeedback(null);
             }}
             disabled={docTypesQuery.isLoading || !availableDocTypes.length || busy}
