@@ -88,7 +88,7 @@ function DocTypeManagerPage() {
                       <td>
                         <span className="inline-flex items-center gap-2 font-medium">
                           {entry.status === "invalid" ? <AlertCircle size={14} className="text-red-600" /> : <Layers3 size={14} className="text-[#666]" />}
-                          {definition?.name ?? "Unreadable definition"}
+                          {definition ? <Link to="/doctype-detail" search={{ doctype: definition.name }} className="text-[#005fb8] hover:underline">{definition.name}</Link> : "Unreadable definition"}
                         </span>
                         {entry.error && <p className="mt-1 max-w-[360px] text-xs text-red-600">{entry.error}</p>}
                       </td>
