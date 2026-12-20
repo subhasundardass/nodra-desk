@@ -290,3 +290,41 @@ func TestNamingSeriesRequiresSinglePlaceholderGroup(t *testing.T) {
 		t.Fatalf("invalid series pattern error = %v, want naming_series validation error", err)
 	}
 }
+
+
+func TestFieldNamingMetadataValidates(t *testing.T) {
+	base := Definition{
+		Name: "Customer", Module: "CRM",
+		NamingRule: "field", NamingField: "customer_code",
+		Fields: []Field{
+			{Fieldname: "customer_code", Label: "Customer Code", Fieldtype: "Data"},
+			{Fieldname: "customer_name", Label: "Customer Name", Fieldtype: "Data"},
+		},
+	}
+	if err := base.Validate(); err != nil {
+		t.Fatalf("valid field naming definition rejected: %v", err)
+	}
+	base.NamingField = "missing"
+	if err := base.Validate(); err == nil || !strings.Contains(err.Error(), "naming_field") {
+		t.Fatalf("missing naming field error = %v, want naming_field validation error", err)
+	}
+	base.NamingField = "customer_name"
+	base.Fields[1].Fieldtype = "Table"
+	if err := base.Validate(); err == nil || !strings.Contains(err.Error(), "naming_field") {
+		t.Fatalf("unsupported naming field type error = %v, want naming_field validation error", err)
+	}
+	base.NamingField = ""
+	if err := base.Validate(); err == nil || !strings.Contains(err.Error(), "naming_field") {
+		t.Fatalf("empty naming field error = %v, want naming_field validation error", err)
+	}
+}
+
+func TestHashNamingMetadataValidates(t *testing.T) {
+	definition := Definition{
+		Name: "Event", Module: "Operations", NamingRule: "hash",
+		Fields: []Field{{Fieldname: "title", Label: "Title", Fieldtype: "Data"}},
+	}
+	if err := definition.Validate(); err != nil {
+		t.Fatalf("hash naming definition rejected: %v", err)
+	}
+}
