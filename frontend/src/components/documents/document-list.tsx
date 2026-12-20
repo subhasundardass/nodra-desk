@@ -172,6 +172,33 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
             <option value="">Select filter</option>
             {filterFields.map((field) => <option key={field.fieldname} value={field.fieldname}>{field.label}</option>)}
           </select>
+          <select
+            className="erp-input h-[var(--erp-control-height)] min-w-32 px-2 text-xs"
+            aria-label="Filter operator"
+            value={filterOperator}
+            onChange={(event) => setFilterOperator(event.target.value)}
+          >
+            <option value="eq">Equals (=)</option>
+            <option value="ne">Not equal (!=)</option>
+            {["Int", "Float", "Currency", "Date", "Datetime"].includes(selectedFilter?.fieldtype ?? "") ? (
+              <option value="gt">Greater than (&gt;)</option>
+            ) : null}
+            {["Int", "Float", "Currency", "Date", "Datetime"].includes(selectedFilter?.fieldtype ?? "") ? (
+              <option value="gte">Greater than or equal (&gt;=)</option>
+            ) : null}
+            {["Int", "Float", "Currency", "Date", "Datetime"].includes(selectedFilter?.fieldtype ?? "") ? (
+              <option value="lt">Less than (&lt;)</option>
+            ) : null}
+            {["Int", "Float", "Currency", "Date", "Datetime"].includes(selectedFilter?.fieldtype ?? "") ? (
+              <option value="lte">Less than or equal (&lt;=)</option>
+            ) : null}
+            {["Data", "SmallText", "Text", "Link", "Select"].includes(selectedFilter?.fieldtype ?? "") ? (
+              <option value="like">Like</option>
+            ) : null}
+            {["Data", "SmallText", "Text", "Link", "Select"].includes(selectedFilter?.fieldtype ?? "") ? (
+              <option value="ilike">Case-insensitive like</option>
+            ) : null}
+          </select>
           {selectedFilter?.fieldtype === "Select" ? (
             <select
               className="erp-input h-[var(--erp-control-height)] min-w-36 px-2 text-xs"
