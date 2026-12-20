@@ -3466,3 +3466,73 @@ table.erp-data-table :focus-visible {
     font-size: 13px;
   }
 }
+
+/* Document form layout: balanced columns with consistent label/control tracks. */
+.metadata-form-panel .metadata-form-section .inline-document-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  column-gap: 30px;
+  row-gap: 16px;
+  padding: 18px 18px 22px;
+}
+.metadata-form-panel .metadata-form-section .inline-document-grid > .erp-inline-form-field {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(104px, 116px) minmax(0, 1fr);
+  align-items: start;
+  column-gap: 10px;
+  row-gap: 5px;
+}
+.metadata-form-panel .metadata-form-section .inline-document-grid > .erp-inline-form-field > .erp-inline-form-label {
+  padding-top: 7px;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.metadata-form-panel .metadata-form-section .inline-document-grid > .erp-inline-form-field > .erp-inline-form-control {
+  width: 100%;
+  min-width: 0;
+}
+.metadata-form-panel .metadata-form-section .inline-document-grid > .erp-inline-form-field > .erp-inline-form-message {
+  grid-column: 2;
+  min-width: 0;
+}
+.metadata-form-panel .metadata-form-section .inline-document-grid > .inline-document-wide {
+  grid-column: 1 / -1;
+}
+.metadata-form-panel .metadata-form-section .inline-document-grid > .inline-document-wide > .erp-inline-form-control {
+  width: 100%;
+}
+.metadata-form-panel .metadata-form-section .inline-document-grid > .inline-document-wide .metadata-child-table,
+.metadata-form-panel .metadata-form-section .inline-document-grid > .inline-document-wide .erp-textarea,
+.metadata-form-panel .metadata-form-section .inline-document-grid > .inline-document-wide .erp-json-textarea {
+  width: 100%;
+  max-width: 100%;
+}
+@media (max-width: 980px) {
+  .metadata-form-panel .metadata-form-section .inline-document-grid {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 14px;
+    padding: 16px;
+  }
+  .metadata-form-panel .metadata-form-section .inline-document-grid > .inline-document-wide {
+    grid-column: auto;
+  }
+}
+@media (max-width: 600px) {
+  .metadata-form-panel .metadata-form-section .inline-document-grid {
+    padding: 13px 10px 16px;
+    row-gap: 13px;
+  }
+  .metadata-form-panel .metadata-form-section .inline-document-grid > .erp-inline-form-field {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 5px;
+  }
+  .metadata-form-panel .metadata-form-section .inline-document-grid > .erp-inline-form-field > .erp-inline-form-label {
+    padding-top: 0;
+    text-align: left;
+  }
+  .metadata-form-panel .metadata-form-section .inline-document-grid > .erp-inline-form-field > .erp-inline-form-message {
+    grid-column: 1;
+  }
+}
