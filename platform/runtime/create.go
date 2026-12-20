@@ -11,17 +11,23 @@ import (
 
 // Create validates, authorizes, and persists a new document.
 func (r *Runtime) Create(ctx context.Context, request Request) error {
+	_, err := r.CreateWithResult(ctx, request)
+	return err
+}
+
+// CreateWithResult creates a document and returns its resolved document name.
+func (r *Runtime) CreateWithResult(ctx context.Context, request Request) (string, error) {
 	if r == nil || r.documents == nil {
-		return errors.New("runtime document service is required")
+		return "", errors.New("runtime document service is required")
 	}
 
 	publishedDefinition, documentName, err := r.resolveDocumentName(request.Resource, request.Document)
 	if err != nil {
-		return err
+		return "", err
 	}
 
 	if err := r.Validate(request, "create"); err != nil {
-		return err
+		return "", err
 	}
 
 	document := documents.NewDocument(request.Resource, request.Values)
@@ -48,18 +54,20 @@ func (r *Runtime) Create(ctx context.Context, request Request) error {
 
 	// Revalidate the final document after trusted hook modifications.
 	if err := r.validateDocument(ctx, document, nil); err != nil {
-		return err
+		return "", err
 	}
 
-	if err := r.documents.CreateForDefinition(ctx, publishedDefinition, document); err != nil {
-		return err
+	generatedName, err := r.documents.CreateWithNameSeries(ctx, publishedDefinition, document)
+	if err != nil {
+		return "", err
 	}
+	document.Name = generatedName
 
 	if r.hooks != nil {
 		if err := r.hooks.Run("after_create", &document); err != nil {
-			return postCommitHookError("after_create", publishedDefinition.Name, document.Name, err)
+			return "", postCommitHookError("after_create", publishedDefinition.Name, document.Name, err)
 		}
 	}
 
-	return nil
+	return document.Name, nil
 }
