@@ -6,7 +6,6 @@ import { ArrowUpRight, Database, FilePlus2, LoaderCircle } from "lucide-react";
 import { getApiErrorMessage, listDocTypes } from "../api";
 import { DocumentList } from "../components/documents/document-list";
 import { WorkspaceHeader, WorkspaceSection } from "../components/ui/workspace";
-import "./documents.css";
 
 export const Route = createFileRoute("/documents")({
   validateSearch: (search: Record<string, unknown>) => ({
