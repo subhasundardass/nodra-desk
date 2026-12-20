@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertCircle, Check, FilePlus2, FileText, LoaderCircle, Search,
@@ -90,6 +90,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
   const [feedback, setFeedback] = useState<{ kind: "success" | "error"; message: string } | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   const docTypesQuery = useQuery({
     queryKey: ["metadata", "doctypes"],
@@ -164,6 +165,11 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
     setFeedback(null);
     setFieldErrors({});
     setIsDirty(false);
+  }
+
+  function cancelNewDocument() {
+    if (isDirty && !window.confirm("Discard this new document and return to the document list?")) return;
+    void navigate({ to: "/documents", search: { doctype: activeName || undefined } });
   }
 
   async function loadDocument(targetName = documentName) {
@@ -512,6 +518,11 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
               {!definition.is_single ? (
                 <Button type="button" variant="outline" disabled={busy} onClick={startNewDocument}>
                   <FilePlus2 size={14} /> New
+                </Button>
+              ) : null}
+              {!definition.is_single && !isExisting ? (
+                <Button type="button" variant="outline" disabled={busy} onClick={cancelNewDocument}>
+                  <Ban size={14} /> Cancel
                 </Button>
               ) : null}
               {!readOnly ? (
