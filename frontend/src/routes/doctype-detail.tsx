@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft, CheckCircle2, FileText, GitBranch, KeyRound, Layers3,
@@ -6,7 +7,6 @@ import {
 } from "lucide-react";
 
 import { getApiErrorMessage, getDocType, listDocTypeCatalog } from "../api";
-import type { DocTypeDefinition } from "../api/types";
 import { WorkspaceHeader, WorkspaceSection } from "../components/ui/workspace";
 
 export const Route = createFileRoute("/doctype-detail")({
@@ -16,7 +16,7 @@ export const Route = createFileRoute("/doctype-detail")({
   component: DocTypeDetailPage,
 });
 
-function DetailRow({ label, value }: { label: string; value: React.ReactNode }) {
+function DetailRow({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="grid grid-cols-[150px_minmax(0,1fr)] gap-3 border-b border-[#ededed] px-3 py-2 text-sm last:border-b-0">
       <dt className="text-[#666]">{label}</dt>
@@ -76,9 +76,9 @@ function DocTypeDetailPage() {
         description={definition.description || `DocType metadata · ${definition.module}`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Link to="/doctype-manager" className="workspace-secondary-button"><ArrowLeft size={14} /> DocType Manager</Link>
+            <Link to="/doctype-manager" className="inline-flex items-center gap-1 border border-[#d6d6d6] bg-white px-3 py-2 text-xs font-medium text-[#333] hover:bg-[#f7f7f7]"><ArrowLeft size={14} /> DocType Manager</Link>
             {!definition.is_child && !definition.is_virtual && (
-              <Link to="/doctype-form" search={{ doctype }} className="workspace-primary-button">Open records</Link>
+              <Link to="/doctype-form" search={{ doctype }} className="inline-flex items-center border border-[#0a0a0a] bg-[#0a0a0a] px-3 py-2 text-xs font-medium text-white hover:bg-[#333]">Open records</Link>
             )}
           </div>
         }
