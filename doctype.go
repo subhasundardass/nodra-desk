@@ -9,7 +9,7 @@ import (
 	"github.com/incurl/nodra-desk/platform/metadata"
 )
 
-func (r *Runtime) physicalDefinition(resource string) (metadata.Definition, error) {
+func (r *Runtime) publishedDefinition(resource string) (metadata.Definition, error) {
 	if r == nil || r.metadata == nil {
 		return metadata.Definition{}, ErrInvalidRequest
 	}
@@ -26,7 +26,7 @@ func (r *Runtime) physicalDefinition(resource string) (metadata.Definition, erro
 // resolveNewDocumentName validates whether a new document name is caller-supplied
 // or generated from its DocType naming rule.
 func (r *Runtime) resolveNewDocumentName(resource, requested string) (metadata.Definition, string, error) {
-	definition, err := r.physicalDefinition(resource)
+	definition, err := r.publishedDefinition(resource)
 	if err != nil {
 		return metadata.Definition{}, "", err
 	}
@@ -48,8 +48,8 @@ func (r *Runtime) resolveNewDocumentName(resource, requested string) (metadata.D
 	}
 }
 
-func (r *Runtime) resolveDocumentName(resource, requested string) (metadata.Definition, string, error) {
-	definition, err := r.physicalDefinition(resource)
+func (r *Runtime) resolveExistingDocumentName(resource, requested string) (metadata.Definition, string, error) {
+	definition, err := r.publishedDefinition(resource)
 	if err != nil {
 		return metadata.Definition{}, "", err
 	}
@@ -69,8 +69,8 @@ func (r *Runtime) resolveDocumentName(resource, requested string) (metadata.Defi
 	return definition, name, nil
 }
 
-func (r *Runtime) getPhysicalDocument(ctx context.Context, resource, name string) (documents.Document, error) {
-	definition, err := r.physicalDefinition(resource)
+func (r *Runtime) getDocument(ctx context.Context, resource, name string) (documents.Document, error) {
+	definition, err := r.publishedDefinition(resource)
 	if err != nil {
 		return documents.Document{}, err
 	}
