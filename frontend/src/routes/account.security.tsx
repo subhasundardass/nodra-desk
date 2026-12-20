@@ -30,8 +30,8 @@ function AccountSecurityPage() {
       setError("The new passwords do not match.");
       return;
     }
-    if (newPassword.length < 12) {
-      setError("Use at least 12 characters for your new password.");
+    if (newPassword.length < 8) {
+      setError("Use at least 8 characters for your new password.");
       return;
     }
 
@@ -69,7 +69,7 @@ function AccountSecurityPage() {
           </label>
           <label className="auth-field" htmlFor="new-password">
             <span>New password</span>
-            <Input id="new-password" type="password" autoComplete="new-password" minLength={12} required value={newPassword} onChange={(event) => setNewPassword(event.target.value)} />
+            <Input id="new-password" type="password" autoComplete="new-password" minLength={8} required value={newPassword} onChange={(event) => setNewPassword(event.target.value)} />
           </label>
           <label className="auth-field" htmlFor="confirm-password">
             <span>Confirm new password</span>
