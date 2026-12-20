@@ -30,8 +30,9 @@ This document separates protections visible in the code from controls that still
 
 - Passwords are hashed with Argon2id using per-password random salts.
 - Session tokens are generated from cryptographically secure random bytes; only SHA-256 token hashes are stored.
-- Sessions are database-backed, expire after 24 hours, and are checked against the current active user.
+- Sessions are database-backed with a 30-minute sliding idle timeout and a 24-hour absolute lifetime. Every authenticated request refreshes the idle deadline, capped at the original absolute expiry, and the server rejects inactive, idle-expired, or absolutely expired sessions.
 - Password changes revoke all sessions in the same database transaction as the password update.
+- Authenticated users can list their own active sessions and revoke individual sessions belonging to their own account. Session listings expose only IDs and timestamps, never token hashes.
 - HTTP routes authenticate using bearer sessions; the public allowlist is explicit.
 - Runtime document/method calls derive roles from the authenticated database user, not request-body role values.
 - Browser sessions store bearer tokens in `sessionStorage`, not `localStorage`; the desktop frontend keeps its token in module memory to reduce token extraction through WebView storage.
@@ -47,7 +48,7 @@ This document separates protections visible in the code from controls that still
 6. **Security audit trail:** `platform/audit` currently contains only an entry model, a repository interface, and a validation service; it has no concrete database repository and is not wired into authentication, document mutations, or metadata publication. Implement durable audit events for successful/failed logins, logout, password changes, account/role/permission changes, document mutations, and privileged metadata changes. Never log passwords, bearer tokens, or sensitive field values.
 7. **Dependency and build security:** automated Go and production frontend dependency scans plus Dependabot updates are configured. Confirm their first runs pass, review and remediate findings, verify frontend lockfile integrity, and pin CI actions to reviewed immutable commit SHAs before production.
 8. **Data protection and operations:** configure PostgreSQL application/migration/backup roles separately; provision TLS certificates and a verified CA; protect SQLite parent directories and artifact storage; enable provider/database encryption at rest; keep backup encryption keys separate; configure off-host retention and alerting; and complete documented isolated restore drills. Nodra Desk does not currently schedule, encrypt, or restore backups itself.
-9. **Session policy:** review 24-hour session lifetime, concurrent session controls, and whether idle timeout or administrative session revocation is required.
+9. **Session policy:** the current policy is a 30-minute idle timeout plus a 24-hour absolute lifetime. Users can list and revoke their own sessions; administrator-wide session management and device/IP identification are not implemented.
 10. **Browser security:** review the complete frontend for XSS sinks and unsafe HTML rendering. The desktop CSP reduces script injection risk, but does not replace an XSS review; an active script can still perform actions through the authenticated desktop bridge.
 
 ## Not claimed as implemented
@@ -60,9 +61,9 @@ This document separates protections visible in the code from controls that still
 - Built-in backup scheduling, backup encryption, or restore automation.
 - Centralized/distributed rate limiting.
 - Complete durable security audit logging. The current `platform/audit` package is an unwired abstraction, not an operational audit trail.
-- Idle session timeout, session listing, and administrator-controlled session revocation. Current sessions have a fixed 24-hour expiry; password changes revoke all sessions.
+- Administrator-controlled session revocation across other users, device/IP identification, and a UI for managing sessions. User-scoped session listing and revocation plus server-enforced idle/absolute expiry are implemented.
 - A completed penetration test or formal security certification.
 
 ## Validation
 
-The authorization coverage tests were reported passing by the developer. The new vulnerability workflow and Dependabot configuration have been committed; their first runs must complete successfully before treating automated scanning as operational. Production database validation, SQLite permission tests, desktop WebView behavior, MFA, audit persistence, and deployment-specific controls require their own verification. Deployment-specific TLS, role grants, storage permissions, backup encryption, and restore drills remain operational tasks.
+The authorization coverage tests were reported passing by the developer. Session-policy and session-management tests must pass in CI before treating this control as verified. The new vulnerability workflow and Dependabot configuration have been committed; their first runs must complete successfully before treating automated scanning as operational. Production database validation, SQLite permission tests, desktop WebView behavior, MFA, audit persistence, and deployment-specific controls require their own verification. Deployment-specific TLS, role grants, storage permissions, backup encryption, and restore drills remain operational tasks.
