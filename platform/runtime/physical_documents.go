@@ -23,6 +23,31 @@ func (r *Runtime) physicalDefinition(resource string) (metadata.Definition, erro
 	return published.Definition, nil
 }
 
+// resolveNewDocumentName validates whether a new document name is caller-supplied
+// or generated from its DocType naming rule.
+func (r *Runtime) resolveNewDocumentName(resource, requested string) (metadata.Definition, string, error) {
+	definition, err := r.physicalDefinition(resource)
+	if err != nil {
+		return metadata.Definition{}, "", err
+	}
+	if definition.IsSingle {
+		return definition, definition.Name, nil
+	}
+	name := strings.TrimSpace(requested)
+	switch definition.NamingRule {
+	case "series", "field", "hash":
+		if name != "" {
+			return metadata.Definition{}, "", errors.New("document name is generated automatically for this DocType")
+		}
+		return definition, "", nil
+	default:
+		if name == "" {
+			return metadata.Definition{}, "", errors.New("document name is required")
+		}
+		return definition, name, nil
+	}
+}
+
 func (r *Runtime) resolveDocumentName(resource, requested string) (metadata.Definition, string, error) {
 	definition, err := r.physicalDefinition(resource)
 	if err != nil {
