@@ -12,9 +12,11 @@ This document separates protections visible in the code from controls that still
 - The public HTTP route allowlist is restricted to `GET /healthz` and `POST /api/v1/auth/login`. Obsolete Jobs exceptions were removed.
 - Background job listing, enqueueing, inspection, cancellation, and schedule management are restricted to users with the built-in Administrator role.
 - DocType validation and migration-plan endpoints are restricted to Administrators; publishing already had this restriction.
-- API responses receive `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and `Cache-Control: no-store`.
+- HTTP API responses receive `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and `Cache-Control: no-store`.
+- The embedded Wails frontend receives a restrictive Content Security Policy and browser security headers from the asset-server middleware.
+- Desktop bearer tokens are held in frontend module memory rather than persisted in WebView storage; browser sessions continue using `sessionStorage`.
 - HTTP server defaults now include read-header, read, write, and idle timeouts plus a 32 KiB maximum header size.
-- Unit tests cover login throttling, allowlist behavior, and security response headers.
+- Unit tests cover login throttling, allowlist behavior, HTTP security headers, and the desktop asset CSP/security headers.
 
 ## Existing protections confirmed by source review
 
@@ -24,7 +26,7 @@ This document separates protections visible in the code from controls that still
 - Password changes revoke all sessions in the same database transaction as the password update.
 - HTTP routes authenticate using bearer sessions; the public allowlist is explicit.
 - Runtime document/method calls derive roles from the authenticated database user, not request-body role values.
-- The frontend stores the bearer token in `sessionStorage`, not `localStorage`.
+- Browser sessions store bearer tokens in `sessionStorage`, not `localStorage`; the desktop frontend keeps its token in module memory to reduce token extraction through WebView storage.
 - Document request bodies have a 1 MiB limit and reject unknown/trailing JSON fields.
 
 ## High-priority verification still required
@@ -38,7 +40,7 @@ This document separates protections visible in the code from controls that still
 7. **Dependency and build security:** run Go vulnerability scanning and dependency review; pin and review CI actions; verify frontend dependency audit and lockfile integrity.
 8. **Data protection and operations:** verify database/file permissions, backup encryption and restore procedures, secret handling, production logging, and patch/upgrade policy.
 9. **Session policy:** review 24-hour session lifetime, concurrent session controls, and whether idle timeout or administrative session revocation is required.
-10. **Browser security:** review the complete frontend for XSS sinks and unsafe HTML rendering. `sessionStorage` limits persistence but does not protect tokens from script execution in the same origin.
+10. **Browser security:** review the complete frontend for XSS sinks and unsafe HTML rendering. The desktop CSP reduces script injection risk, but does not replace an XSS review; an active script can still perform actions through the authenticated desktop bridge.
 
 ## Not claimed as implemented
 
