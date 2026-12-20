@@ -13,6 +13,9 @@ export interface DocField {
   options?: string | string[] | LinkOption[];
   required?: boolean;
   readOnly?: boolean;
+  hidden?: boolean;
+  dependsOn?: string;
+  dependsOnValue?: string;
   disabled?: boolean;
   placeholder?: string;
   description?: string;
