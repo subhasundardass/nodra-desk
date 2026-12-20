@@ -1894,3 +1894,324 @@ textarea {
     box-sizing: border-box;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Design system · Stage 1: application shell and navigation
+   -------------------------------------------------------------------------- */
+.app-shell {
+  color: var(--text-primary);
+  background: var(--surface-app);
+}
+
+.sidebar {
+  width: 236px;
+  padding: 12px 9px 10px;
+  border-right: 1px solid var(--border-default);
+  background: #f7f8fa;
+  box-shadow: 1px 0 3px rgba(24, 39, 56, 0.035);
+  transition: width 160ms ease, padding 160ms ease;
+}
+
+.brand {
+  min-height: 46px;
+  gap: 10px;
+  margin: 0 1px 12px;
+  padding: 3px 7px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.brand-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 4px;
+  background: linear-gradient(145deg, #0872c9, #004f99);
+  box-shadow: 0 1px 2px rgba(0, 55, 105, 0.2);
+  font-size: 19px;
+}
+
+.brand-copy strong {
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.brand-copy small {
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.sidebar-section {
+  padding-top: 10px;
+  border-top-color: var(--border-subtle);
+}
+
+.sidebar-label,
+.sidebar-tree-heading {
+  color: #7a8794;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+
+.sidebar-label { padding: 0 9px 6px; }
+.sidebar-tree-heading { padding: 13px 9px 6px; }
+
+.primary-nav { gap: 3px; }
+
+.nav-link {
+  position: relative;
+  min-height: 32px;
+  gap: 9px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  color: #536171;
+  font-size: 12px;
+  font-weight: 500;
+  transition: color 120ms ease, background 120ms ease, border-color 120ms ease;
+}
+
+.nav-link:hover {
+  border-color: #e4e9ef;
+  color: #263746;
+  background: #eef2f6;
+}
+
+.nav-link.active {
+  border-color: #d5e5f5;
+  color: var(--brand-ink);
+  background: #e8f2fc;
+  font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--brand);
+}
+
+.nav-symbol {
+  width: 17px;
+  font-size: 15px;
+  opacity: 0.88;
+}
+
+.tree-menu {
+  padding: 0 2px;
+  scrollbar-color: #cbd3dc transparent;
+  scrollbar-width: thin;
+}
+
+.tree-menu-children {
+  margin: 2px 0 3px;
+  padding-left: 14px;
+  border-left: 1px solid #e0e6ec;
+  margin-left: 8px;
+}
+
+.tree-menu-row { min-height: 29px; }
+
+.tree-menu-toggle,
+.tree-menu-toggle-placeholder {
+  width: 18px;
+  height: 27px;
+  flex-basis: 18px;
+  color: #83909d;
+  border-radius: 3px;
+}
+
+.tree-menu-toggle:hover {
+  color: var(--text-primary);
+  background: #e9eef3;
+}
+
+.tree-menu-item {
+  height: 28px;
+  gap: 8px;
+  padding: 0 7px;
+  border-radius: 3px;
+  color: #4c5b69;
+  font-size: 12px;
+  transition: color 120ms ease, background 120ms ease, border-color 120ms ease;
+}
+
+.tree-menu-item:not(:disabled):hover {
+  color: #263746;
+  background: #edf1f5;
+}
+
+.tree-menu-item.selected {
+  border-color: #d5e5f5;
+  color: var(--brand-ink);
+  background: #e8f2fc;
+  font-weight: 600;
+}
+
+.tree-menu-icon {
+  color: #7b8997;
+  stroke-width: 1.8;
+}
+
+.tree-menu-item.selected .tree-menu-icon { color: var(--brand); }
+
+.sidebar-bottom {
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.workspace-card {
+  gap: 9px;
+  padding: 8px;
+  border: 1px solid #e0e6ec;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(24, 39, 56, 0.035);
+}
+
+.workspace-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 3px;
+  background: #e8f2fc;
+  color: var(--brand-ink);
+  font-size: 10px;
+}
+
+.workspace-copy strong {
+  color: #354454;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.workspace-copy small { color: #84909c; font-size: 10px; }
+.workspace-state { background: #29945a; box-shadow: 0 0 0 3px #e8f5ed; }
+.sidebar-version {
+  margin: 11px 8px 0;
+  color: #929ca6;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+}
+
+.app-main {
+  margin-left: 236px;
+  background: var(--surface-app);
+}
+
+.topbar {
+  height: 40px;
+  flex-basis: 40px;
+  gap: 12px;
+  padding: 0 18px 0 14px;
+  border-bottom: 1px solid #dce2e8;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 1px 2px rgba(24, 39, 56, 0.035);
+}
+
+.sidebar-toggle {
+  width: 29px;
+  height: 29px !important;
+  flex-basis: 29px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  color: #657383;
+}
+
+.sidebar-toggle:hover {
+  border-color: #dce5ed;
+  color: var(--brand-ink);
+  background: #f1f5f9;
+}
+
+.topbar-context {
+  min-width: 0;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.topbar-product {
+  color: #718091;
+  font-weight: 500;
+}
+
+.topbar-divider { color: #c1c9d1; }
+
+.topbar-current {
+  overflow: hidden;
+  color: #344454;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topbar-account-trigger {
+  min-height: 31px;
+  gap: 7px;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  color: #435261;
+  font-size: 12px;
+}
+
+.topbar-account-trigger:hover,
+.topbar-account-trigger[aria-expanded="true"] {
+  border-color: #dce5ed;
+  color: var(--brand-ink);
+  background: #f5f8fb;
+}
+
+.account-menu {
+  border: 1px solid #d8e0e8;
+  border-radius: 4px;
+  box-shadow: var(--shadow-menu);
+}
+
+.page-content {
+  background: var(--surface-app);
+}
+
+.app-shell.sidebar-collapsed .sidebar {
+  width: 52px;
+  padding-right: 6px;
+  padding-left: 6px;
+}
+
+.app-shell.sidebar-collapsed .app-main { margin-left: 52px; }
+
+.app-shell.sidebar-collapsed .brand {
+  min-height: 42px;
+  margin-right: 0;
+  margin-left: 0;
+  padding: 2px 0 10px;
+}
+
+.app-shell.sidebar-collapsed .brand-mark {
+  width: 32px;
+  height: 32px;
+}
+
+.app-shell.sidebar-collapsed .tree-menu-item {
+  width: 36px;
+  height: 30px;
+  border-radius: 3px;
+}
+
+.app-shell.sidebar-collapsed .tree-menu-item.selected {
+  box-shadow: inset 2px 0 0 var(--brand);
+}
+
+@media (max-width: 1100px) {
+  .app-shell.sidebar-collapsed .sidebar { width: 52px; }
+  .app-shell.sidebar-collapsed .app-main { margin-left: 52px; }
+}
+
+@media (max-width: 760px) {
+  .sidebar {
+    padding: 12px 8px 10px;
+    background: #f7f8fa;
+  }
+  .topbar { padding-right: 12px; padding-left: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar, .nav-link, .tree-menu-item { transition: none; }
+}
