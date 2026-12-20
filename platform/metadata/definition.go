@@ -43,6 +43,9 @@ type Field struct {
 	Options          any    `json:"options,omitempty"`
 	Required         bool   `json:"reqd,omitempty"`
 	ReadOnly         bool   `json:"read_only,omitempty"`
+	Hidden           bool   `json:"hidden,omitempty"`
+	DependsOn        string `json:"depends_on,omitempty"`
+	DependsOnValue   string `json:"depends_on_value,omitempty"`
 	InListView       bool   `json:"in_list_view,omitempty"`
 	InStandardFilter bool   `json:"in_standard_filter,omitempty"`
 	Precision        *int   `json:"precision,omitempty"`
@@ -269,6 +272,18 @@ func (d Definition) Validate() error {
 			}
 		}
 
+		if field.DependsOn != "" {
+			if !fieldNames[field.DependsOn] && !hasFieldName(d.Fields, field.DependsOn) {
+				add(path+".depends_on", "must refer to another declared field")
+			} else if field.DependsOn == field.Fieldname {
+				add(path+".depends_on", "cannot depend on itself")
+			}
+		}
+
+		if field.DependsOnValue != "" && field.DependsOn == "" {
+			add(path+".depends_on_value", "requires depends_on")
+		}
+
 		if field.Precision != nil &&
 			(field.Fieldtype != "Float" && field.Fieldtype != "Currency" ||
 				*field.Precision < 0 || *field.Precision > 12) {
@@ -353,6 +368,15 @@ func (d Definition) Validate() error {
 	}
 
 	return nil
+}
+
+func hasFieldName(fields []Field, name string) bool {
+	for _, field := range fields {
+		if field.Fieldname == name {
+			return true
+		}
+	}
+	return false
 }
 
 // hasDuplicates reports whether a string slice contains duplicate values.
