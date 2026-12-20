@@ -84,6 +84,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
   const [documentName, setDocumentName] = useState("");
   const [docStatus, setDocStatus] = useState(0);
   const [isExisting, setIsExisting] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: "success" | "error"; message: string } | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -140,6 +141,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
 
   function updateValue(fieldname: string, value: unknown) {
     setValues((current) => ({ ...current, [fieldname]: value }));
+    setIsDirty(true);
     setFieldErrors((current) => {
       const next = { ...current };
       delete next[fieldname];
@@ -159,6 +161,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
     setIsExisting(false);
     setFeedback(null);
     setFieldErrors({});
+    setIsDirty(false);
   }
 
   async function loadDocument(targetName = documentName) {
@@ -176,12 +179,14 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
       setValues(document.values ?? {});
       setDocStatus(document.docstatus ?? 0);
       setIsExisting(true);
+      setIsDirty(false);
       setFeedback({ kind: "success", message: "Document loaded." });
     } catch (error) {
       if (definition?.is_single && error instanceof ApiError && error.status === 404) {
         setValues(initialValues(definition.fields));
         setDocStatus(0);
         setIsExisting(false);
+        setIsDirty(false);
         setFeedback({
           kind: "success",
           message: "No saved settings found. Complete the fields and save to create them.",
@@ -336,11 +341,13 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
     try {
       if (isExisting) {
         await updateDocument(activeName, name, writableValues);
+        setIsDirty(false);
         setFeedback({ kind: "success", message: "Document saved." });
       } else {
         const createdName = await createDocument(activeName, name, writableValues);
         setDocumentName(createdName);
         setIsExisting(true);
+        setIsDirty(false);
         setFeedback({ kind: "success", message: "Document created and saved." });
       }
       void queryClient.invalidateQueries({ queryKey: ["documents", activeName] });
@@ -448,7 +455,12 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
                 <h2><FileText size={16} /> {definition.name}</h2>
                 <p>{definition.description || `Module: ${definition.module}`}</p>
               </div>
-              <span className="document-status">{statusLabel(docStatus)}</span>
+              <div className="metadata-form-heading-status">
+                <span className={`document-status document-status-${docStatus === 1 ? "submitted" : docStatus === 2 ? "cancelled" : "draft"}`}>{statusLabel(docStatus)}</span>
+                <span className={`document-save-state${isDirty ? " is-dirty" : ""}`}>
+                  {isDirty ? "Unsaved changes" : isExisting ? "Saved" : "New document"}
+                </span>
+              </div>
             </div>
 
             {showDocumentList && !definition.is_single ? (
@@ -471,7 +483,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
                 <Input
                   id="document-name"
                   value={documentName}
-                  onChange={(event) => setDocumentName(event.target.value)}
+                  onChange={(event) => { setDocumentName(event.target.value); setIsDirty(true); }}
                   placeholder={
                     definition.naming_rule === "series" ? "Generated automatically when saved" :
                     definition.naming_rule === "field" ? `Generated from ${definition.naming_field ?? "configured field"}` :
@@ -550,7 +562,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
               </div>
             </section>
             {feedback ? (
-              <p className={feedback.kind === "error" ? "metadata-form-error" : "inline-document-feedback"} role="status">
+              <p className={`metadata-form-feedback metadata-form-feedback-${feedback.kind}`} role="status">
                 {feedback.kind === "error" ? <AlertCircle size={14} /> : <Check size={14} />}
                 {feedback.message}
               </p>
