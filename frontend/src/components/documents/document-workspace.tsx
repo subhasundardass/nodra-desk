@@ -192,12 +192,12 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
   }
 
   async function saveDocument() {
-    const usesSeries = definition?.naming_rule === "series";
-    if (!definition || (!definition.is_single && !usesSeries && !documentName.trim())) {
+    const usesAutomaticName = ["series", "field", "hash"].includes(definition?.naming_rule ?? "");
+    if (!definition || (!definition.is_single && !usesAutomaticName && !documentName.trim())) {
       setFeedback({ kind: "error", message: "Document name is required." });
       return;
     }
-    const name = definition.is_single ? definition.name : usesSeries && !isExisting ? "" : documentName.trim();
+    const name = definition.is_single ? definition.name : usesAutomaticName && !isExisting ? "" : documentName.trim();
     const nextErrors: Record<string, string> = {};
     for (const field of definition.fields) {
       if (field.read_only || !isFieldVisible(field, values)) continue;
@@ -421,11 +421,16 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
                   id="document-name"
                   value={documentName}
                   onChange={(event) => setDocumentName(event.target.value)}
-                  placeholder={definition.naming_rule === "series" ? "Generated automatically when saved" : "Enter document ID"}
-                  disabled={busy || isExisting || definition.is_single || definition.naming_rule === "series"}
+                  placeholder={
+                    definition.naming_rule === "series" ? "Generated automatically when saved" :
+                    definition.naming_rule === "field" ? `Generated from ${definition.naming_field ?? "configured field"}` :
+                    definition.naming_rule === "hash" ? "Generated automatically when saved" :
+                    "Enter document ID"
+                  }
+                  disabled={busy || isExisting || definition.is_single || ["series", "field", "hash"].includes(definition.naming_rule ?? "")}
                 />
               </div>
-              {definition.naming_rule !== "series" ? (
+              {!["series", "field", "hash"].includes(definition.naming_rule ?? "") ? (
                 <Button type="button" variant="outline" disabled={busy || !documentName.trim()} onClick={() => void loadDocument()}>
                   <Search size={14} /> Load
                 </Button>
@@ -493,7 +498,11 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
                   ? "Single DocType · Complete the settings and save."
                   : definition.naming_rule === "series"
                   ? "New document · The document number will be generated automatically when saved."
-                  : "New document · Enter a document name, complete the required fields and save."}
+                  : definition.naming_rule === "field"
+                    ? `New document · The document name will be taken from ${definition.naming_field ?? "the configured field"}.`
+                    : definition.naming_rule === "hash"
+                      ? "New document · A unique document ID will be generated automatically when saved."
+                      : "New document · Enter a document name, complete the required fields and save."}
             </p>
           </>
         ) : null}
