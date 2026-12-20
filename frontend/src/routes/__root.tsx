@@ -97,6 +97,7 @@ function RootComponent() {
     pathname === "/form-components" ||
     pathname === "/form" ||
     pathname === "/resources" ||
+    pathname === "/documents" ||
     pathname === "/doctype-manager" ||
     pathname === "/doctype-form" ||
     pathname === "/doctype-detail"
