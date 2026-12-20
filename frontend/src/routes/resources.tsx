@@ -24,7 +24,7 @@ function ResourcesPage() {
       <WorkspaceHeader
         eyebrow="WORKSPACE / APPLICATION RESOURCES"
         title="Resources"
-        description="Browse published DocTypes and open their document workspace."
+        description="Browse published DocTypes and open their document lists or single settings."
       />
 
       <WorkspaceSection className="workspace-form-panel">
@@ -73,11 +73,11 @@ function ResourcesPage() {
                     <td>{definition.is_single ? "Single" : "Document"}</td>
                     <td>
                       <Link
-                        to="/doctype-form"
-                        search={{ doctype: definition.name }}
+                        to={definition.is_single ? "/doctype-form" : "/documents"}
+                        search={definition.is_single ? { doctype: definition.name } : { doctype: definition.name }}
                         className="font-medium text-[#005fb8] hover:underline"
                       >
-                        Open workspace
+                        {definition.is_single ? "Open settings" : "Browse documents"}
                       </Link>
                       <span className="ml-2 text-[10px] text-[#777]">v{version}</span>
                     </td>
