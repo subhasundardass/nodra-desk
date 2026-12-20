@@ -39,12 +39,12 @@ func TestSearchLinkOptionsForDefinitionKeepsNonSearchableTitleForDisplay(t *test
 	}
 
 	definition := metadata.Definition{
-		Name:     "Party",
-		Module:   "Testing",
-		IsSingle: true,
+		Name:   "Party",
+		Module: "Testing",
 		Fields: []metadata.Field{
 			{Fieldname: "title", Label: "Title", Fieldtype: "Data"},
 			{Fieldname: "payload", Label: "Payload", Fieldtype: "JSON"},
+			{Fieldname: "items", Label: "Items", Fieldtype: "Table", Options: "Party Item"},
 		},
 		SearchFields: []string{"title"},
 		TitleField:   "payload",
