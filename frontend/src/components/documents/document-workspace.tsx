@@ -354,6 +354,9 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
 
           }
         }
+        if (Object.keys(nextErrors).some((key) => key.startsWith(`${field.fieldname}.`))) {
+          nextErrors[field.fieldname] ??= "One or more child table values need attention.";
+        }
       } catch (error) {
         nextErrors[field.fieldname] = getApiErrorMessage(
           error,
