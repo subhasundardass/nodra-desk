@@ -139,7 +139,7 @@ func (p *Planner) Plan(
 			oldColumn.Nullable != column.Nullable ||
 			oldColumn.Unique != column.Unique ||
 			oldColumn.PrimaryKey != column.PrimaryKey ||
-			!defaultsEqual(oldColumn.Default, column.Default) {
+			!defaultsEqual(oldColumn.Default, column.Default, existing.Dialect) {
 
 			plan.Operations = append(plan.Operations, MigrationOperation{
 				Kind:       OperationAlterColumn,
@@ -346,11 +346,129 @@ func sqliteAffinity(dataType DataType) string {
 	}
 }
 
-// defaultsEqual compares metadata defaults with defaults returned by SQL
-// introspection. SQLite returns SQL literals (for example, 'Draft' or (1)),
-// while metadata contains their decoded Go values.
-func defaultsEqual(a, b any) bool {
-	return normalizeDefault(a) == normalizeDefault(b)
+// defaultsEqual compares metadata defaults with values returned by the
+// database introspector. Each dialect has its own SQL literal representation.
+func defaultsEqual(a, b any, dialect Dialect) bool {
+	switch dialect {
+	case DialectPostgres:
+		return normalizePostgresDefault(a) == normalizePostgresDefault(b)
+	default:
+		return normalizeDefault(a) == normalizeDefault(b)
+	}
+}
+
+// normalizePostgresDefault handles PostgreSQL's deparser output for simple
+// defaults. PostgreSQL commonly appends casts to literals, for example
+// 'Draft'::text, '2025-01-01'::date, or '{}'::jsonb. Only known literal casts
+// are removed; expressions such as nextval(...) and now() remain expressions.
+func normalizePostgresDefault(value any) string {
+	switch v := value.(type) {
+	case nil:
+		return "null"
+	case bool:
+		if v {
+			return "bool:true"
+		}
+		return "bool:false"
+	case int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64,
+		float32, float64:
+		return normalizeDefaultNumber(fmt.Sprint(v))
+	case string:
+		return normalizePostgresDefaultString(v)
+	default:
+		return fmt.Sprintf("%T:%v", value, value)
+	}
+}
+
+func normalizePostgresDefaultString(value string) string {
+	value = strings.TrimSpace(value)
+	for len(value) >= 2 && value[0] == '(' && value[len(value)-1] == ')' &&
+		hasBalancedOuterParentheses(value) {
+		value = strings.TrimSpace(value[1 : len(value)-1])
+	}
+
+	if castAt := strings.LastIndex(value, "::"); castAt > 0 {
+		literal := strings.TrimSpace(value[:castAt])
+		castType := strings.ToLower(strings.TrimSpace(value[castAt+2:]))
+		if isPostgresLiteralCast(castType) {
+			if unquoted, ok := unquoteSQLStringLiteral(literal); ok {
+				switch castType {
+				case "boolean", "bool":
+					switch strings.ToLower(unquoted) {
+					case "true", "t", "yes", "y", "on", "1":
+						return "bool:true"
+					case "false", "f", "no", "n", "off", "0":
+						return "bool:false"
+					}
+				case "smallint", "integer", "bigint", "numeric", "decimal",
+					"real", "double precision":
+					if number := normalizeDefaultNumber(unquoted); strings.HasPrefix(number, "number:") {
+						return number
+					}
+				}
+				return "string:" + unquoted
+			}
+			if strings.EqualFold(literal, "null") {
+				return "null"
+			}
+			if (castType == "boolean" || castType == "bool") &&
+				(strings.EqualFold(literal, "true") || strings.EqualFold(literal, "false")) {
+				return "bool:" + strings.ToLower(literal)
+			}
+			if number := normalizeDefaultNumber(literal); strings.HasPrefix(number, "number:") &&
+				isPostgresNumericCast(castType) {
+				return number
+			}
+		}
+	}
+
+	if unquoted, ok := unquoteSQLStringLiteral(value); ok {
+		return "string:" + unquoted
+	}
+
+	switch strings.ToUpper(value) {
+	case "TRUE":
+		return "bool:true"
+	case "FALSE":
+		return "bool:false"
+	case "NULL":
+		return "null"
+	}
+	if number := normalizeDefaultNumber(value); strings.HasPrefix(number, "number:") {
+		return number
+	}
+
+	return "postgres-expression:" + value
+}
+
+func isPostgresLiteralCast(castType string) bool {
+	switch castType {
+	case "text", "character varying", "character", "varchar", "char",
+		"date", "timestamp without time zone", "timestamp with time zone",
+		"timestamptz", "json", "jsonb", "boolean", "bool",
+		"smallint", "integer", "bigint", "numeric", "decimal",
+		"real", "double precision":
+		return true
+	default:
+		return false
+	}
+}
+
+func isPostgresNumericCast(castType string) bool {
+	switch castType {
+	case "smallint", "integer", "bigint", "numeric", "decimal", "real", "double precision":
+		return true
+	default:
+		return false
+	}
+}
+
+// unquoteSQLStringLiteral decodes one complete SQL single-quoted string.
+func unquoteSQLStringLiteral(value string) (string, bool) {
+	if len(value) < 2 || value[0] != '\'' || value[len(value)-1] != '\'' {
+		return "", false
+	}
+	return strings.ReplaceAll(value[1:len(value)-1], "''", "'"), true
 }
 
 func normalizeDefault(value any) string {
