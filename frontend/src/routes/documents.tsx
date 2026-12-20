@@ -60,7 +60,7 @@ function DocumentsPage() {
               <Link
                 to="/doctype-form"
                 search={{ doctype: activeName, name: undefined }}
-                className="erp-toolbar-button documents-new-button"
+                className="erp-button erp-button--primary documents-new-button"
               >
                 <FilePlus2 size={14} /> New document
               </Link>
