@@ -1,0 +1,25 @@
+{
+  "name": "TestDocument",
+  "module": "Custom",
+  "description": "Test document for development",
+  "fields": [
+    {
+      "fieldname": "title",
+      "label": "Title",
+      "fieldtype": "Data",
+      "reqd": true
+    },
+    {
+      "fieldname": "description",
+      "label": "Description",
+      "fieldtype": "Text"
+    },
+    {
+      "fieldname": "status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "options": ["Open", "In Progress", "Completed"],
+      "default": "Open"
+    }
+  ]
+}
