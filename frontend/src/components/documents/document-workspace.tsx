@@ -245,11 +245,12 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
           nextErrors[field.fieldname] = `${field.label} must reference a child DocType.`;
           continue;
         }
-        const requiredFields = child.definition.fields.filter(
-          (childField) => childField.reqd && !childField.read_only && childField.fieldtype !== "Table" && isFieldVisible(childField, row),
-        );
         for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
           const row = rows[rowIndex] as Record<string, unknown>;
+          const requiredFields = child.definition.fields.filter(
+            (childField) => childField.reqd && !childField.read_only &&
+              childField.fieldtype !== "Table" && isFieldVisible(childField, row),
+          );
           const missing = requiredFields.find((childField) => {
             const value = row[childField.fieldname];
             return value === null || value === undefined || value === "" ||
