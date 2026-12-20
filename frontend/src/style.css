@@ -1723,7 +1723,7 @@ input[type="number"],
 .document-list-heading p { font-size: 11px; }
 .document-list-search-input { font-size: 12px !important; }
 .document-list-tools > button { font-size: 11px; }
-.document-list-table th { font-size: 11px; }
+/* Header typography is inherited from the shared .erp-data-table contract. */
 .document-list-table td { font-size: 12px; }
 .document-list-record-link { font-size: 12px; }
 .document-list-status { font-size: 11px; }
