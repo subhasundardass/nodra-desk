@@ -66,6 +66,9 @@ func (s *Server) getDocType(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) validateDocType(w http.ResponseWriter, r *http.Request) {
+	if !requireAdministrator(w, r) {
+		return
+	}
 	var definition metadata.Definition
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&definition); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid DocType JSON"})
@@ -80,6 +83,9 @@ func (s *Server) validateDocType(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) planDocTypeMigration(w http.ResponseWriter, r *http.Request) {
+	if !requireAdministrator(w, r) {
+		return
+	}
 	var definition metadata.Definition
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&definition); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid DocType JSON"})
