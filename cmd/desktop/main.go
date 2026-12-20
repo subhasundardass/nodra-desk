@@ -51,7 +51,7 @@ func main() {
 
 	wailsApp := application.New(application.Options{
 		Name:   cfg.App.Name,
-		Assets: application.AssetOptions{Handler: frontendassets.Handler()},
+		Assets: application.AssetOptions{\n\t\t\tHandler:   frontendassets.Handler(),\n\t\t\tMiddleware: desktop.AssetSecurityHeaders,\n\t\t},
 		Services: []application.Service{
 			application.NewService(desktopService),
 		},
