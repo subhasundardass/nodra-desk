@@ -1,6 +1,6 @@
-import { BriefcaseBusiness, FileInput, FileText, House, Database, type LucideIcon } from "lucide-react";
+import { BriefcaseBusiness, FileInput, FileText, House, Database, Layers3, type LucideIcon } from "lucide-react";
 
-export type AppRoute = "/" | "/form-components" | "/form" | "/doctype-form" | "/resources";
+export type AppRoute = "/" | "/form-components" | "/form" | "/doctype-form" | "/resources" | "/doctype-manager";
 
 export interface NavigationDefinition {
   id: string;
@@ -19,6 +19,7 @@ export const navigationDefinition: NavigationDefinition[] = [
       { id: "overview", label: "Overview", icon: House, to: "/" },
       { id: "form-components", label: "Form components", icon: FileInput, to: "/form-components" },
       { id: "document-form", label: "Form", icon: FileText, to: "/form" },
+      { id: "doctype-manager", label: "DocType Manager", icon: Layers3, to: "/doctype-manager" },
       { id: "resources", label: "Resources", icon: Database, to: "/resources" },
       { id: "doctype-form", label: "DocType form", icon: FileText, to: "/doctype-form" },
     ],
@@ -36,6 +37,5 @@ export function findActiveNavigation(pathname: string): NavigationDefinition | u
     }
     return undefined;
   }
-
   return find(navigationDefinition);
 }

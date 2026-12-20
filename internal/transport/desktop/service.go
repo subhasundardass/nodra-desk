@@ -13,6 +13,7 @@ import (
 type Service struct {
 	auth     *platformauth.Service
 	metadata *metadata.Service
+	catalog  *metadata.Catalog
 	runtime  *platformruntime.Runtime
 }
 
@@ -25,6 +26,7 @@ func NewService(
 		auth:     authService,
 		runtime:  runtimeService,
 		metadata: metadataService,
+		catalog: metadata.NewCatalog(""),
 	}
 }
 
@@ -82,6 +84,43 @@ func (s *Service) GetDocTypes(ctx context.Context, token string) ([]metadata.Ver
 		return nil, errors.New("metadata service is required")
 	}
 	return s.metadata.ListPublished(), nil
+}
+
+func (s *Service) GetDocTypeCatalog(ctx context.Context, token string) ([]metadata.CatalogEntry, error) {
+	if s.auth == nil {
+		return nil, errors.New("authentication service is required")
+	}
+	if _, err := s.auth.Authenticate(ctx, token); err != nil {
+		return nil, err
+	}
+	if s.metadata == nil || s.catalog == nil {
+		return nil, errors.New("metadata catalog is not configured")
+	}
+	return s.catalog.List(ctx, s.metadata.ListPublished())
+}
+
+func (s *Service) PublishDocType(ctx context.Context, token string, definition metadata.Definition) (metadata.VersionedDefinition, error) {
+	if s.auth == nil {
+		return metadata.VersionedDefinition{}, errors.New("authentication service is required")
+	}
+	user, err := s.auth.Authenticate(ctx, token)
+	if err != nil {
+		return metadata.VersionedDefinition{}, err
+	}
+	isAdministrator := false
+	for _, role := range user.Roles {
+		if role.Name == "Administrator" {
+			isAdministrator = true
+			break
+		}
+	}
+	if !isAdministrator {
+		return metadata.VersionedDefinition{}, errors.New("Administrator role is required to publish DocTypes")
+	}
+	if s.metadata == nil {
+		return metadata.VersionedDefinition{}, errors.New("metadata service is required")
+	}
+	return s.metadata.Publish(ctx, definition)
 }
 
 func (s *Service) GetDocType(ctx context.Context, token, name string) (metadata.VersionedDefinition, error) {

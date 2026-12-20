@@ -44,7 +44,7 @@ function ResourcesPage() {
             {getApiErrorMessage(query.error, "Could not load resources.")}
           </p>
         ) : resources.length === 0 ? (
-          <p className="metadata-form-state">No published resources are available.</p>
+          <p className="metadata-form-state">No published resources are available. <Link to="/doctype-manager" className="font-medium text-[#005fb8] hover:underline">Open DocType Manager</Link> to discover and publish project definitions.</p>
         ) : (
           <div className="max-w-full overflow-x-auto">
             <table className="form-catalogue-table">

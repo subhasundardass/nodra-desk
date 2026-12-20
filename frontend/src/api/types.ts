@@ -37,6 +37,14 @@ export type VersionedDocType = {
   checksum: string;
 };
 
+export type DocTypeCatalogEntry = {
+  path: string;
+  definition?: DocTypeDefinition;
+  status: "draft" | "published" | "invalid" | "update_available" | string;
+  published_version?: number;
+  error?: string;
+};
+
 export type LinkOption = {
   value: string;
   label: string;

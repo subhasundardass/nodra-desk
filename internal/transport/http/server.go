@@ -11,6 +11,7 @@ import (
 
 type Server struct {
 	metadata       *metadata.Service
+	catalog        *metadata.Catalog
 	auth           *platformauth.Service
 	runtime        *platformruntime.Runtime
 	logger         *slog.Logger
@@ -27,17 +28,15 @@ func New(
 	if logger == nil {
 		logger = slog.Default()
 	}
-
 	s := &Server{
 		metadata: m,
-		auth:     a,
-		runtime:  r,
-		logger:   logger,
+		catalog: metadata.NewCatalog(""),
+		auth: a,
+		runtime: r,
+		logger: logger,
 	}
-
 	if len(background) > 0 {
 		s.backgroundJobs = background[0]
 	}
-
 	return s
 }
