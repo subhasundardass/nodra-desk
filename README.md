@@ -32,6 +32,8 @@ The frontend is built as static assets and embedded into the desktop application
 
 Nodra Desk follows a modular-monolith architecture. The desktop and HTTP transports are adapters around the same runtime; they do not own business rules.
 
+![Nodra Desk Architecture](architecture.png)
+
 ```mermaid
 flowchart TD
     UI[React + TypeScript frontend]
