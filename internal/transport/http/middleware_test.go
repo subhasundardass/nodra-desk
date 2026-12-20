@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	platformauth "github.com/incurl/nodra-desk/platform/auth"
-	"time"
 )
 
 func TestLoginRateLimiter(t *testing.T) {
