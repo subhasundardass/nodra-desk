@@ -86,7 +86,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
   const [isExisting, setIsExisting] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [busyAction, setBusyAction] = useState<"save" | "submit" | "cancel" | "delete" | null>(null);
+  const [busyAction, setBusyAction] = useState<"load" | "save" | "submit" | "cancel" | "delete" | null>(null);
   const [feedback, setFeedback] = useState<{ kind: "success" | "error"; message: string } | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const queryClient = useQueryClient();
@@ -175,11 +175,14 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
 
   async function loadDocument(targetName = documentName) {
     const name = definition?.is_single ? definition.name : targetName.trim();
+    if (busy) return;
     if (!activeName || !name) {
       setFeedback({ kind: "error", message: "Enter a document name before loading." });
       return;
     }
+    if (isDirty && !window.confirm("Discard your unsaved changes and load another document?")) return;
     setBusy(true);
+    setBusyAction("load");
     setFeedback(null);
     setFieldErrors({});
     try {
@@ -205,6 +208,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
       }
     } finally {
       setBusy(false);
+      setBusyAction(null);
     }
   }
 
@@ -434,6 +438,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
             id="doctype-selector"
             value={activeName}
             onChange={(event) => {
+              if (isDirty && !window.confirm("Discard your unsaved changes and switch DocType?")) return;
               setSelectedName(event.target.value);
               setValues({});
               setDocumentName("");
@@ -487,7 +492,6 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
                 doctype={activeName}
                 fields={definition.fields}
                 onOpen={(name) => {
-                  setDocumentName(name);
                   void loadDocument(name);
                 }}
               />
@@ -513,7 +517,8 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
               </div>
               {!["series", "field", "hash"].includes(definition.naming_rule ?? "") ? (
                 <Button type="button" variant="outline" disabled={busy || !documentName.trim()} onClick={() => void loadDocument()}>
-                  <Search size={14} /> Load
+                  {busyAction === "load" ? <LoaderCircle size={14} className="animate-spin" /> : <Search size={14} />}
+                  {busyAction === "load" ? "Loading…" : "Load"}
                 </Button>
               ) : null}
               {!definition.is_single ? (
