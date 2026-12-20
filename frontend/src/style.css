@@ -3735,3 +3735,42 @@ table.erp-data-table :focus-visible {
     row-gap: 16px;
   }
 }
+
+
+/* Document actions: consistent controls and clear action-toolbar hierarchy. */
+.metadata-form-panel .metadata-document-actions {
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  row-gap: 9px;
+}
+.metadata-form-panel .metadata-document-actions > button {
+  flex: 0 0 auto;
+  min-height: var(--erp-control-height);
+  white-space: nowrap;
+}
+.metadata-form-panel .metadata-document-actions > button:disabled {
+  cursor: wait;
+  opacity: .62;
+}
+.metadata-form-panel .metadata-document-actions > button:focus-visible {
+  outline: 2px solid #6e9fc7;
+  outline-offset: 2px;
+}
+.metadata-form-panel .metadata-document-actions > div {
+  flex: 1 1 240px;
+  min-width: min(220px, 100%);
+}
+@media (max-width: 760px) {
+  .metadata-form-panel .metadata-document-actions {
+    align-items: flex-end;
+    gap: 8px;
+  }
+  .metadata-form-panel .metadata-document-actions > div {
+    flex: 1 0 100%;
+    min-width: 100%;
+  }
+  .metadata-form-panel .metadata-document-actions > button {
+    flex: 1 1 auto;
+  }
+}
