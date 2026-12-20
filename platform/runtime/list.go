@@ -29,6 +29,7 @@ func (r *Runtime) List(ctx context.Context, request Request, options documents.L
 			allowedFields[field.Fieldname] = true
 		}
 	}
+	allowedFields["name"] = true
 	if options.SortBy == "" {
 		options.SortBy = "name"
 	}
@@ -49,12 +50,18 @@ func (r *Runtime) List(ctx context.Context, request Request, options documents.L
 			return documents.ListResult{}, ErrInvalidRequest
 		}
 		definitionField, exists := findDefinitionField(published.Definition.Fields, field)
+		if field == "name" {
+			definitionField = metadata.Field{Fieldname: "name", Fieldtype: "Data"}
+			exists = true
+		}
 		if !exists {
 			return documents.ListResult{}, ErrInvalidRequest
 		}
-		fieldType, registered := metadata.LookupFieldType(definitionField.Fieldtype)
-		if !registered || !fieldType.Filterable {
-			return documents.ListResult{}, ErrInvalidRequest
+		if field != "name" {
+			fieldType, registered := metadata.LookupFieldType(definitionField.Fieldtype)
+			if !registered || !fieldType.Filterable {
+				return documents.ListResult{}, ErrInvalidRequest
+			}
 		}
 		if len(parts) == 2 {
 			operator := parts[1]
