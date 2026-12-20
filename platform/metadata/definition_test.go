@@ -274,3 +274,19 @@ func TestFieldVisibilityMetadataValidates(t *testing.T) {
 		t.Fatalf("Validate() error = %v, want invalid depends_on reference", err)
 	}
 }
+
+
+func TestNamingSeriesRequiresSinglePlaceholderGroup(t *testing.T) {
+	base := Definition{
+		Name: "SeriesExample", Module: "Testing",
+		NamingRule: "series", NamingSeries: "INVYY#####",
+		Fields: []Field{{Fieldname: "title", Label: "Title", Fieldtype: "Data"}},
+	}
+	if err := base.Validate(); err != nil {
+		t.Fatalf("valid series pattern rejected: %v", err)
+	}
+	base.NamingSeries = "INV-##-##"
+	if err := base.Validate(); err == nil || !strings.Contains(err.Error(), "naming_series") {
+		t.Fatalf("invalid series pattern error = %v, want naming_series validation error", err)
+	}
+}
