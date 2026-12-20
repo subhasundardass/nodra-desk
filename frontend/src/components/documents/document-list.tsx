@@ -238,17 +238,18 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
 
       {Object.entries(appliedFilters).length > 0 ? (
         <div className="flex flex-wrap items-center gap-1 px-3 pb-3" aria-label="Applied filters">
-          {Object.entries(appliedFilters).map(([fieldname, value]) => {
+          {Object.entries(appliedFilters).map(([filterKey, value]) => {
+            const [fieldname, operator = "eq"] = filterKey.split("__");
             const label = fields.find((field) => field.fieldname === fieldname)?.label ?? fieldname;
             return (
               <button
-                key={fieldname}
+                key={filterKey}
                 type="button"
                 className="inline-flex items-center gap-1 border border-[#d6d6d6] bg-[#f5f5f5] px-2 py-1 text-[11px] text-[#444] hover:bg-[#ebebeb]"
                 onClick={() => {
                   setAppliedFilters((current) => {
                     const next = { ...current };
-                    delete next[fieldname];
+                    delete next[filterKey];
                     return next;
                   });
                   setPage(0);
@@ -256,7 +257,7 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
                 aria-label={`Remove ${label} filter`}
                 title={`Remove ${label} filter`}
               >
-                {label}: {value} <span aria-hidden="true">×</span>
+                {label} {operator.toUpperCase()} {value} <span aria-hidden="true">×</span>
               </button>
             );
           })}
