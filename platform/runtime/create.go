@@ -48,7 +48,7 @@ func (r *Runtime) CreateWithResult(ctx context.Context, request Request) (string
 
 	if r.hooks != nil {
 		if err := r.hooks.Run("before_create", &document); err != nil {
-			return fmt.Errorf("before_create hook: %w", err)
+			return "", fmt.Errorf("before_create hook: %w", err)
 		}
 	}
 
