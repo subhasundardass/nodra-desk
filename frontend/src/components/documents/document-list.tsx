@@ -52,6 +52,16 @@ function displayValue(value: unknown, field?: DocTypeFieldDefinition): string {
   }
 }
 
+function selectOptions(field: DocTypeFieldDefinition | undefined): string[] {
+  if (!field || field.fieldtype !== "Select") return [];
+  if (Array.isArray(field.options)) {
+    return field.options.filter((item): item is string => typeof item === "string");
+  }
+  return typeof field.options === "string"
+    ? field.options.split(/\\r?\\n/).map((item) => item.trim()).filter(Boolean)
+    : [];
+}
+
 function statusLabel(status: number): string {
   if (status === 1) return "Submitted";
   if (status === 2) return "Cancelled";
@@ -78,6 +88,8 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
     () => fields.filter((field) => field.in_standard_filter && field.fieldtype !== "Table"),
     [fields],
   );
+  const selectedFilter = filterFields.find((field) => field.fieldname === filterField);
+  const filterOptions = selectOptions(selectedFilter);
 
   const query = useQuery({
     queryKey: ["documents", doctype, search, appliedFilters, sortBy, sortOrder, page],
@@ -162,18 +174,31 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
             <option value="">Select filter</option>
             {filterFields.map((field) => <option key={field.fieldname} value={field.fieldname}>{field.label}</option>)}
           </select>
-          <Input
-            className="max-w-52"
-            aria-label="Filter value"
-            type={filterFields.find((field) => field.fieldname === filterField)?.fieldtype === "Date"
-              ? "date"
-              : ["Int", "Float", "Currency"].includes(filterFields.find((field) => field.fieldname === filterField)?.fieldtype ?? "")
-                ? "number"
-                : "text"}
-            value={filterValue}
-            onChange={(event) => setFilterValue(event.target.value)}
-            placeholder="Filter value"
-          />
+          {selectedFilter?.fieldtype === "Select" ? (
+            <select
+              className="erp-input h-[var(--erp-control-height)] min-w-36 px-2 text-xs"
+              aria-label="Filter value"
+              value={filterValue}
+              onChange={(event) => setFilterValue(event.target.value)}
+            >
+              <option value="">Select value</option>
+              {filterOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+            </select>
+          ) : (
+            <Input
+              className="max-w-52"
+              aria-label="Filter value"
+              type={selectedFilter?.fieldtype === "Date"
+                ? "date"
+                : ["Int", "Float", "Currency"].includes(selectedFilter?.fieldtype ?? "")
+                  ? "number"
+                  : "text"}
+              step={selectedFilter?.fieldtype === "Int" ? "1" : "any"}
+              value={filterValue}
+              onChange={(event) => setFilterValue(event.target.value)}
+              placeholder="Filter value"
+            />
+          )}
           <Button type="button" size="sm" variant="outline" onClick={applyFilter}>Apply</Button>
           <Button
             type="button"
