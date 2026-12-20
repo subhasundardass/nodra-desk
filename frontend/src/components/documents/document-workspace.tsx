@@ -157,7 +157,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
   }
 
   function startNewDocument() {
-    if (!definition) return;
+    if (!definition || busy) return;
     if (isDirty && !window.confirm("Discard your unsaved changes and start a new document?")) return;
     setValues(initialValues(definition.fields));
     setDocumentName(definition.is_single ? definition.name : "");
@@ -169,6 +169,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
   }
 
   function cancelNewDocument() {
+    if (busy) return;
     if (isDirty && !window.confirm("Discard this new document and return to the document list?")) return;
     void navigate({ to: "/documents", search: { doctype: activeName || undefined } });
   }
@@ -213,12 +214,16 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
   }
 
   async function saveDocument() {
+    if (busy) return;
     const usesAutomaticName = ["series", "field", "hash"].includes(definition?.naming_rule ?? "");
     if (!definition || (!definition.is_single && !usesAutomaticName && !documentName.trim())) {
       setFeedback({ kind: "error", message: "Document name is required." });
       return;
     }
     const name = definition.is_single ? definition.name : usesAutomaticName && !isExisting ? "" : documentName.trim();
+    setBusy(true);
+    setBusyAction("save");
+    setFeedback(null);
     const nextErrors: Record<string, string> = {};
     for (const field of definition.fields) {
       if (field.read_only || !isFieldVisible(field, values)) continue;
@@ -339,6 +344,8 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
     if (Object.keys(nextErrors).length) {
       const firstError = definition.fields.find((field) => nextErrors[field.fieldname]);
       setFeedback({ kind: "error", message: firstError ? nextErrors[firstError.fieldname] : "Please correct the highlighted fields." });
+      setBusy(false);
+      setBusyAction(null);
       return;
     }
 
@@ -349,9 +356,6 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
         .filter(([, value]) => value !== undefined),
     );
 
-    setBusy(true);
-    setBusyAction("save");
-    setFeedback(null);
     try {
       if (isExisting) {
         await updateDocument(activeName, name, writableValues);
@@ -374,18 +378,20 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
   }
 
   async function runLifecycleAction(action: "submit" | "cancel" | "delete") {
-    if (!activeName || (!definition?.is_single && !documentName.trim())) return;
+    if (busy || !activeName || (!definition?.is_single && !documentName.trim())) return;
     const name = definition?.is_single ? definition.name : documentName.trim();
     if (action === "submit" && isDirty) {
       setFeedback({ kind: "error", message: "Save your changes before submitting this document." });
       return;
     }
-    const prompts = {
-      submit: "Submit this document? It will become read-only.",
-      cancel: "Cancel this submitted document?",
-      delete: "Permanently delete this draft document?",
-    };
-    if (!window.confirm(prompts[action])) return;
+    const prompt = action === "delete" && isDirty
+      ? "Permanently delete this saved draft and discard your unsaved changes?"
+      : action === "submit"
+        ? "Submit this document? It will become read-only."
+        : action === "cancel"
+          ? "Cancel this submitted document?"
+          : "Permanently delete this draft document?";
+    if (!window.confirm(prompt)) return;
 
     setBusy(true);
     setBusyAction(action);
@@ -404,7 +410,12 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
       } else {
         await deleteDocument(activeName, name);
         void queryClient.invalidateQueries({ queryKey: ["documents", activeName] });
-        startNewDocument();
+        setValues(initialValues(definition?.fields ?? []));
+        setDocumentName(definition?.is_single ? definition.name : "");
+        setDocStatus(0);
+        setIsExisting(false);
+        setIsDirty(false);
+        setFieldErrors({});
         setFeedback({ kind: "success", message: "Document deleted." });
       }
     } catch (error) {
@@ -505,7 +516,11 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
                 <Input
                   id="document-name"
                   value={documentName}
-                  onChange={(event) => { setDocumentName(event.target.value); setIsDirty(true); }}
+                  onChange={(event) => {
+                    setDocumentName(event.target.value);
+                    setIsDirty(true);
+                    setFeedback(null);
+                  }}
                   placeholder={
                     definition.naming_rule === "series" ? "Generated automatically when saved" :
                     definition.naming_rule === "field" ? `Generated from ${definition.naming_field ?? "configured field"}` :
