@@ -134,14 +134,21 @@ export function TableField(props: FieldRendererProps) {
                       if (!isChildFieldVisible(column, row)) return <td key={column.fieldname} />;
                       return (
                         <td key={column.fieldname} className="min-w-40">
-                          <FieldRenderer
-                            field={column}
-                            value={row[column.fieldname]}
-                            onChange={(value) => updateRow(index, column.fieldname, value)}
-                            disabled={disabled}
-                            error={props.rowErrors?.[`${index}.${column.fieldname}`]}
-                            linkSearch={props.linkSearch}
-                          />
+                          <div className="grid min-w-0 gap-1">
+                            <FieldRenderer
+                              field={column}
+                              value={row[column.fieldname]}
+                              onChange={(value) => updateRow(index, column.fieldname, value)}
+                              disabled={disabled}
+                              error={props.rowErrors?.[`${index}.${column.fieldname}`]}
+                              linkSearch={props.linkSearch}
+                            />
+                            {props.rowErrors?.[`${index}.${column.fieldname}`] ? (
+                              <p className="erp-inline-form-message erp-inline-form-error" role="alert">
+                                {props.rowErrors[`${index}.${column.fieldname}`]}
+                              </p>
+                            ) : null}
+                          </div>
                         </td>
                       );
                     }
