@@ -260,3 +260,27 @@ func (s *Service) SearchLinkOptionsForDefinition(ctx context.Context, definition
 	}
 	return s.SearchLinkOptionsPhysical(ctx, definition, query, limit)
 }
+
+
+// CreateWithNameSeries allocates a DocType series number and persists the
+// document atomically. Non-series DocTypes continue through normal creation.
+func (s *Service) CreateWithNameSeries(ctx context.Context, definition metadata.Definition, doc Document) (string, error) {
+	if definition.NamingRule != "series" {
+		if err := s.CreateForDefinition(ctx, definition, doc); err != nil {
+			return "", err
+		}
+		return doc.Name, nil
+	}
+	if s == nil || s.repo == nil {
+		return "", ErrNotConfigured
+	}
+	return s.repo.CreateWithNameSeries(ctx, definition, doc)
+}
+
+// MigrateNameSeries ensures the framework-owned sequence table exists.
+func (s *Service) MigrateNameSeries(ctx context.Context) error {
+	if s == nil || s.repo == nil {
+		return ErrNotConfigured
+	}
+	return s.repo.MigrateNameSeries(ctx)
+}
