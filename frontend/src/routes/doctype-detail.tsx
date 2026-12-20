@@ -134,7 +134,7 @@ function DocTypeDetailPage() {
       <WorkspaceSection className="workspace-form-panel doctype-detail-section">
         <div className="workspace-panel-heading"><div><h2><Layers3 size={15} /> Fields</h2><p>{definition.fields.length} field definitions</p></div></div>
         <div className="max-w-full overflow-x-auto">
-          <table className="form-catalogue-table doctype-detail-table">
+          <table className="form-catalogue-table erp-data-table doctype-detail-table">
             <thead><tr><th>Fieldname</th><th>Label</th><th>Type</th><th>Required</th><th>Read only</th><th>Hidden</th><th>Depends on</th><th>Default</th><th>List view</th><th>Options</th></tr></thead>
             <tbody>
               {definition.fields.map((field) => (
@@ -160,7 +160,7 @@ function DocTypeDetailPage() {
         <div className="workspace-panel-heading"><div><h2><ShieldCheck size={15} /> Role permissions</h2><p>Permissions declared in the project definition</p></div></div>
         {definition.permissions?.length ? (
           <div className="max-w-full overflow-x-auto">
-            <table className="form-catalogue-table doctype-detail-table">
+            <table className="form-catalogue-table erp-data-table doctype-detail-table">
               <thead><tr><th>Role</th><th>Read</th><th>Write</th><th>Create</th><th>Delete</th><th>Submit</th><th>Cancel</th></tr></thead>
               <tbody>{definition.permissions.map((permission) => <tr key={permission.role}><td className="font-medium">{permission.role}</td><td>{flag(permission.read)}</td><td>{flag(permission.write)}</td><td>{flag(permission.create)}</td><td>{flag(permission.delete)}</td><td>{flag(permission.submit)}</td><td>{flag(permission.cancel)}</td></tr>)}</tbody>
             </table>
@@ -174,13 +174,13 @@ function DocTypeDetailPage() {
           <>
             <p className="px-3 py-2 text-sm">State field: <strong>{definition.workflow.state_field}</strong></p>
             <div className="max-w-full overflow-x-auto">
-              <table className="form-catalogue-table doctype-detail-table">
+              <table className="form-catalogue-table erp-data-table doctype-detail-table">
                 <thead><tr><th>State</th><th>Document status</th><th>Initial</th><th>Final</th></tr></thead>
                 <tbody>{definition.workflow.states.map((state) => <tr key={state.state}><td>{state.state}</td><td>{state.doc_status}</td><td>{flag(state.is_initial)}</td><td>{flag(state.is_final)}</td></tr>)}</tbody>
               </table>
             </div>
             <div className="max-w-full overflow-x-auto">
-              <table className="form-catalogue-table doctype-detail-table">
+              <table className="form-catalogue-table erp-data-table doctype-detail-table">
                 <thead><tr><th>From</th><th>Action</th><th>To</th><th>Roles</th></tr></thead>
                 <tbody>{(definition.workflow.transitions ?? []).map((transition, index) => <tr key={`${transition.from}-${transition.action}-${index}`}><td>{transition.from}</td><td>{transition.action}</td><td>{transition.to}</td><td>{transition.roles?.join(", ") || "—"}</td></tr>)}</tbody>
               </table>
