@@ -45,7 +45,7 @@ function DocTypeManagerPage() {
         title="DocType Manager"
         description="Discover project DocType definitions, validate them, and publish them into this workspace."
       />
-      <WorkspaceSection className="workspace-form-panel">
+      <WorkspaceSection className="workspace-form-panel doctype-manager-panel">
         <div className="workspace-panel-heading">
           <div>
             <h2>Project DocTypes</h2>
