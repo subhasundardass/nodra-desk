@@ -8,12 +8,14 @@ export function saveSession(token: string, user: AuthUser, expiresAt: string) {
   sessionStorage.setItem(TOKEN_KEY, token);
   sessionStorage.setItem(USER_KEY, JSON.stringify(user));
   sessionStorage.setItem(EXPIRY_KEY, expiresAt);
+  window.dispatchEvent(new Event("nodra:session-updated"));
 }
 
 export function clearSession() {
   sessionStorage.removeItem(TOKEN_KEY);
   sessionStorage.removeItem(USER_KEY);
   sessionStorage.removeItem(EXPIRY_KEY);
+  window.dispatchEvent(new Event("nodra:session-updated"));
 }
 
 export function readSession(): { token: string; user: AuthUser | null } {
@@ -35,4 +37,5 @@ export function readSession(): { token: string; user: AuthUser | null } {
 
 export function updateSessionUser(user: AuthUser): void {
   sessionStorage.setItem(USER_KEY, JSON.stringify(user));
+  window.dispatchEvent(new Event("nodra:session-updated"));
 }
