@@ -141,7 +141,7 @@ function RootComponent() {
 
   async function signOut() {
     try {
-      if (accountSession.token) await logout(currentSession.token);
+      if (accountSession.token) await logout(accountSession.token);
     } catch {
       // Local sign-out still clears this browser session.
     }
@@ -308,7 +308,7 @@ function RootComponent() {
                   <small>{accountEmail || "Email not available"}</small>
                   <small>
                     {accountSession.user?.roles?.length
-                      ? currentSession.user.roles.join(", ")
+                      ? accountSession.user.roles.join(", ")
                       : "No roles assigned"}
                   </small>
                 </div>
