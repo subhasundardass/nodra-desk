@@ -88,7 +88,8 @@ func (r *Repository) CreateWithNameSeries(ctx context.Context, definition metada
 	}
 	defer tx.Rollback()
 
-	_, key, err := FormatNameSeries(definition.NamingSeries, time.Now().UTC(), 1)
+	now := time.Now().UTC()
+	_, key, err := FormatNameSeries(definition.NamingSeries, now, 1)
 	if err != nil {
 		return "", fmt.Errorf("invalid naming series: %w", err)
 	}
@@ -100,7 +101,7 @@ func (r *Repository) CreateWithNameSeries(ctx context.Context, definition metada
 	if err := tx.QueryRowContext(ctx, statement, definition.Name, key).Scan(&next); err != nil {
 		return "", fmt.Errorf("allocate %s name series: %w", definition.Name, err)
 	}
-	doc.Name, _, err = FormatNameSeries(definition.NamingSeries, time.Now().UTC(), next)
+	doc.Name, _, err = FormatNameSeries(definition.NamingSeries, now, next)
 	if err != nil {
 		return "", err
 	}
@@ -129,7 +130,7 @@ func insertGenericDocument(ctx context.Context, tx *sql.Tx, doc Document, r *Rep
 		r.placeholder(1) + ", " + r.placeholder(2) + ", " + r.placeholder(3) + ", " +
 		r.placeholder(4) + ", " + r.placeholder(5) + ", " + r.placeholder(6) + ", " +
 		r.placeholder(7) + ", " + r.placeholder(8) + ")"
-	if _, err := tx.ExecContext(ctx, statement, doc.Name, doc.DocType, doc.Owner, values, doc.DocStatus, now, now, maxRevision(doc.Revision)); err != nil {
+	if _, err := tx.ExecContext(ctx, statement, doc.Name, doc.DocType, doc.Owner, string(values), doc.DocStatus, now, now, maxRevision(doc.Revision)); err != nil {
 		return fmt.Errorf("create document %s %q: %w", doc.DocType, doc.Name, err)
 	}
 	return nil
