@@ -452,7 +452,7 @@ input:disabled, select:disabled, textarea:disabled {
 .workspace-view-tab { height: 27px !important; gap: 5px; padding: 0 9px; font-size: 12px; font-weight: 500; }
 .workspace-view-tab.active { border-color: #c7d9eb; background: #fff; box-shadow: 0 1px 2px #00000012; }
 .workspace-section { min-width: 0; border: 1px solid var(--border-default); background: var(--surface-panel); box-shadow: var(--shadow-panel); }
-.workspace-form-panel { padding: 11px; }
+.workspace-form-panel { padding: 0; }
 .workspace-panel-heading, .workspace-data-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .workspace-panel-heading { margin-bottom: 10px; }
 .workspace-panel-heading h2, .workspace-data-heading h2 { display: inline-flex; align-items: center; gap: 7px; margin: 0; font-size: 14px; font-weight: 600; line-height: 1.25; white-space: nowrap; }
@@ -2682,21 +2682,8 @@ textarea {
   .document-list-pagination { gap: 8px; }
 }
 
-/* Document list: keep its toolbar inset, but let only the table go full bleed. */
-.metadata-form-panel > .document-list {
-  width: auto;
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-.metadata-form-panel > .document-list .document-list-toolbar {
-  padding-right: 0;
-  padding-left: 0;
-}
-.metadata-form-panel > .document-list .document-list-table-wrap {
-  width: calc(100% + 22px);
-  max-width: none;
-  margin-right: -11px;
-  margin-left: -11px;
-}
+/* Document list layout: the panel and list are edge-to-edge; context owns its inset. */
+.workspace-section.workspace-form-panel { padding: 0; }
+.document-list-context { padding: 11px; }
+.document-list { padding: 0; margin: 0; }
+.document-list-table-wrap { width: 100%; max-width: none; margin: 0; }
