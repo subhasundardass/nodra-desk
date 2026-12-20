@@ -3777,3 +3777,34 @@ table.erp-data-table :focus-visible {
     flex: 1 1 auto;
   }
 }
+
+/* Keep sortable/filterable document headers within the shared ERP table height. */
+.document-list-table.erp-data-table thead th {
+  box-sizing: border-box;
+  height: 34px;
+  padding: 0 9px;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.document-list-table.erp-data-table thead th > div {
+  display: inline-flex;
+  min-height: 0;
+  height: 33px;
+  align-items: center;
+  gap: 4px;
+}
+.document-list-table.erp-data-table .document-list-sort {
+  min-height: 22px;
+  padding: 0 2px;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.document-list-table.erp-data-table .document-column-menu-trigger {
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  padding: 0;
+}
