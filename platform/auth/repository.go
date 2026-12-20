@@ -219,6 +219,37 @@ func (r *Repository) DeleteUserSessions(
 	return nil
 }
 
+// UpdateProfile changes only self-service profile fields and returns the refreshed user.
+func (r *Repository) UpdateProfile(
+	ctx context.Context,
+	userID int,
+	request UpdateProfileRequest,
+) (User, error) {
+	if r == nil || r.client == nil {
+		return User{}, errors.New("authentication database is not configured")
+	}
+	if userID <= 0 {
+		return User{}, errors.New("valid user ID is required")
+	}
+
+	_, err := r.client.User.
+		UpdateOneID(userID).
+		SetName(request.Name).
+		SetPhone(request.Phone).
+		SetTimezone(request.Timezone).
+		SetLanguage(request.Language).
+		SetProfileImage(request.ProfileImage).
+		Save(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return User{}, ErrNotFound
+		}
+		return User{}, fmt.Errorf("update user profile: %w", err)
+	}
+
+	return r.FindUserByID(ctx, userID)
+}
+
 func mapUser(record *ent.User) User {
 	result := User{
 		ID:           record.ID,
