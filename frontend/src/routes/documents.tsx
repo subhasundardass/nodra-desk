@@ -39,34 +39,35 @@ function DocumentsPage() {
         eyebrow="WORKSPACE / BUSINESS RECORDS"
         title="Documents"
         description="Browse and manage records across your published DocTypes."
+        actions={
+          <div className="documents-header-toolbar">
+            <label htmlFor="documents-doctype">DocType</label>
+            <select
+              id="documents-doctype"
+              value={activeName}
+              onChange={(event) => void navigate({ to: "/documents", search: { doctype: event.target.value } })}
+              disabled={query.isLoading || !resources.length}
+            >
+              {resources.map((item) => (
+                <option key={item.definition.name} value={item.definition.name}>
+                  {item.definition.name}
+                </option>
+              ))}
+            </select>
+            {active && <span className="metadata-version">v{active.version}</span>}
+            {active && (
+              <Link
+                to="/doctype-form"
+                search={{ doctype: activeName, name: undefined }}
+                className="inline-flex items-center gap-1 font-medium text-[#005fb8] hover:underline"
+              >
+                <FilePlus2 size={14} /> New document
+              </Link>
+            )}
+          </div>
+        }
       />
       <WorkspaceSection className="workspace-form-panel">
-        <div className="documents-toolbar">
-          <label htmlFor="documents-doctype">DocType</label>
-          <select
-            id="documents-doctype"
-            value={activeName}
-            onChange={(event) => void navigate({ to: "/documents", search: { doctype: event.target.value } })}
-            disabled={query.isLoading || !resources.length}
-          >
-            {resources.map((item) => (
-              <option key={item.definition.name} value={item.definition.name}>
-                {item.definition.name}
-              </option>
-            ))}
-          </select>
-          {active && <span className="metadata-version">v{active.version}</span>}
-          {active && (
-            <Link
-              to="/doctype-form"
-              search={{ doctype: activeName, name: undefined }}
-              className="ml-auto inline-flex items-center gap-1 font-medium text-[#005fb8] hover:underline"
-            >
-              <FilePlus2 size={14} /> New document
-            </Link>
-          )}
-        </div>
-
         {query.isLoading ? (
           <p className="metadata-form-state"><LoaderCircle size={15} className="animate-spin" /> Loading published DocTypes…</p>
         ) : query.isError ? (
