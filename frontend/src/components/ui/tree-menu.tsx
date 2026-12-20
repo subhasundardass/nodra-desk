@@ -1,18 +1,18 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronRight, type LucideIcon } from "lucide-react";
 
 export interface TreeMenuItem { id: string; label: string; icon?: LucideIcon; children?: TreeMenuItem[]; onSelect?: () => void; disabled?: boolean; }
 export interface TreeMenuProps { items: TreeMenuItem[]; selectedId?: string; defaultExpandedIds?: string[]; collapsed?: boolean; ariaLabel?: string; }
 
 export function TreeMenu({ items, selectedId, defaultExpandedIds = [], collapsed = false, ariaLabel = "Navigation tree" }: TreeMenuProps) {
-  const defaultExpandedKey = defaultExpandedIds.join("\u0000");
+  const navRef = useRef<HTMLElement>(null);\n  const defaultExpandedKey = defaultExpandedIds.join("\u0000");
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set(collapsed ? [] : defaultExpandedKey.split("\u0000").filter(Boolean)));
 
   useEffect(() => {
     setExpandedIds(new Set(collapsed ? [] : defaultExpandedKey.split("\u0000").filter(Boolean)));
   }, [collapsed, defaultExpandedKey]);
 
-  function toggleExpanded(id: string) {
+  useEffect(() => {\n    if (!collapsed) return;\n\n    function handlePointerDown(event: PointerEvent) {\n      if (event.target instanceof Node && !navRef.current?.contains(event.target)) {\n        setExpandedIds(new Set());\n      }\n    }\n    function handleKeyDown(event: KeyboardEvent) {\n      if (event.key === "Escape") setExpandedIds(new Set());\n    }\n\n    document.addEventListener("pointerdown", handlePointerDown);\n    document.addEventListener("keydown", handleKeyDown);\n    return () => {\n      document.removeEventListener("pointerdown", handlePointerDown);\n      document.removeEventListener("keydown", handleKeyDown);\n    };\n  }, [collapsed]);\n\n  function toggleExpanded(id: string) {
     setExpandedIds((current) => {
       const next = new Set(current);
       if (next.has(id)) next.delete(id);
@@ -39,7 +39,7 @@ export function TreeMenu({ items, selectedId, defaultExpandedIds = [], collapsed
               aria-selected={selected}
               aria-expanded={hasChildren ? expanded : undefined}
               disabled={item.disabled}
-              onClick={() => hasChildren ? toggleExpanded(item.id) : item.onSelect?.()}
+              onClick={() => {\n                if (hasChildren) {\n                  toggleExpanded(item.id);\n                } else {\n                  if (collapsed) setExpandedIds(new Set());\n                  item.onSelect?.();\n                }\n              }}
             >
               {Icon ? <Icon className="tree-menu-icon" aria-hidden="true" /> : null}
               <span className="tree-menu-label">{item.label}</span>
@@ -52,5 +52,5 @@ export function TreeMenu({ items, selectedId, defaultExpandedIds = [], collapsed
     });
   }
 
-  return <nav className="tree-menu" aria-label={ariaLabel}><ul className="tree-menu-root">{renderItems(items)}</ul></nav>;
+  return <nav ref={navRef} className="tree-menu" aria-label={ariaLabel}><ul className="tree-menu-root">{renderItems(items)}</ul></nav>;
 }
