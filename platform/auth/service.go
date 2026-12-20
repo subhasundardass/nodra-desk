@@ -88,11 +88,19 @@ func (s *Service) Authenticate(ctx context.Context, token string) (User, error) 
 		return User{}, fmt.Errorf("find session: %w", err)
 	}
 
-	if !session.ExpiresAt.After(time.Now()) || !session.User.Active {
+	now := time.Now()
+	if !session.ExpiresAt.After(now) || !SessionAbsoluteExpiry(session.CreatedAt).After(now) || !session.User.Active {
 		_ = s.repo.DeleteSessionByTokenHash(ctx, tokenHash)
 		return User{}, ErrInvalidSession
 	}
 
+	nextExpiry := NewIdleSessionExpiry(now, session.CreatedAt)
+	if err := s.repo.RefreshSessionExpiry(ctx, tokenHash, now, nextExpiry); err != nil {
+		if errors.Is(err, ErrNotFound) {
+			return User{}, ErrInvalidSession
+		}
+		return User{}, fmt.Errorf("refresh session activity: %w", err)
+	}
 	return session.User, nil
 }
 
@@ -117,7 +125,9 @@ func (s *Service) CurrentSession(ctx context.Context, token string) (SessionDTO,
 	}
 
 	return SessionDTO{
+		ID:        session.ID,
 		User:      toUserDTO(user),
+		CreatedAt: session.CreatedAt,
 		ExpiresAt: session.ExpiresAt,
 	}, nil
 }
@@ -140,6 +150,49 @@ func (s *Service) Logout(ctx context.Context, token string) error {
 		return fmt.Errorf("delete session: %w", err)
 	}
 
+	return nil
+}
+
+// ListSessions returns the authenticated user's active sessions, identifying the current one.
+func (s *Service) ListSessions(ctx context.Context, token string) ([]SessionInfoDTO, error) {
+	user, err := s.Authenticate(ctx, token)
+	if err != nil {
+		return nil, err
+	}
+	tokenHash, err := HashSessionToken(token)
+	if err != nil {
+		return nil, ErrInvalidSession
+	}
+	current, err := s.repo.FindSessionByTokenHash(ctx, tokenHash)
+	if err != nil {
+		return nil, fmt.Errorf("find current session: %w", err)
+	}
+	sessions, err := s.repo.ListActiveUserSessions(ctx, user.ID, time.Now())
+	if err != nil {
+		return nil, err
+	}
+	result := make([]SessionInfoDTO, 0, len(sessions))
+	for _, session := range sessions {
+		result = append(result, SessionInfoDTO{
+			ID: session.ID, CreatedAt: session.CreatedAt, ExpiresAt: session.ExpiresAt,
+			Current: session.ID == current.ID,
+		})
+	}
+	return result, nil
+}
+
+// RevokeSession lets a user revoke only a session belonging to their own account.
+func (s *Service) RevokeSession(ctx context.Context, token string, sessionID int) error {
+	user, err := s.Authenticate(ctx, token)
+	if err != nil {
+		return err
+	}
+	if sessionID <= 0 {
+		return errors.New("valid session ID is required")
+	}
+	if err := s.repo.DeleteSessionForUser(ctx, user.ID, sessionID); err != nil {
+		return err
+	}
 	return nil
 }
 
