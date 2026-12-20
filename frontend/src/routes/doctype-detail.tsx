@@ -1,12 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import {
   ArrowLeft, CheckCircle2, FileText, GitBranch, KeyRound, Layers3,
   LoaderCircle, ShieldCheck,
 } from "lucide-react";
 
-import { getApiErrorMessage, getDocType, listDocTypeCatalog } from "../api";
+import { getApiErrorMessage, listDocTypeCatalog } from "../api";
 import { WorkspaceHeader, WorkspaceSection } from "../components/ui/workspace";
 
 export const Route = createFileRoute("/doctype-detail")({
@@ -31,16 +31,16 @@ function flag(value?: boolean) {
 
 function DocTypeDetailPage() {
   const { doctype } = Route.useSearch();
-  const definitionQuery = useQuery({
-    queryKey: ["metadata", "doctype", doctype],
-    queryFn: () => getDocType(doctype),
-    enabled: Boolean(doctype),
-  });
   const catalogQuery = useQuery({
     queryKey: ["metadata", "doctype-catalog"],
     queryFn: listDocTypeCatalog,
     enabled: Boolean(doctype),
   });
+  const entry = catalogQuery.data?.find((item) => item.definition?.name === doctype);
+  const definition = entry?.definition;
+  const kind = definition
+    ? definition.is_child ? "Child" : definition.is_virtual ? "Virtual" : definition.is_single ? "Single" : "Document"
+    : "—";
 
   if (!doctype) {
     return (
@@ -51,23 +51,35 @@ function DocTypeDetailPage() {
     );
   }
 
-  if (definitionQuery.isLoading) {
+  if (catalogQuery.isLoading) {
     return <div className="workspace-page"><p className="metadata-form-state"><LoaderCircle size={15} className="animate-spin" /> Loading DocType metadata…</p></div>;
   }
 
-  if (definitionQuery.isError || !definitionQuery.data) {
+  if (catalogQuery.isError) {
     return (
       <div className="workspace-page">
-        <WorkspaceHeader title={doctype} description="Could not load this published DocType definition." />
-        <WorkspaceSection><p className="metadata-form-error">{getApiErrorMessage(definitionQuery.error, "Could not load DocType metadata.")}</p><Link to="/doctype-manager" className="mt-3 inline-flex items-center gap-1 text-sm text-[#005fb8]"><ArrowLeft size={14} /> Back to DocType Manager</Link></WorkspaceSection>
+        <WorkspaceHeader title={doctype} description="Could not load the project DocType catalog." />
+        <WorkspaceSection><p className="metadata-form-error">{getApiErrorMessage(catalogQuery.error, "Could not load DocType metadata.")}</p><Link to="/doctype-manager" className="mt-3 inline-flex items-center gap-1 text-sm text-[#005fb8]"><ArrowLeft size={14} /> Back to DocType Manager</Link></WorkspaceSection>
       </div>
     );
   }
 
-  const versioned = definitionQuery.data;
-  const definition = versioned.definition;
-  const catalogEntry = catalogQuery.data?.find((entry) => entry.definition?.name === doctype);
-  const kind = definition.is_child ? "Child" : definition.is_virtual ? "Virtual" : definition.is_single ? "Single" : "Document";
+  if (!entry || !definition) {
+    return (
+      <div className="workspace-page">
+        <WorkspaceHeader title={doctype} description="This DocType definition is not present in the configured project directory." />
+        <WorkspaceSection><Link to="/doctype-manager" className="inline-flex items-center gap-1 text-sm text-[#005fb8]"><ArrowLeft size={14} /> Back to DocType Manager</Link></WorkspaceSection>
+      </div>
+    );
+  }
+
+  const statusLabel = entry.status === "update_available"
+    ? "Update available"
+    : entry.status === "published"
+      ? "Published"
+      : entry.status === "invalid"
+        ? "Invalid"
+        : "Draft";
 
   return (
     <div className="workspace-page">
@@ -77,7 +89,7 @@ function DocTypeDetailPage() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Link to="/doctype-manager" className="inline-flex items-center gap-1 border border-[#d6d6d6] bg-white px-3 py-2 text-xs font-medium text-[#333] hover:bg-[#f7f7f7]"><ArrowLeft size={14} /> DocType Manager</Link>
-            {!definition.is_child && !definition.is_virtual && (
+            {entry.status === "published" && !definition.is_child && !definition.is_virtual && (
               <Link to="/doctype-form" search={{ doctype }} className="inline-flex items-center border border-[#0a0a0a] bg-[#0a0a0a] px-3 py-2 text-xs font-medium text-white hover:bg-[#333]">Open records</Link>
             )}
           </div>
@@ -86,8 +98,8 @@ function DocTypeDetailPage() {
 
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
         {[
-          ["Version", `v${versioned.version}`],
-          ["Status", catalogEntry?.status === "update_available" ? "Update available" : catalogEntry?.status ?? "Published"],
+          ["Published version", entry.published_version ? `v${entry.published_version}` : "Not published"],
+          ["Status", statusLabel],
           ["Fields", String(definition.fields.length)],
           ["Kind", kind],
         ].map(([label, value]) => (
@@ -112,8 +124,9 @@ function DocTypeDetailPage() {
           <DetailRow label="Submittable" value={flag(definition.is_submittable)} />
           <DetailRow label="Tree" value={flag(definition.is_tree)} />
         </dl>
-        {catalogEntry?.path && <p className="metadata-form-note">Definition file: <code>{catalogEntry.path}</code></p>}
-        {catalogEntry?.status === "update_available" && <p className="metadata-form-state"><GitBranch size={14} /> The project definition differs from the currently published version. Publish the update from DocType Manager.</p>}
+        <p className="metadata-form-note">Definition file: <code>{entry.path}</code></p>
+        {entry.status === "update_available" && <p className="metadata-form-state"><GitBranch size={14} /> The project definition differs from the published version. Publish the update from DocType Manager.</p>}
+        {entry.error && <p className="metadata-form-error">{entry.error}</p>}
       </WorkspaceSection>
 
       <WorkspaceSection className="workspace-form-panel">
@@ -139,7 +152,7 @@ function DocTypeDetailPage() {
       </WorkspaceSection>
 
       <WorkspaceSection className="workspace-form-panel">
-        <div className="workspace-panel-heading"><div><h2><ShieldCheck size={15} /> Role permissions</h2><p>Permissions declared in the published definition</p></div></div>
+        <div className="workspace-panel-heading"><div><h2><ShieldCheck size={15} /> Role permissions</h2><p>Permissions declared in the project definition</p></div></div>
         {definition.permissions?.length ? (
           <div className="max-w-full overflow-x-auto">
             <table className="form-catalogue-table">
@@ -164,7 +177,7 @@ function DocTypeDetailPage() {
             <div className="max-w-full overflow-x-auto">
               <table className="form-catalogue-table">
                 <thead><tr><th>From</th><th>Action</th><th>To</th><th>Roles</th></tr></thead>
-                <tbody>{definition.workflow.transitions.map((transition, index) => <tr key={`${transition.from}-${transition.action}-${index}`}><td>{transition.from}</td><td>{transition.action}</td><td>{transition.to}</td><td>{transition.roles?.join(", ") || "—"}</td></tr>)}</tbody>
+                <tbody>{(definition.workflow.transitions ?? []).map((transition, index) => <tr key={`${transition.from}-${transition.action}-${index}`}><td>{transition.from}</td><td>{transition.action}</td><td>{transition.to}</td><td>{transition.roles?.join(", ") || "—"}</td></tr>)}</tbody>
               </table>
             </div>
           </>
