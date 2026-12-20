@@ -27,6 +27,16 @@ type UserDTO struct {
 	Roles        []string `json:"roles"`
 }
 
+// UpdateProfileRequest contains the fields users may edit on their own profile.
+// Email, account status, password, and roles are intentionally excluded.
+type UpdateProfileRequest struct {
+	Name         string `json:"name"`
+	Phone        string `json:"phone"`
+	Timezone     string `json:"timezone"`
+	Language     string `json:"language"`
+	ProfileImage string `json:"profile_image"`
+}
+
 // SessionDTO represents the current authenticated session.
 type SessionDTO struct {
 	User      UserDTO   `json:"user"`
