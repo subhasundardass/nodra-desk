@@ -1,4 +1,4 @@
-import { apiRequest, desktopService, isDesktop, readJSON, readVoid } from "./client";
+import { apiRequest, desktopService, isDesktop, readJSON, readVoid, sessionToken } from "./client";
 
 export type AuthUser = {
   id: number;
@@ -20,6 +20,14 @@ export type LoginResponse = {
 export type CurrentSession = {
   user: AuthUser;
   expires_at: string;
+};
+
+export type UpdateProfileRequest = {
+  name: string;
+  phone: string;
+  timezone: string;
+  language: string;
+  profile_image: string;
 };
 
 export type ChangePasswordRequest = {
@@ -51,6 +59,20 @@ export async function getCurrentSession(token: string): Promise<CurrentSession> 
   return readJSON(
     await apiRequest("/api/v1/auth/me"),
     "Could not validate your session.",
+  );
+}
+
+export async function updateProfile(request: UpdateProfileRequest): Promise<AuthUser> {
+  if (isDesktop()) {
+    const service = await desktopService();
+    return service.UpdateProfile(sessionToken(), request);
+  }
+  return readJSON(
+    await apiRequest("/api/v1/auth/profile", {
+      method: "PUT",
+      body: JSON.stringify(request),
+    }),
+    "Could not update your profile.",
   );
 }
 
