@@ -62,9 +62,9 @@ function statusLabel(status: number): string {
   return "Draft";
 }
 
-export type DocumentWorkspaceProps = { initialDocType?: string; showDocTypeSelector?: boolean };
+export type DocumentWorkspaceProps = { initialDocType?: string; initialDocumentName?: string; showDocTypeSelector?: boolean };
 
-export function DocumentWorkspace({ initialDocType, showDocTypeSelector = true }: DocumentWorkspaceProps = {}) {
+export function DocumentWorkspace({ initialDocType, initialDocumentName, showDocTypeSelector = true }: DocumentWorkspaceProps = {}) {
   const [selectedName, setSelectedName] = useState(initialDocType ?? "");
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [documentName, setDocumentName] = useState("");
@@ -116,8 +116,11 @@ export function DocumentWorkspace({ initialDocType, showDocTypeSelector = true }
   useEffect(() => {
     if (definition?.is_single) {
       void loadDocument(definition.name);
+    } else if (definition && initialDocumentName) {
+      setDocumentName(initialDocumentName);
+      void loadDocument(initialDocumentName);
     }
-  }, [definition?.name, definitionQuery.data?.checksum]);
+  }, [definition?.name, definitionQuery.data?.checksum, initialDocumentName]);
 
   function updateValue(fieldname: string, value: unknown) {
     setValues((current) => ({ ...current, [fieldname]: value }));
