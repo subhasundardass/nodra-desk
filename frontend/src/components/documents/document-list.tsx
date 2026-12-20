@@ -184,7 +184,7 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
         <div className="flex flex-wrap items-center gap-1 px-3 pb-3" aria-label="Applied filters">
           {Object.entries(appliedFilters).map(([filterKey, value]) => {
             const [fieldname, operator = "eq"] = filterKey.split("__");
-            const label = fields.find((field) => field.fieldname === fieldname)?.label ?? fieldname;
+            const label = fieldname === "name" ? "Name" : fields.find((field) => field.fieldname === fieldname)?.label ?? fieldname;
             return (
               <button
                 key={filterKey}
@@ -196,6 +196,7 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
                     delete next[filterKey];
                     return next;
                   });
+                  setColumnDrafts((current) => ({ ...current, [fieldname]: { operator, value: "" } }));
                   setPage(0);
                 }}
                 aria-label={`Remove ${label} filter`}
