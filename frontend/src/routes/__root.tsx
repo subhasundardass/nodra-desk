@@ -40,7 +40,9 @@ function RootComponent() {
   const routeSearch = useRouterState({
     select: (state) => state.location.search as Record<string, unknown>,
   });
-  const selectedDocType = typeof routeSearch.doctype === "string" ? routeSearch.doctype : undefined;
+  const selectedDocType = pathname === "/doctype-form" && typeof routeSearch.doctype === "string"
+    ? routeSearch.doctype
+    : undefined;
   const navigate = useNavigate();
   const activeNavigation = findActiveNavigation(pathname);
   const currentPage = selectedDocType ?? activeNavigation?.label ?? "Nodra Desk";
