@@ -10,6 +10,8 @@ This document separates protections visible in the code from controls that still
 - Login endpoint throttling: at most 10 attempts per source IP in a rolling fixed one-minute window. The in-memory table is bounded to 10,000 active source entries.
 - The limiter uses the connection's remote address and does not trust caller-supplied `X-Forwarded-For`.
 - The public HTTP route allowlist is restricted to `GET /healthz` and `POST /api/v1/auth/login`. Obsolete Jobs exceptions were removed.
+- Background job listing, enqueueing, inspection, cancellation, and schedule management are restricted to users with the built-in Administrator role.
+- DocType validation and migration-plan endpoints are restricted to Administrators; publishing already had this restriction.
 - API responses receive `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and `Cache-Control: no-store`.
 - HTTP server defaults now include read-header, read, write, and idle timeouts plus a 32 KiB maximum header size.
 - Unit tests cover login throttling, allowlist behavior, and security response headers.
