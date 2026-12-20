@@ -14,6 +14,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/auth/login", s.login)
 
 	// Protected authentication routes.
+	mux.HandleFunc("GET /api/v1/auth/me", s.currentSession)
+	mux.HandleFunc("POST /api/v1/auth/logout", s.logout)
 	mux.HandleFunc("POST /api/v1/auth/change-password", s.changePassword)
 
 	// Protected application routes.
