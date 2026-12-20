@@ -337,6 +337,8 @@ func TestAllNonPublicHTTPRoutesRequireAuthentication(t *testing.T) {
 		path   string
 	}{
 		{http.MethodGet, "/api/v1/auth/me"},
+		{http.MethodGet, "/api/v1/auth/sessions"},
+		{http.MethodDelete, "/api/v1/auth/sessions/123"},
 		{http.MethodPost, "/api/v1/auth/logout"},
 		{http.MethodPost, "/api/v1/auth/change-password"},
 		{http.MethodPut, "/api/v1/auth/profile"},
