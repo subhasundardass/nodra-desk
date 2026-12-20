@@ -73,7 +73,7 @@ function AccountSecurityPage() {
           </label>
           <label className="auth-field" htmlFor="confirm-password">
             <span>Confirm new password</span>
-            <Input id="confirm-password" type="password" autoComplete="new-password" minLength={12} required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} />
+            <Input id="confirm-password" type="password" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} />
           </label>
           {error && <p className="auth-error" role="alert">{error}</p>}
           {success && <p className="account-security-success"><CheckCircle2 size={14} /> Password updated.</p>}
