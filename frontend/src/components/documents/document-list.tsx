@@ -72,6 +72,7 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
   const [search, setSearch] = useState("");
   const [filterField, setFilterField] = useState("");
   const [filterValue, setFilterValue] = useState("");
+  const [filterOperator, setFilterOperator] = useState("eq");
   const [appliedFilters, setAppliedFilters] = useState<Record<string, string>>({});
   const [sortBy, setSortBy] = useState("name");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
@@ -116,7 +117,7 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
 
   function applyFilter() {
     if (!filterField || !filterValue.trim()) return;
-    setAppliedFilters((current) => ({ ...current, [filterField]: filterValue.trim() }));
+    setAppliedFilters((current) => ({ ...current, [filterField + "__" + filterOperator]: filterValue.trim() }));
     setPage(0);
   }
 
