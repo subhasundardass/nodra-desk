@@ -107,9 +107,16 @@ function RootComponent() {
   const [tabs, setTabs] = useState<WorkspaceTab[]>([]);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const accountMenuRef = useRef<HTMLDivElement>(null);
-  const currentSession = readSession();
-  const accountEmail = currentSession.user?.email ?? "";
-  const accountName = currentSession.user?.name || accountEmail.split("@")[0] || "User";
+  const [accountSession, setAccountSession] = useState(() => readSession());
+
+  useEffect(() => {
+    const refreshAccount = () => setAccountSession(readSession());
+    window.addEventListener("nodra:session-updated", refreshAccount);
+    return () => window.removeEventListener("nodra:session-updated", refreshAccount);
+  }, []);
+
+  const accountEmail = accountSession.user?.email ?? "";
+  const accountName = accountSession.user?.name || accountEmail.split("@")[0] || "User";
 
   useEffect(() => {
     if (!accountMenuOpen) return;
@@ -134,7 +141,7 @@ function RootComponent() {
 
   async function signOut() {
     try {
-      if (currentSession.token) await logout(currentSession.token);
+      if (accountSession.token) await logout(currentSession.token);
     } catch {
       // Local sign-out still clears this browser session.
     }
@@ -300,7 +307,7 @@ function RootComponent() {
                   <strong>{accountName}</strong>
                   <small>{accountEmail || "Email not available"}</small>
                   <small>
-                    {currentSession.user?.roles?.length
+                    {accountSession.user?.roles?.length
                       ? currentSession.user.roles.join(", ")
                       : "No roles assigned"}
                   </small>
