@@ -314,7 +314,7 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
         <p className="px-3 py-6 text-xs text-red-700" role="alert">{getApiErrorMessage(query.error, "Could not load documents")}</p>
       ) : (
         <div className="document-list-table-wrap">
-          <table className="form-catalogue-table document-list-table">
+          <table className="form-catalogue-table erp-data-table document-list-table">
             <thead>
               <tr>
                 <th>
