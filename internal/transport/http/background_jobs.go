@@ -11,6 +11,9 @@ import (
 )
 
 func (s *Server) listBackgroundJobs(w http.ResponseWriter, r *http.Request) {
+	if !requireAdministrator(w, r) {
+		return
+	}
 	if s.backgroundJobs == nil {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "background job engine is unavailable"})
 		return
@@ -27,6 +30,9 @@ func (s *Server) listBackgroundJobs(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) enqueueBackgroundJob(w http.ResponseWriter, r *http.Request) {
+	if !requireAdministrator(w, r) {
+		return
+	}
 	if s.backgroundJobs == nil {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "background job engine is unavailable"})
 		return
@@ -61,6 +67,9 @@ func (s *Server) enqueueBackgroundJob(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getBackgroundJob(w http.ResponseWriter, r *http.Request) {
+	if !requireAdministrator(w, r) {
+		return
+	}
 	if s.backgroundJobs == nil {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "background job engine is unavailable"})
 		return
@@ -78,6 +87,9 @@ func (s *Server) getBackgroundJob(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) cancelBackgroundJob(w http.ResponseWriter, r *http.Request) {
+	if !requireAdministrator(w, r) {
+		return
+	}
 	if s.backgroundJobs == nil {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "background job engine is unavailable"})
 		return
@@ -95,6 +107,9 @@ func (s *Server) cancelBackgroundJob(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) createBackgroundSchedule(w http.ResponseWriter, r *http.Request) {
+	if !requireAdministrator(w, r) {
+		return
+	}
 	if s.backgroundJobs == nil {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "background job engine is unavailable"})
 		return
@@ -124,6 +139,9 @@ func (s *Server) createBackgroundSchedule(w http.ResponseWriter, r *http.Request
 }
 
 func (s *Server) cancelBackgroundSchedule(w http.ResponseWriter, r *http.Request) {
+	if !requireAdministrator(w, r) {
+		return
+	}
 	if s.backgroundJobs == nil {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "background job engine is unavailable"})
 		return
