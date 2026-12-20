@@ -2682,11 +2682,16 @@ textarea {
   .document-list-pagination { gap: 8px; }
 }
 
-/* Document list layout: the panel and list are edge-to-edge; context owns its inset. */
-.workspace-section.workspace-form-panel { padding: 0; }
-.document-list-context { padding: 11px; }
-.document-list { padding: 0; margin: 0; }
-.document-list-table-wrap { width: 100%; max-width: none; margin: 0; }
+/* Document list page only: keep the section edge-to-edge and inset its context header. */
+.workspace-section.workspace-form-panel { padding: 11px; }
+.workspace-section.documents-list-panel { padding: 0; }
+.documents-list-panel > .document-list-context { padding: 11px; }
+.documents-list-panel > .document-list { padding: 0; margin: 0; }
+.documents-list-panel > .document-list .document-list-table-wrap {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
 
 
 /* --------------------------------------------------------------------------
