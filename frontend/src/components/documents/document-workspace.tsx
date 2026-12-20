@@ -358,6 +358,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
       setFeedback({ kind: "error", message: getApiErrorMessage(error, "Could not save document.") });
     } finally {
       setBusy(false);
+      setBusyAction(null);
     }
   }
 
@@ -376,6 +377,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
     if (!window.confirm(prompts[action])) return;
 
     setBusy(true);
+    setBusyAction(action);
     setFeedback(null);
     try {
       if (action === "submit") {
