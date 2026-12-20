@@ -3735,7 +3735,8 @@ table.erp-data-table :focus-visible {
 }
 .app-shell.sidebar-collapsed .tree-menu-node,
 .app-shell.sidebar-collapsed .tree-menu-row {
-  min-height: 32px;
+  min-height: 25px;
+  height: 25px;
   margin: 0;
   padding: 0;
 }
@@ -3744,9 +3745,9 @@ table.erp-data-table :focus-visible {
 }
 .app-shell.sidebar-collapsed .tree-menu-item,
 .app-shell.sidebar-collapsed .tree-menu-item.selected {
-  width: 34px;
-  height: 30px;
-  min-height: 30px;
+  width: 30px;
+  height: 24px;
+  min-height: 24px;
   justify-content: center;
   gap: 0;
   margin: 0 auto;
