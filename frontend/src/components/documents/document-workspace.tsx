@@ -40,6 +40,9 @@ function toDocField(field: DocTypeFieldDefinition): DocField {
     options,
     required: field.reqd,
     readOnly: field.read_only,
+    hidden: field.hidden,
+    dependsOn: field.depends_on,
+    dependsOnValue: field.depends_on_value,
     precision: field.precision ?? undefined,
   };
 }
@@ -50,6 +53,16 @@ function initialFieldValue(field: DocTypeFieldDefinition): unknown {
   if (field.fieldtype === "Table") return [];
   if (field.fieldtype === "JSON") return {};
   return "";
+}
+
+function isFieldVisible(field: DocTypeFieldDefinition, values: Record<string, unknown>): boolean {
+  if (field.hidden) return false;
+  if (!field.depends_on) return true;
+  const dependency = values[field.depends_on];
+  if (field.depends_on_value !== undefined && field.depends_on_value !== "") {
+    return String(dependency ?? "") === field.depends_on_value;
+  }
+  return Array.isArray(dependency) ? dependency.length > 0 : Boolean(dependency);
 }
 
 function initialValues(fields: DocTypeFieldDefinition[]): Record<string, unknown> {
@@ -186,7 +199,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
     const name = definition.is_single ? definition.name : documentName.trim();
     const nextErrors: Record<string, string> = {};
     for (const field of definition.fields) {
-      if (field.read_only) continue;
+      if (field.read_only || !isFieldVisible(field, values)) continue;
       const value = values[field.fieldname];
       const empty = value === null || value === undefined || value === "" ||
         (typeof value === "string" && value.trim() === "") ||
@@ -442,7 +455,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
             </div>
 
             <div className="inline-document-grid">
-              {fields.map((field) => (
+              {fields.filter((field) => isFieldVisible(definition.fields.find((item) => item.fieldname === field.fieldname)!, values)).map((field) => (
                 <InlineFormField
                   key={field.fieldname}
                   label={field.label}
