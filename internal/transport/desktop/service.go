@@ -68,12 +68,16 @@ func (s *Service) CancelJob(ctx context.Context, id int) error {
 	return s.jobs.Cancel(ctx, id)
 }
 
-func (s *Service) GetDocTypes(context.Context) ([]metadata.VersionedDefinition, error) {
+func (s *Service) GetDocTypes(ctx context.Context, token string) ([]metadata.VersionedDefinition, error) {
+	if s.auth == nil { return nil, errors.New("authentication service is required") }
+	if _, err := s.auth.Authenticate(ctx, token); err != nil { return nil, err }
 	if s.metadata == nil { return nil, errors.New("metadata service is required") }
 	return s.metadata.ListPublished(), nil
 }
 
-func (s *Service) GetDocType(_ context.Context, name string) (metadata.VersionedDefinition, error) {
+func (s *Service) GetDocType(ctx context.Context, token, name string) (metadata.VersionedDefinition, error) {
+	if s.auth == nil { return metadata.VersionedDefinition{}, errors.New("authentication service is required") }
+	if _, err := s.auth.Authenticate(ctx, token); err != nil { return metadata.VersionedDefinition{}, err }
 	if s.metadata == nil { return metadata.VersionedDefinition{}, errors.New("metadata service is required") }
 	return s.metadata.GetPublished(name)
 }
