@@ -127,7 +127,7 @@ func (i *SQLIntrospector) inspectSQLiteTable(
 		return TableSchema{}, err
 	}
 
-	result := TableSchema{Name: tableName}
+	result := TableSchema{Name: tableName, Dialect: i.dialect.Name()}
 
 	rows, err := i.db.QueryContext(
 		ctx,
@@ -315,7 +315,7 @@ func (i *SQLIntrospector) inspectPostgresTable(
 	ctx context.Context,
 	tableName string,
 ) (TableSchema, error) {
-	result := TableSchema{Name: tableName}
+	result := TableSchema{Name: tableName, Dialect: i.dialect.Name()}
 
 	rows, err := i.db.QueryContext(
 		ctx,
