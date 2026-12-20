@@ -2,7 +2,12 @@ import { apiRequest, desktopService, isDesktop, readJSON, readVoid } from "./cli
 
 export type AuthUser = {
   id: number;
+  name: string;
   email: string;
+  phone: string;
+  timezone: string;
+  language: string;
+  profile_image: string;
   roles: string[];
 };
 
