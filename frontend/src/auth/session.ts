@@ -15,7 +15,6 @@ export function clearSession() {
   sessionStorage.removeItem(TOKEN_KEY);
   sessionStorage.removeItem(USER_KEY);
   sessionStorage.removeItem(EXPIRY_KEY);
-  window.dispatchEvent(new Event("nodra:session-updated"));
 }
 
 export function readSession(): { token: string; user: AuthUser | null } {
