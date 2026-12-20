@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/incurl/nodra-desk/internal/infrastructure/database"
 	httptransport "github.com/incurl/nodra-desk/internal/transport/http"
@@ -83,6 +84,11 @@ func buildServices(
 			logger,
 			transportJobEngine,
 		).Handler(),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      60 * time.Second,
+		IdleTimeout:       120 * time.Second,
+		MaxHeaderBytes:    32 << 10,
 	}
 
 	return server, &RuntimeShutdown{runtime: runtimeService}, nil
