@@ -182,7 +182,7 @@ function RootComponent() {
     } else if (tab.to === "/doctype-detail" && tab.search) {
       void navigate({
         to: "/doctype-detail",
-        search: { doctype: tab.search.doctype },
+        search: { doctype: tab.search.doctype ?? "" },
       });
     } else {
       void navigate({ to: tab.to });
