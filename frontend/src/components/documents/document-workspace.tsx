@@ -153,6 +153,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
     }
     setBusy(true);
     setFeedback(null);
+    setFieldErrors({});
     try {
       const document = await getDocument(activeName, name);
       setDocumentName(document.name);
@@ -210,7 +211,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
         const options = Array.isArray(field.options)
           ? field.options.filter((item): item is string => typeof item === "string")
           : typeof field.options === "string"
-            ? field.options.split(/\\r?\\n/).map((item) => item.trim()).filter(Boolean)
+            ? field.options.split(/\r?\n/).map((item) => item.trim()).filter(Boolean)
             : [];
         if (options.length && !options.includes(String(value))) {
           nextErrors[field.fieldname] = `Choose a valid ${field.label.toLowerCase()} option.`;
