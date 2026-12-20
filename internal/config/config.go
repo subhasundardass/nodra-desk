@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -62,7 +63,7 @@ func Load(path string) (Config, error) {
 		return Config{}, err
 	}
 	if cfg.Database.Driver == "sqlite" {
-		if cfg.Database.DSN != ":memory:" && !filepath.IsAbs(cfg.Database.DSN) {
+		if cfg.Database.DSN != ":memory:" && !filepath.IsAbs(cfg.Database.DSN) && !strings.HasPrefix(cfg.Database.DSN, "file:") {
 			if err := os.MkdirAll(filepath.Dir(cfg.Database.DSN), 0o700); err != nil {
 				return Config{}, fmt.Errorf("create database directory: %w", err)
 			}
@@ -89,5 +90,40 @@ func (c Config) Validate() error {
 	if c.Storage.Driver != "local" {
 		return fmt.Errorf("unsupported storage driver %q", c.Storage.Driver)
 	}
+	if strings.EqualFold(strings.TrimSpace(c.App.Environment), "production") {
+		if c.Database.AutoMigrate {
+			return errors.New("database.auto_migrate must be false in production; apply reviewed migrations separately")
+		}
+		if c.Database.Driver == "sqlite" && (c.Database.DSN == ":memory:" || strings.Contains(c.Database.DSN, "mode=memory")) {
+			return errors.New("production SQLite must use a persistent database file")
+		}
+		if c.Database.Driver == "postgres" {
+			mode, network := postgresSSLMode(c.Database.DSN)
+			if network && mode != "verify-full" {
+				return errors.New("production PostgreSQL TCP connections must set sslmode=verify-full")
+			}
+		}
+	}
 	return nil
+}
+
+// postgresSSLMode returns the configured sslmode and whether the DSN uses TCP.
+// Unix-domain socket connections do not use TLS.
+func postgresSSLMode(dsn string) (mode string, network bool) {
+	if strings.Contains(dsn, "://") {
+		u, err := url.Parse(dsn)
+		if err != nil {
+			return "", true
+		}
+		return u.Query().Get("sslmode"), u.Hostname() != "" && !strings.HasPrefix(u.Hostname(), "/")
+	}
+	values := make(map[string]string)
+	for _, part := range strings.Fields(dsn) {
+		key, value, ok := strings.Cut(part, "=")
+		if ok {
+			values[strings.ToLower(key)] = strings.Trim(value, "'\"")
+		}
+	}
+	host := values["host"]
+	return values["sslmode"], host != "" && !strings.HasPrefix(host, "/")
 }
