@@ -29,9 +29,12 @@ function ResourcesPage() {
 
       <WorkspaceSection className="workspace-form-panel resources-panel">
         <div className="workspace-panel-heading">
-          <div>
-            <h2><Database size={15} /> Published Resources</h2>
-            <p>{query.isLoading ? "Checking access…" : query.isError ? "Resources unavailable" : `${resources.length} available resources`}</p>
+          <div className="workspace-panel-heading-content">
+            <Database className="workspace-panel-heading-icon" size={21} />
+            <div className="workspace-panel-heading-copy">
+              <h2>Published Resources</h2>
+              <p>{query.isLoading ? "Checking access…" : query.isError ? "Resources unavailable" : `${resources.length} available resources`}</p>
+            </div>
           </div>
         </div>
 
