@@ -105,7 +105,7 @@ func (r *Repository) CreateWithNameSeries(ctx context.Context, definition metada
 		return "", err
 	}
 
-	err = insertPhysicalDocument(ctx, tx, definition, doc, r)
+	err = insertDocument(ctx, tx, definition, doc, r)
 	if err != nil {
 		return "", err
 	}
@@ -115,11 +115,11 @@ func (r *Repository) CreateWithNameSeries(ctx context.Context, definition metada
 	return doc.Name, nil
 }
 
-func insertPhysicalDocument(ctx context.Context, tx *sql.Tx, definition metadata.Definition, doc Document, r *Repository) error {
-	if err := validatePhysicalDefinition(definition); err != nil {
+func insertDocument(ctx context.Context, tx *sql.Tx, definition metadata.Definition, doc Document, r *Repository) error {
+	if err := validateDefinition(definition); err != nil {
 		return err
 	}
-	if err := validatePhysicalDocument(definition, doc); err != nil {
+	if err := validateStoredDocument(definition, doc); err != nil {
 		return err
 	}
 	columns := []string{"name", "owner", "created_at", "updated_at", "revision", "docstatus"}
@@ -133,18 +133,18 @@ func insertPhysicalDocument(ctx context.Context, tx *sql.Tx, definition metadata
 		if !ok {
 			value = field.Default
 		}
-		encoded, err := encodePhysicalValue(field, value)
+		encoded, err := encodeValue(field, value)
 		if err != nil {
 			return fmt.Errorf("encode %s: %w", field.Fieldname, err)
 		}
-		columns = append(columns, physicalColumn(field.Fieldname))
+		columns = append(columns, columnName(field.Fieldname))
 		values = append(values, encoded)
 	}
 	marks := make([]string, len(values))
 	for i := range values {
 		marks[i] = r.placeholder(i + 1)
 	}
-	statement := "INSERT INTO " + quotePhysicalTable(definition.Name) + " (" + quotePhysicalColumns(columns) + ") VALUES (" + strings.Join(marks, ", ") + ")"
+	statement := "INSERT INTO " + quoteTable(definition.Name) + " (" + quoteColumns(columns) + ") VALUES (" + strings.Join(marks, ", ") + ")"
 	if _, err := tx.ExecContext(ctx, statement, values...); err != nil {
 		return fmt.Errorf("create physical %s %q: %w", definition.Name, doc.Name, err)
 	}
