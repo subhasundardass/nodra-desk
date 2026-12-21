@@ -62,8 +62,8 @@ func (s *S3Storage) objectURL(key string) (*url.URL, error) {
 		escaped = append(escaped, url.PathEscape(part))
 	}
 	u := *s.endpoint
-	u.Path = strings.TrimRight(u.Path, "/") + "/" + url.PathEscape(s.bucket) + "/" + strings.Join(escaped, "/")
-	u.RawPath = ""
+	u.Path = strings.TrimRight(u.Path, "/") + "/" + s.bucket + "/" + strings.Join(parts, "/")
+	u.RawPath = strings.TrimRight(s.endpoint.EscapedPath(), "/") + "/" + url.PathEscape(s.bucket) + "/" + strings.Join(escaped, "/")
 	return &u,nil
 }
 
