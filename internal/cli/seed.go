@@ -51,7 +51,7 @@ func newSeedTestDocumentsCommand() *cobra.Command {
 			}
 
 			documentService := platformdocuments.NewService(
-				platformdocuments.NewRepositoryWithDB(db.Client(), db.SQLDB(), db.Dialect()),
+				platformdocuments.NewRepository(db.SQLDB(), db.Dialect()),
 			)
 			runtimeService := platformruntime.New(nil, nil, metadataService, nil, documentService, nil)
 
