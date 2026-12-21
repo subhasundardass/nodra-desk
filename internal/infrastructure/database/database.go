@@ -22,6 +22,12 @@ type Database struct {
 	sqlDB       *sql.DB
 	dialectName string
 	filesPath   string
+	storageDriver string
+	s3Endpoint string
+	s3Bucket string
+	s3Region string
+	s3AccessKey string
+	s3SecretKey string
 }
 
 func Open(ctx context.Context, cfg config.Config) (*Database, error) {
@@ -66,7 +72,7 @@ func Open(ctx context.Context, cfg config.Config) (*Database, error) {
 	}
 	filesPath := cfg.Storage.FilesPath
 	if filesPath == "" { filesPath = "./data/files" }
-	return &Database{client: client, sqlDB: db, dialectName: dialectName, filesPath: filesPath}, nil
+	return &Database{client: client, sqlDB: db, dialectName: dialectName, filesPath: filesPath, storageDriver: cfg.Storage.Driver, s3Endpoint: cfg.Storage.S3Endpoint, s3Bucket: cfg.Storage.S3Bucket, s3Region: cfg.Storage.S3Region, s3AccessKey: cfg.Storage.S3AccessKey, s3SecretKey: cfg.Storage.S3SecretKey}, nil
 }
 
 func secureSQLiteFile(name string) error {
@@ -115,7 +121,13 @@ func secureSQLiteFile(name string) error {
 func (d *Database) Client() *ent.Client { return d.client }
 func (d *Database) SQLDB() *sql.DB      { return d.sqlDB }
 func (d *Database) Dialect() string     { return d.dialectName }
-func (d *Database) FilesPath() string   { return d.filesPath }
+func (d *Database) FilesPath() string { return d.filesPath }
+func (d *Database) StorageDriver() string { return d.storageDriver }
+func (d *Database) S3Endpoint() string { return d.s3Endpoint }
+func (d *Database) S3Bucket() string { return d.s3Bucket }
+func (d *Database) S3Region() string { return d.s3Region }
+func (d *Database) S3AccessKey() string { return d.s3AccessKey }
+func (d *Database) S3SecretKey() string { return d.s3SecretKey }
 func (d *Database) Close() error {
 	if d == nil || d.client == nil {
 		return nil
