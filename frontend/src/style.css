@@ -474,7 +474,7 @@ input:disabled, select:disabled, textarea:disabled {
 .workspace-header-actions { display: flex; min-width: 0; flex: 1 1 auto; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
 .workspace-header-actions > .erp-toolbar { flex: 0 1 auto; }
 .workspace-view-switcher { display: flex; flex: 0 0 auto; align-items: center; gap: 2px; padding: 2px; border: 1px solid #d6d6d6; background: #ededed; }
-.workspace-view-tab { height: 27px !important; gap: 5px; padding: 0 9px; font-size: 12px; font-weight: 500; }
+.workspace-view-tab { height: var(--erp-control-height) !important; gap: 5px; padding: 0 9px; font-size: 12px; font-weight: 500; }
 .workspace-view-tab.active { border-color: #c7d9eb; background: #fff; box-shadow: 0 1px 2px #00000012; }
 .workspace-section { min-width: 0; border: 1px solid var(--border-default); background: var(--surface-panel); box-shadow: var(--shadow-panel); }
 .workspace-form-panel { padding: 0; }
@@ -2049,9 +2049,9 @@ textarea {
 }
 
 .sidebar-toggle {
-  width: 29px;
-  height: 29px !important;
-  flex-basis: 29px;
+  width: var(--erp-control-height);
+  height: var(--erp-control-height) !important;
+  flex-basis: var(--erp-control-height);
   border: 1px solid transparent;
   border-radius: 3px;
   color: #657383;
@@ -2252,7 +2252,7 @@ textarea {
 }
 
 .erp-toolbar-button {
-  height: 28px !important;
+  height: var(--erp-control-height) !important;
   min-width: 29px;
   gap: 6px;
   padding: 0 8px;
@@ -2307,7 +2307,7 @@ textarea {
 }
 
 .erp-toolbar-search input {
-  height: 28px !important;
+  height: var(--erp-control-height) !important;
   border-color: #d1d9e1;
   border-radius: 3px;
   background: #fff;
