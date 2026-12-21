@@ -4110,8 +4110,8 @@ table.erp-data-table tbody td[colspan] { height: 76px; color: var(--nd-color-tex
 .erp-data-table-empty { height: 64px; padding: 12px; color: var(--nd-color-text-muted); text-align: center; }
 
 
-/* Unified global control appearance.
-   Single-line inputs, Link fields, selects, and buttons share the ERP control contract. */
+/* Unified global control appearance for single-line inputs, Link fields, and selects.
+   Buttons use the same ERP control-height and typography tokens. */
 .erp-input,
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 select {
@@ -4163,43 +4163,14 @@ select:disabled {
   cursor: not-allowed;
 }
 
-/* Basic Link field: keep it visually identical to a standard text input. */
+/* Link fields inherit the shared input appearance; only reserve space for the picker icon. */
 .erp-link-field,
 .erp-link-input-wrap {
   width: 100%;
   min-width: 0;
 }
 .erp-link-input {
-  box-sizing: border-box;
-  display: block;
-  width: 100%;
-  height: var(--erp-control-height);
-  min-height: var(--erp-control-height);
-  padding: 0 28px 0 8px !important;
-  border: 1px solid var(--erp-input-border);
-  border-radius: var(--erp-control-radius);
-  color: var(--erp-input-text);
-  background: var(--erp-input-background);
-  box-shadow: var(--erp-input-inset-shadow);
-  font-family: var(--font-family-ui);
-  font-size: var(--erp-control-font-size);
-  font-weight: var(--erp-control-font-weight);
-  line-height: normal;
-}
-.erp-link-input:hover:not(:disabled):not(:focus) {
-  border-color: var(--border-strong);
-}
-.erp-link-input:focus {
-  border-color: var(--erp-input-focus-border);
-  outline: 0;
-  background: var(--erp-input-focus-background);
-  box-shadow: var(--erp-input-focus-shadow);
-}
-.erp-link-input:disabled,
-.erp-link-input[readonly] {
-  color: var(--erp-input-disabled-text);
-  background: var(--erp-input-disabled-background);
-  cursor: not-allowed;
+  padding-right: 28px !important;
 }
 .erp-link-chevron {
   right: 7px;
