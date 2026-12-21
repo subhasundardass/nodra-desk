@@ -1,6 +1,6 @@
 GO ?= go
 PNPM ?= pnpm
-CONFIG ?= config.yaml
+CONFIG ?= config.yml
 DESKTOP_DEV_PORT ?= 5174
 
 CLI_VERSION ?= dev
