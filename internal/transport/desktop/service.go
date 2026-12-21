@@ -169,6 +169,7 @@ func (s *Service) Call(ctx context.Context, token string, request platformruntim
 
 	request.Role = ""
 	request.Roles = roles
+	request.ActorID = user.ID
 	return s.runtime.Call(ctx, request)
 }
 
@@ -192,6 +193,7 @@ func (s *Service) SearchLinkOptions(ctx context.Context, token, doctype, query s
 	return s.runtime.SearchLinks(ctx, platformruntime.Request{
 		Resource: doctype,
 		Roles:    roles,
+		ActorID:  user.ID,
 	}, query, limit)
 }
 
@@ -293,6 +295,7 @@ func (s *Service) ListDocuments(
 	return s.runtime.List(ctx, platformruntime.Request{
 		Resource: doctype,
 		Roles:    roles,
+		ActorID:  user.ID,
 	}, documents.ListOptions{
 		Search:    search,
 		Filters:   filters,
