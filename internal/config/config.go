@@ -46,6 +46,7 @@ func Load(path string) (Config,error) {
 	v.SetDefault("database.max_open_connections",1); v.SetDefault("database.max_idle_connections",1); v.SetDefault("database.auto_migrate",true)
 	v.SetDefault("storage.driver","local"); v.SetDefault("storage.path","./data/artifacts"); v.SetDefault("storage.files_path","./data/files")
 	v.SetEnvPrefix("NODRA_DESK"); v.SetEnvKeyReplacer(strings.NewReplacer(".","_")); v.AutomaticEnv()
+	for _, key := range []string{"storage.s3_endpoint","storage.s3_bucket","storage.s3_region","storage.s3_access_key","storage.s3_secret_key"} { if err := v.BindEnv(key); err != nil { return Config{}, fmt.Errorf("bind %s: %w", key, err) } }
 	if err:=v.ReadInConfig(); err!=nil { var notFound viper.ConfigFileNotFoundError; if !errors.As(err,&notFound)&&!os.IsNotExist(err){return Config{},fmt.Errorf("read config: %w",err)} }
 	var cfg Config
 	if err:=v.Unmarshal(&cfg); err!=nil{return Config{},fmt.Errorf("decode config: %w",err)}
