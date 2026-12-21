@@ -5748,3 +5748,20 @@ table.erp-data-table tbody td[colspan] {
 .metadata-child-table-grid tbody tr:focus-within td {
   background: var(--brand-soft);
 }
+
+/* Slightly stronger entered text without changing placeholder or label weight. */
+input:not([type="checkbox]):not([type="radio]):not([type="range"]),
+select,
+textarea,
+.erp-input,
+.erp-native-control,
+.erp-link-input {
+  font-weight: 500;
+}
+
+input::placeholder,
+textarea::placeholder,
+.erp-input::placeholder,
+.erp-link-input::placeholder {
+  font-weight: 400;
+}
