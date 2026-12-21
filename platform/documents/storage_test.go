@@ -7,7 +7,7 @@ import (
 	"github.com/incurl/nodra-desk/platform/metadata"
 )
 
-func TestPhysicalDefinitionRejectsChildTableFields(t *testing.T) {
+func TestDefinitionRejectsChildTableFields(t *testing.T) {
 	definition := metadata.Definition{
 		Name: "Order", Module: "Sales",
 		Fields: []metadata.Field{
