@@ -7,6 +7,7 @@ import (
 	"github.com/incurl/nodra-desk/internal/infrastructure/database"
 	platformdocuments "github.com/incurl/nodra-desk/platform/documents"
 	"github.com/incurl/nodra-desk/platform/hooks"
+	platformfiles "github.com/incurl/nodra-desk/platform/files"
 	platformjob "github.com/incurl/nodra-desk/platform/job"
 	platformmetadata "github.com/incurl/nodra-desk/platform/metadata"
 	"github.com/incurl/nodra-desk/platform/methods"
@@ -34,6 +35,21 @@ func NewRuntimeWithModules(ctx context.Context, db *database.Database, modules .
 		return nil, fmt.Errorf("initialize name series: %w", err)
 	}
 	hookRegistry := hooks.NewRegistry()
+	fileRepository, err := platformfiles.NewRepository(db.SQLDB(), db.Dialect())
+	if err != nil {
+		return nil, fmt.Errorf("initialize file repository: %w", err)
+	}
+	if err := fileRepository.Migrate(ctx); err != nil {
+		return nil, fmt.Errorf("initialize file metadata: %w", err)
+	}
+	localStorage, err := platformfiles.NewLocalStorage(db.FilesPath())
+	if err != nil {
+		return nil, fmt.Errorf("initialize local file storage: %w", err)
+	}
+	fileService, err := platformfiles.NewService(fileRepository, localStorage, "local", platformfiles.DefaultMaxSize)
+	if err != nil {
+		return nil, fmt.Errorf("initialize file service: %w", err)
+	}
 	jobStore, err := platformjob.NewStore(db.SQLDB(), db.Dialect())
 	if err != nil {
 		return nil, fmt.Errorf("initialize job store: %w", err)
@@ -53,6 +69,7 @@ func NewRuntimeWithModules(ctx context.Context, db *database.Database, modules .
 	}
 	platformRuntime := platformruntime.New(resourceRegistry, methodRegistry, docTypeService, nil, documentService, hookRegistry)
 	platformRuntime.SetJobEngine(jobEngine)
+	platformRuntime.SetFileService(fileService)
 	platformRuntime.SetShutdownHook(moduleContext.lifecycle.Shutdown)
 	return platformRuntime, nil
 }
