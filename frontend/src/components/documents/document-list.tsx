@@ -64,14 +64,14 @@ function selectOptions(field: DocTypeFieldDefinition | undefined): string[] {
 }
 
 function statusLabel(status: number): string {
-  if (status === 51) return "Submitted";
-  if (status === 98) return "Cancelled";
+  if (status === 1) return "Submitted";
+  if (status === 2) return "Cancelled";
   return "Draft";
 }
 
 function statusTone(status: number): string {
-  if (status === 51) return "is-submitted";
-  if (status === 98) return "is-cancelled";
+  if (status === 1) return "is-submitted";
+  if (status === 2) return "is-cancelled";
   return "is-draft";
 }
 
