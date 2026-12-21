@@ -37,6 +37,7 @@ func (s *Service) Upload(ctx context.Context, input UploadInput, source io.Reade
 	filename := strings.TrimSpace(input.FileName)
 	if filename == "" || filename == "." || filename == ".." || strings.ContainsAny(filename, "/\\") { return File{}, fmt.Errorf("%w: valid file name is required", ErrInvalid) }
 	if source == nil { return File{}, fmt.Errorf("%w: file content is required", ErrInvalid) }
+	source = contextReader{ctx:ctx,reader:source}
 	if (input.AttachedToDocType == "") != (input.AttachedToName == "") { return File{}, fmt.Errorf("%w: both attachment reference fields are required", ErrInvalid) }
 	var idBytes [16]byte
 	if _, err := rand.Read(idBytes[:]); err != nil { return File{}, fmt.Errorf("generate file ID: %w", err) }
@@ -48,7 +49,7 @@ func (s *Service) Upload(ctx context.Context, input UploadInput, source io.Reade
 	contentType := strings.TrimSpace(input.ContentType)
 	if contentType == "" { contentType = http.DetectContentType(buffer[:n]) }
 	if _, _, err := mime.ParseMediaType(contentType); err != nil { return File{}, fmt.Errorf("%w: invalid content type", ErrInvalid) }
-	size, checksum, err := s.storage.Save(ctx,key,io.MultiReader(bytes.NewReader(buffer[:n]),contextReader{ctx:ctx,reader:source}),s.maxSize)
+	size, checksum, err := s.storage.Save(ctx,key,io.MultiReader(bytes.NewReader(buffer[:n]),source),s.maxSize)
 	if err != nil { return File{}, err }
 	now := time.Now().UTC()
 	f := File{Name:id,FileName:filepath.Base(filename),StorageKey:key,StorageBackend:s.backend,MIMEType:contentType,Size:size,Checksum:checksum,Private:!input.Public,Owner:input.Owner,AttachedToDocType:input.AttachedToDocType,AttachedToName:input.AttachedToName,CreatedAt:now,UpdatedAt:now}
