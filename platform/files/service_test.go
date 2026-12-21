@@ -38,6 +38,7 @@ func TestServiceUploadOpenDelete(t *testing.T) {
 	if created.Size != int64(len(content)) || created.Checksum == "" { t.Fatalf("created metadata = %#v", created) }
 	stored, reader, err := service.Open(ctx, created.Name)
 	if err != nil { t.Fatal(err) }
+	if stored.Name != created.Name || !stored.Private { t.Fatalf("opened metadata = %#v", stored) }
 	defer reader.Close()
 	got, err := io.ReadAll(reader)
 	if err != nil { t.Fatal(err) }
