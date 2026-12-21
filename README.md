@@ -391,7 +391,13 @@ Create the first Administrator account after configuring the application databas
 make cli-build
 ```
 
-Read the password without echoing it or placing it in shell history, then pipe it to the CLI:
+First apply the framework database schema (and any published DocType changes):
+
+```sh
+./build/nodra db migrate --config config.yaml
+```
+
+Then read the password without echoing it or placing it in shell history, and pipe it to the CLI:
 
 ```sh
 read -rsp "Administrator password: " ADMIN_PASSWORD
