@@ -28,7 +28,7 @@ func NewService(repository *Repository, storage Storage, backend string, maxSize
 	if repository == nil { return nil, errors.New("file repository is required") }
 	if storage == nil { return nil, errors.New("file storage is required") }
 	if backend == "" { backend = "local" }
-	if backend != "local" { return nil, fmt.Errorf("unsupported file storage backend %q", backend) }
+	if backend != "local" && backend != "s3" { return nil, fmt.Errorf("unsupported file storage backend %q", backend) }
 	if maxSize <= 0 { maxSize = DefaultMaxSize }
 	return &Service{repository:repository,storage:storage,backend:backend,maxSize:maxSize},nil
 }
