@@ -1,6 +1,7 @@
 package files
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -47,10 +48,10 @@ func (s *Service) Upload(ctx context.Context, input UploadInput, source io.Reade
 	contentType := strings.TrimSpace(input.ContentType)
 	if contentType == "" { contentType = http.DetectContentType(buffer[:n]) }
 	if _, _, err := mime.ParseMediaType(contentType); err != nil { return File{}, fmt.Errorf("%w: invalid content type", ErrInvalid) }
-	size, checksum, err := s.storage.Save(ctx,key,io.MultiReader(strings.NewReader(string(buffer[:n])),source),s.maxSize)
+	size, checksum, err := s.storage.Save(ctx,key,io.MultiReader(bytes.NewReader(buffer[:n]),source),s.maxSize)
 	if err != nil { return File{}, err }
 	now := time.Now().UTC()
-	f := File{Name:id,FileName:filepath.Base(filename),StorageKey:key,StorageBackend:s.backend,MIMEType:contentType,Size:size,Checksum:checksum,Private:input.Private,Owner:input.Owner,AttachedToDocType:input.AttachedToDocType,AttachedToName:input.AttachedToName,CreatedAt:now,UpdatedAt:now}
+	f := File{Name:id,FileName:filepath.Base(filename),StorageKey:key,StorageBackend:s.backend,MIMEType:contentType,Size:size,Checksum:checksum,Private:!input.Public,Owner:input.Owner,AttachedToDocType:input.AttachedToDocType,AttachedToName:input.AttachedToName,CreatedAt:now,UpdatedAt:now}
 	if err := s.repository.Create(ctx,f); err != nil {
 		cleanupErr := s.storage.Delete(ctx,key)
 		if cleanupErr != nil { return File{}, errors.Join(fmt.Errorf("save file metadata: %w",err),fmt.Errorf("cleanup stored file: %w",cleanupErr)) }
