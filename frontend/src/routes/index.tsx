@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowRight, Database, FileText } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   component: OverviewPage,
@@ -54,7 +55,7 @@ function OverviewPage() {
         <div className="workspace-grid">
           <article className="workspace-tile">
             <span className="tile-icon resource-icon" aria-hidden="true">
-              ▦
+              <Database size={18} strokeWidth={1.8} />
             </span>
             <h3>Application resources</h3>
             <p>
@@ -62,13 +63,13 @@ function OverviewPage() {
               application.
             </p>
             <Link to="/resources" className="tile-link">
-              Browse resources <span aria-hidden="true">→</span>
+              Browse resources <ArrowRight size={14} aria-hidden="true" />
             </Link>
           </article>
 
           <article className="workspace-tile">
             <span className="tile-icon document-icon" aria-hidden="true">
-              ▤
+              <FileText size={18} strokeWidth={1.8} />
             </span>
             <h3>Documents</h3>
             <p>
@@ -76,7 +77,7 @@ function OverviewPage() {
               application resources.
             </p>
             <Link to="/documents" search={{ doctype: undefined }} className="tile-link">
-              Browse documents <span aria-hidden="true">→</span>
+              Browse documents <ArrowRight size={14} aria-hidden="true" />
             </Link>
           </article>
         </div>
