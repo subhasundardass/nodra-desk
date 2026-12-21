@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	platformfiles "github.com/incurl/nodra-desk/platform/files"
 	platformauth "github.com/incurl/nodra-desk/platform/auth"
@@ -26,8 +27,8 @@ type fileResponse struct {
 	Owner string `json:"owner"`
 	AttachedToDocType string `json:"attached_to_doctype,omitempty"`
 	AttachedToName string `json:"attached_to_name,omitempty"`
-	CreatedAt any `json:"created_at"`
-	UpdatedAt any `json:"updated_at"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 func toFileResponse(file platformfiles.File) fileResponse {
