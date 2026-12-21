@@ -33,14 +33,14 @@ type ListResult struct {
 	Offset int        `json:"offset"`
 }
 
-// ListPhysical queries the metadata-defined physical table for a DocType.
+// List queries the metadata-defined physical table for a DocType.
 // Field names are resolved exclusively from the published definition; SQL
 // values are parameterized by the query builder.
-func (r *Repository) ListPhysical(ctx context.Context, definition metadata.Definition, options ListOptions) (ListResult, error) {
+func (r *Repository) List(ctx context.Context, definition metadata.Definition, options ListOptions) (ListResult, error) {
 	if r == nil || r.sqlDB == nil {
 		return ListResult{}, errors.New("physical document database is not configured")
 	}
-	if err := validatePhysicalDefinition(definition); err != nil {
+	if err := validateDefinition(definition); err != nil {
 		return ListResult{}, err
 	}
 	if options.Limit < 1 || options.Limit > 100 || options.Offset < 0 {
@@ -115,7 +115,7 @@ func (r *Repository) ListPhysical(ctx context.Context, definition metadata.Defin
 		parsed := any(value)
 		if field != "name" {
 			var err error
-			parsed, err = parsePhysicalFilter(fieldDef, value, dialectName)
+			parsed, err = parseListFilter(fieldDef, value, dialectName)
 			if err != nil {
 				return ListResult{}, err
 			}
@@ -204,7 +204,7 @@ func (r *Repository) ListPhysical(ctx context.Context, definition metadata.Defin
 					columnIndex++
 				}
 			}
-			decoded, err := decodePhysicalValue(field, values[columnIndex])
+			decoded, err := decodeValue(field, values[columnIndex])
 			if err != nil {
 				return ListResult{}, fmt.Errorf("decode %s.%s: %w", definition.Name, field.Fieldname, err)
 			}
@@ -306,7 +306,7 @@ func validateFilterOperator(fieldType string, operator query.Operator) error {
 	return fmt.Errorf("operator %q is not supported for field type %s", operator, fieldType)
 }
 
-func parsePhysicalFilter(field metadata.Field, value string, dialectName query.Dialect) (any, error) {
+func parseListFilter(field metadata.Field, value string, dialectName query.Dialect) (any, error) {
 	switch field.Fieldtype {
 	case "Int":
 		parsed, err := strconv.ParseInt(value, 10, 64)
