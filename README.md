@@ -401,8 +401,8 @@ Then read the password without echoing it or placing it in shell history, and pi
 
 ```sh
 read -rsp "Administrator password: " ADMIN_PASSWORD
-printf '\\n'
-printf '%s\\n' "$ADMIN_PASSWORD" | ./build/nodra admin create --email admin@example.com --password-stdin --config config.yaml
+printf '\n'
+printf '%s\n' "$ADMIN_PASSWORD" | ./build/nodra admin create --email admin@example.com --password-stdin --config config.yaml
 unset ADMIN_PASSWORD
 ```
 
@@ -412,8 +412,8 @@ If the Administrator account already exists and you need to recover access, rese
 
 ```sh
 read -rsp "New Administrator password: " ADMIN_PASSWORD
-printf '\\n'
-printf '%s\\n' "$ADMIN_PASSWORD" | ./build/nodra admin reset-password --email admin@example.com --password-stdin --config config.yaml
+printf '\n'
+printf '%s\n' "$ADMIN_PASSWORD" | ./build/nodra admin reset-password --email admin@example.com --password-stdin --config config.yaml
 unset ADMIN_PASSWORD
 ```
 
