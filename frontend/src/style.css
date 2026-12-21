@@ -4227,3 +4227,40 @@ select:disabled {
     padding: 6px;
   }
 }
+
+/* Link result rows grow with their content instead of inheriting the fixed control height. */
+.erp-link-option,
+.erp-link-dialog-option {
+  height: auto;
+  min-height: 34px;
+  align-items: center;
+  white-space: normal;
+}
+
+.erp-link-option {
+  padding-block: 7px;
+}
+
+.erp-link-dialog-option {
+  padding-block: 7px;
+}
+
+.erp-link-option-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.erp-link-option-label,
+.erp-link-option-description {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
+
+.erp-link-option-value {
+  flex: 0 1 auto;
+  max-width: 35%;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
