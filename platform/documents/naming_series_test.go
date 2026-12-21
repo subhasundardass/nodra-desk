@@ -43,7 +43,7 @@ func TestFormatNameSeries(t *testing.T) {
 	}
 }
 
-func TestCreateWithNameSeriesConcurrentPhysical(t *testing.T) {
+func TestCreateWithNameSeriesConcurrent(t *testing.T) {
 	ctx := context.Background()
 	db, err := sql.Open("sqlite", "file:name-series-physical?mode=memory&cache=shared&_pragma=busy_timeout(5000)")
 	if err != nil {
