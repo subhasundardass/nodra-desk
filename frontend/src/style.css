@@ -1542,8 +1542,8 @@ input[type="number"],
 .document-list-heading p { margin: 0; color: #7a838c; font-size: 10px; }
 .document-list-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
 .document-list-search { position: relative; width: min(250px, 58vw); }
-.document-list-search-input { width: 100%; height: 29px !important; border-color: #d0d6dc !important; border-radius: 2px !important; background: #fff !important; font-size: 11px !important; }
-.document-list-tools > button { height: 29px; border-radius: 2px; font-size: 10px; }
+.document-list-search-input { width: 100%; height: var(--erp-control-height) !important; border-color: #d0d6dc !important; border-radius: 2px !important; background: #fff !important; font-size: 11px !important; }
+.document-list-tools > button { height: var(--erp-control-height); border-radius: 2px; font-size: 10px; }
 .document-list-table-wrap { max-width: 100%; overflow: auto; }
 .document-list-table { min-width: 760px; table-layout: auto; border-collapse: separate; border-spacing: 0; }
 .document-list-table thead { position: sticky; top: 0; z-index: 2; }
@@ -1623,7 +1623,7 @@ input[type="number"],
 .document-list-range { font-variant-numeric: tabular-nums; }
 .document-list-page-controls { display: flex; align-items: center; gap: 7px; }
 .document-list-page-controls > span { min-width: 75px; color: #505b65; text-align: center; font-variant-numeric: tabular-nums; }
-.document-list-page-controls button { min-height: 25px; height: 25px; padding: 0 8px; border-radius: 2px; font-size: 10px; }
+.document-list-page-controls button { min-height: var(--erp-control-height); height: var(--erp-control-height); padding: 0 8px; border-radius: 2px; font-size: 10px; }
 .document-column-menu {
   width: 276px;
   gap: 9px;
@@ -2540,7 +2540,7 @@ textarea {
 }
 .document-list-page-controls button {
   min-width: 66px;
-  height: 28px;
+  height: var(--erp-control-height);
   padding: 0 9px;
   border-color: #cfd9e2;
   border-radius: 3px;
@@ -3157,78 +3157,14 @@ textarea {
 }
 
 
-/* Shared ERP table system: all data tables use the same visual language. */
-table.erp-data-table {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  color: #354656;
-  background: #fff;
-  font-size: 12px;
-  line-height: 1.35;
-}
-table.erp-data-table thead th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  box-sizing: border-box;
-  height: 34px;
-  padding: 0 9px;
-  border-right: 1px solid #d5dfe7;
-  border-bottom: 1px solid #bdcbd7;
-  color: #111;
-  background: linear-gradient(180deg, #f2f6f9 0%, #e4ebf1 100%);
-  box-shadow: inset 0 1px 0 #fff;
-  font-size: 12px;
-  font-weight: 650;
-  line-height: 1.2;
-  text-align: left;
-  vertical-align: middle;
-  white-space: nowrap;
-}
-table.erp-data-table thead th:last-child { border-right: 0; }
-table.erp-data-table tbody td {
-  min-height: 36px;
-  padding: 6px 9px;
-  border-right: 1px solid #edf1f4;
-  border-bottom: 1px solid #e5eaef;
-  color: #354656;
-  background: #fff;
-  font-size: 12px;
-  font-weight: 450;
-  vertical-align: middle;
-}
-table.erp-data-table tbody td:last-child { border-right: 0; }
-table.erp-data-table tbody tr:nth-child(even) td { background: #f8fafc; }
-table.erp-data-table tbody tr:hover td { background: #edf5fc; }
-table.erp-data-table tbody tr:last-child td { border-bottom: 0; }
-table.erp-data-table tbody td[colspan] {
-  height: 76px;
-  color: #758392;
-  background: #fbfcfd;
-  font-size: 12px;
-  text-align: center;
-}
-table.erp-data-table :focus-visible {
-  outline-color: #6e9fc7;
-  outline-offset: 1px;
-}
+/* Table-specific layout exceptions; visual styling comes from the shared table contract. */
 .metadata-form-panel table.erp-data-table tbody td {
   min-height: 40px;
   padding: 5px 7px;
 }
 .doctype-detail-page table.erp-data-table { min-width: 760px; border: 0; }
-.doctype-detail-page table.erp-data-table thead th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-}
 .document-list-table { min-width: 760px; }
 .document-list-table tbody td { height: 37px; }
-@media (max-width: 760px) {
-  table.erp-data-table thead th { padding-inline: 7px; }
-  table.erp-data-table tbody td { padding-inline: 7px; }
-}
 
 /* Form field consistency: use the shared ERP control contract in document forms. */
 .metadata-form-panel .erp-inline-form-field {
@@ -4090,7 +4026,7 @@ table.erp-data-table tbody td:last-child { border-right: 0; }
 table.erp-data-table tbody tr:nth-child(even) td { background: #f8fafc; }
 table.erp-data-table tbody tr:hover td { background: #edf5fc; }
 table.erp-data-table tbody tr:last-child td { border-bottom: 0; }
-table.erp-data-table tbody td[colspan] { height: 76px; color: var(--nd-color-text-muted); text-align: center; }
+table.erp-data-table tbody td[colspan] { height: 64px; padding: 12px; color: var(--nd-color-text-muted); background: var(--nd-color-surface); text-align: center; }
 @media (max-width: 760px) {
   table.erp-data-table thead th, table.erp-data-table tbody td { padding-inline: 7px; }
 }
