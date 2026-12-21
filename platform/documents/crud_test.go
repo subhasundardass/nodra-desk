@@ -37,7 +37,7 @@ func TestPhysicalCRUDAndLinkLookup(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	repo := NewRepositoryWithDB(nil, db, dialect.SQLite)
+	repo := NewRepository(db, dialect.SQLite)
 	definition := metadata.Definition{
 		Name:   "Contact",
 		Module: "CRM",
