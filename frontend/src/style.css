@@ -4520,3 +4520,176 @@ textarea,
     justify-content: flex-start;
   }
 }
+
+/* Linear-inspired form controls and action hierarchy. */
+.erp-button {
+  border: 1px solid var(--border-default);
+  border-radius: 5px;
+  color: var(--text-secondary);
+  background: var(--surface-panel);
+  box-shadow: none;
+  font-size: 12px;
+  font-weight: 550;
+  transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
+}
+
+.erp-button:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+  background: var(--surface-muted);
+}
+
+.erp-button:active:not(:disabled) {
+  transform: none;
+  background: #e9ebef;
+}
+
+.erp-button--primary {
+  border-color: var(--brand);
+  color: #fff;
+  background: var(--brand);
+  box-shadow: none;
+}
+
+.erp-button--primary:hover:not(:disabled) {
+  border-color: var(--brand-strong);
+  color: #fff;
+  background: var(--brand-strong);
+}
+
+.erp-button--primary:active:not(:disabled) {
+  background: var(--brand-strong);
+}
+
+.erp-button--secondary {
+  border-color: var(--border-default);
+  color: var(--text-secondary);
+  background: var(--surface-muted);
+}
+
+.erp-button--secondary:hover:not(:disabled) {
+  background: #e9ebef;
+}
+
+.erp-button--outline {
+  border-color: var(--border-default);
+  color: var(--text-secondary);
+  background: transparent;
+}
+
+.erp-button--outline:hover:not(:disabled) {
+  background: var(--surface-muted);
+}
+
+.erp-button--ghost {
+  border-color: transparent;
+  color: var(--text-secondary);
+  background: transparent;
+}
+
+.erp-button--ghost:hover:not(:disabled) {
+  border-color: transparent;
+  color: var(--text-primary);
+  background: var(--surface-muted);
+}
+
+.erp-button--destructive {
+  border-color: var(--state-danger);
+  color: #fff;
+  background: var(--state-danger);
+  box-shadow: none;
+}
+
+.erp-button--destructive:hover:not(:disabled) {
+  border-color: #862722;
+  background: #862722;
+}
+
+.erp-button:disabled {
+  color: var(--text-disabled);
+  background: var(--surface-subtle);
+  border-color: var(--border-subtle);
+  box-shadow: none;
+  opacity: 1;
+}
+
+.erp-input,
+.erp-native-control,
+.erp-link-input,
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select,
+textarea {
+  border-color: var(--border-strong);
+  border-radius: 5px;
+  color: var(--text-primary);
+  background-color: var(--surface-input);
+  font-size: var(--font-size-control);
+  font-weight: 400;
+}
+
+.erp-input::placeholder,
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+.erp-input:hover:not(:disabled):not([readonly]):not(:focus),
+.erp-native-control:hover:not(:disabled):not([readonly]):not(:focus),
+.erp-link-input:hover:not(:disabled):not([readonly]):not(:focus),
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):hover:not(:disabled):not([readonly]):not(:focus),
+select:hover:not(:disabled):not(:focus),
+textarea:hover:not(:disabled):not(:focus) {
+  border-color: var(--border-strong);
+}
+
+.erp-input:focus,
+.erp-native-control:focus,
+.erp-link-input:focus,
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+select:focus,
+textarea:focus {
+  border-color: var(--border-focus);
+  outline: none;
+  background: var(--surface-input);
+  box-shadow: none !important;
+}
+
+.erp-input:disabled,
+.erp-input[readonly],
+.erp-native-control:disabled,
+.erp-link-input:disabled,
+input:disabled,
+input[readonly],
+select:disabled,
+textarea:disabled {
+  border-color: var(--border-subtle);
+  color: var(--text-muted);
+  background: var(--surface-subtle);
+  cursor: not-allowed;
+}
+
+.erp-form-field-label {
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.erp-form-field-message {
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--brand);
+}
+
+.erp-input[aria-invalid="true"],
+input[aria-invalid="true"],
+select[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+  border-color: var(--state-danger);
+}
