@@ -139,9 +139,6 @@ func storageMode(definition Definition) string {
 	if definition.IsVirtual {
 		return "virtual"
 	}
-	if definition.IsSingle {
-		return "generic"
-	}
 	for _, field := range definition.Fields {
 		if field.Fieldtype == "Table" {
 			return "generic"
