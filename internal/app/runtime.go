@@ -42,11 +42,26 @@ func NewRuntimeWithModules(ctx context.Context, db *database.Database, modules .
 	if err := fileRepository.Migrate(ctx); err != nil {
 		return nil, fmt.Errorf("initialize file metadata: %w", err)
 	}
-	localStorage, err := platformfiles.NewLocalStorage(db.FilesPath())
-	if err != nil {
-		return nil, fmt.Errorf("initialize local file storage: %w", err)
+	var fileStorage platformfiles.Storage
+	fileBackend := "local"
+	if db.StorageDriver() == "s3" && db.S3Endpoint() != "" && db.S3Bucket() != "" && db.S3Region() != "" && db.S3AccessKey() != "" && db.S3SecretKey() != "" {
+		s3Storage, storageErr := platformfiles.NewS3Storage(platformfiles.S3Config{
+			Endpoint: db.S3Endpoint(), Bucket: db.S3Bucket(), Region: db.S3Region(),
+			AccessKey: db.S3AccessKey(), SecretKey: db.S3SecretKey(),
+		}, nil)
+		if storageErr != nil {
+			return nil, fmt.Errorf("initialize S3 file storage: %w", storageErr)
+		}
+		fileStorage = s3Storage
+		fileBackend = "s3"
+	} else {
+		localStorage, storageErr := platformfiles.NewLocalStorage(db.FilesPath())
+		if storageErr != nil {
+			return nil, fmt.Errorf("initialize local file storage: %w", storageErr)
+		}
+		fileStorage = localStorage
 	}
-	fileService, err := platformfiles.NewService(fileRepository, localStorage, "local", platformfiles.DefaultMaxSize)
+	fileService, err := platformfiles.NewService(fileRepository, fileStorage, fileBackend, platformfiles.DefaultMaxSize)
 	if err != nil {
 		return nil, fmt.Errorf("initialize file service: %w", err)
 	}
