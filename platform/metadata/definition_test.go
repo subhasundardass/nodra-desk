@@ -72,8 +72,8 @@ func TestMigrationPlanIsPreviewOnly(t *testing.T) {
 	if plan.Executable || plan.FromVersion != 0 || plan.ToVersion != 1 || plan.Checksum == "" {
 		t.Fatalf("unexpected migration plan header: %#v", plan)
 	}
-	if len(plan.Operations) != 1 || plan.Operations[0].Kind != "create_generic_storage" {
-		t.Fatalf("operations = %#v, want create_generic_storage only for a DocType with child-table fields", plan.Operations)
+	if plan, err := Plan(nil, definition); err == nil || !strings.Contains(err.Error(), "physical child-row persistence is not implemented") {
+		t.Fatalf("Plan() = %#v, error = %v; want explicit unsupported child-row storage error", plan, err)
 	}
 
 	updated := Normalize(definition)
