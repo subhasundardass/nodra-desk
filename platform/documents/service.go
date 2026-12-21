@@ -18,77 +18,77 @@ func NewService(repo *Repository) *Service {
 
 var ErrNotConfigured = errors.New("physical document service is not configured")
 
-func (s *Service) CreatePhysical(ctx context.Context, definition metadata.Definition, document Document) error {
+func (s *Service) Create(ctx context.Context, definition metadata.Definition, document Document) error {
 	if s == nil || s.repo == nil {
 		return ErrNotConfigured
 	}
 	if err := ValidateDocument(document); err != nil {
 		return err
 	}
-	return s.repo.CreatePhysical(ctx, definition, document)
+	return s.repo.Create(ctx, definition, document)
 }
 
-func (s *Service) GetPhysical(ctx context.Context, definition metadata.Definition, name string) (Document, error) {
+func (s *Service) Get(ctx context.Context, definition metadata.Definition, name string) (Document, error) {
 	if s == nil || s.repo == nil {
 		return Document{}, ErrNotConfigured
 	}
-	return s.repo.GetPhysical(ctx, definition, name)
+	return s.repo.Get(ctx, definition, name)
 }
 
-func (s *Service) UpdatePhysical(ctx context.Context, definition metadata.Definition, document Document) error {
+func (s *Service) Update(ctx context.Context, definition metadata.Definition, document Document) error {
 	if s == nil || s.repo == nil {
 		return ErrNotConfigured
 	}
 	if err := ValidateDocument(document); err != nil {
 		return err
 	}
-	return s.repo.UpdatePhysical(ctx, definition, document)
+	return s.repo.Update(ctx, definition, document)
 }
 
-func (s *Service) DeletePhysical(ctx context.Context, definition metadata.Definition, name string) error {
+func (s *Service) Delete(ctx context.Context, definition metadata.Definition, name string) error {
 	if s == nil || s.repo == nil {
 		return ErrNotConfigured
 	}
-	return s.repo.DeletePhysical(ctx, definition, name)
+	return s.repo.Delete(ctx, definition, name)
 }
 
-func (s *Service) ListPhysical(ctx context.Context, definition metadata.Definition, options ListOptions) (ListResult, error) {
+func (s *Service) List(ctx context.Context, definition metadata.Definition, options ListOptions) (ListResult, error) {
 	if s == nil || s.repo == nil {
 		return ListResult{}, ErrNotConfigured
 	}
-	return s.repo.ListPhysical(ctx, definition, options)
+	return s.repo.List(ctx, definition, options)
 }
 
-func (s *Service) SearchLinkOptionsPhysical(ctx context.Context, definition metadata.Definition, search string, limit int) ([]LinkOption, error) {
+func (s *Service) SearchLinkOptions(ctx context.Context, definition metadata.Definition, search string, limit int) ([]LinkOption, error) {
 	if s == nil || s.repo == nil {
 		return nil, ErrNotConfigured
 	}
-	return s.repo.SearchLinkOptionsPhysical(ctx, definition, search, limit)
+	return s.repo.SearchLinkOptions(ctx, definition, search, limit)
 }
 
 // Definition-based methods always use the physical table generated from metadata.
 func (s *Service) CreateForDefinition(ctx context.Context, definition metadata.Definition, doc Document) error {
-	return s.CreatePhysical(ctx, definition, doc)
+	return s.Create(ctx, definition, doc)
 }
 
 func (s *Service) GetForDefinition(ctx context.Context, definition metadata.Definition, name string) (Document, error) {
-	return s.GetPhysical(ctx, definition, name)
+	return s.Get(ctx, definition, name)
 }
 
 func (s *Service) UpdateForDefinition(ctx context.Context, definition metadata.Definition, doc Document) error {
-	return s.UpdatePhysical(ctx, definition, doc)
+	return s.Update(ctx, definition, doc)
 }
 
 func (s *Service) DeleteForDefinition(ctx context.Context, definition metadata.Definition, name string) error {
-	return s.DeletePhysical(ctx, definition, name)
+	return s.Delete(ctx, definition, name)
 }
 
 func (s *Service) ListForDefinition(ctx context.Context, definition metadata.Definition, options ListOptions) (ListResult, error) {
-	return s.ListPhysical(ctx, definition, options)
+	return s.List(ctx, definition, options)
 }
 
 func (s *Service) SearchLinkOptionsForDefinition(ctx context.Context, definition metadata.Definition, query string, limit int) ([]LinkOption, error) {
-	return s.SearchLinkOptionsPhysical(ctx, definition, query, limit)
+	return s.SearchLinkOptions(ctx, definition, query, limit)
 }
 
 // CreateWithNameSeries allocates a DocType series number and persists the
