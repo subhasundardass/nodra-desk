@@ -237,9 +237,6 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
 .topbar-current { color: #202020; font-weight: 600; }
 .page-content { width: 100%; min-width: 0; max-width: none; flex: 1; margin: 0; padding: 14px 16px 18px; }
 .page-stack { display: grid; gap: 12px; }
-.page-heading { display: flex; align-items: flex-start; justify-content: space-between; }
-.page-heading .eyebrow { margin-bottom: 5px; }
-.page-heading h1 { margin: 0; color: #1a1a1a; font-size: 22px; font-weight: 600; }
 .page-description { margin: 1px 0 0; color: #616161; font-size: 12px; line-height: 1.5; }
 
 /* Shared surface and content layout */
@@ -361,7 +358,6 @@ input:disabled, select:disabled, textarea:disabled {
   .topbar-status { gap: 5px; font-size: 10px; }
   .page-content { padding: 12px; }
   .page-stack { gap: 12px; }
-  .page-heading h1 { font-size: 20px; }
   .page-description { max-width: 42ch; }
   .welcome-panel { padding: 13px; }
   .welcome-copy h2 { font-size: 16px; }
@@ -464,7 +460,7 @@ input:disabled, select:disabled, textarea:disabled {
   .erp-toolbar-trailing { margin-left: auto; }
 }
 @media print {
-  .sidebar, .topbar, .app-footer, .erp-toolbar, .page-heading, .content-panel:first-of-type { display: none !important; }
+  .sidebar, .topbar, .app-footer, .erp-toolbar, .content-panel:first-of-type { display: none !important; }
   .app-main { margin: 0 !important; }
   .page-content { padding: 0 !important; }
   .content-panel { border: 0 !important; }
