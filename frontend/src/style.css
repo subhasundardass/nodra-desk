@@ -4274,3 +4274,35 @@ textarea,
 .erp-link-input {
   box-shadow: none !important;
 }
+
+
+/* Link result buttons are content rows, not fixed-height ERP controls. */
+.erp-link-option,
+.erp-link-dialog-option {
+  box-sizing: border-box;
+  height: auto !important;
+  min-height: 34px !important;
+  max-height: none !important;
+  align-items: center;
+  white-space: normal;
+  line-height: 1.35;
+}
+.erp-link-option-main {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+.erp-link-option-label,
+.erp-link-option-description {
+  display: block;
+  max-width: 100%;
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
+.erp-link-option-value {
+  flex: 0 1 35%;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
