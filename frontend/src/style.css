@@ -2162,7 +2162,7 @@ textarea {
 .workspace-heading-copy {
   display: grid;
   min-width: 180px;
-  gap: 3px;
+  gap: 0px;
 }
 
 .workspace-header h1 {

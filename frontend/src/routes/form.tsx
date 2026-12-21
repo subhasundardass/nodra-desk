@@ -67,7 +67,7 @@ function InlineDocumentFormPage() {
   return (
     <div className="workspace-page inline-document-page">
       <WorkspaceHeader
-        eyebrow="WORKSPACE / DOCUMENTS"
+        eyebrow=""
         title="Document form"
         description="Example document layout using the reusable inline form field component."
         actions={<Toolbar actions={actions} />}

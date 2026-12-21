@@ -24,8 +24,8 @@ export function WorkspaceHeader({
   return (
     <section className="workspace-header">
       <div className="workspace-heading-copy">
-        <p className="eyebrow">{eyebrow}</p>
-        <h1>{title}</h1>
+        {/* <p className="eyebrow">{eyebrow}</p> */}
+        <div className="text-xl font-bold leading-tight tracking-tight text-foreground">{title}</div>
         {description && <p className="page-description">{description}</p>}
       </div>
       {actions && <div className="workspace-header-actions">{actions} </div>}
