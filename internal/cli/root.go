@@ -26,6 +26,7 @@ func NewRootCommand() *cobra.Command {
 		newDBCommand(),
 		newDoctorCommand(),
 		newSeedCommand(),
+		newAdminCommand(),
 	)
 
 	return root
