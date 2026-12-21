@@ -66,7 +66,15 @@ var (
 	ErrInfrastructure = errors.New("infrastructure operation failed")
 )
 
-type Request struct { Resource, Method, Role string; Roles []string; Document string; Values map[string]any }
+type Request struct {
+	Resource string
+	Method   string
+	Role     string
+	Roles    []string
+	ActorID  int
+	Document string
+	Values   map[string]any
+}
 
 func QualifiedMethod(resource, operation string) string {
 	resource = strings.TrimSpace(resource); operation = strings.TrimSpace(operation)
