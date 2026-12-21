@@ -3,7 +3,6 @@ package documents
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -67,7 +66,7 @@ func (r *Repository) MigrateNameSeries(ctx context.Context) error {
 }
 
 // CreateWithNameSeries allocates a number and inserts the document in one
-// database transaction. Both physical and generic DocType storage are supported.
+// database transaction using its metadata-generated physical table.
 func (r *Repository) CreateWithNameSeries(ctx context.Context, definition metadata.Definition, doc Document) (string, error) {
 	if r == nil || r.sqlDB == nil {
 		return "", errors.New("name series database is not configured")
@@ -106,11 +105,7 @@ func (r *Repository) CreateWithNameSeries(ctx context.Context, definition metada
 		return "", err
 	}
 
-	if (StorageResolver{}).Resolve(definition) == GenericStorage {
-		err = insertGenericDocument(ctx, tx, doc, r)
-	} else {
-		err = insertPhysicalDocument(ctx, tx, definition, doc, r)
-	}
+	err = insertDocument(ctx, tx, definition, doc, r)
 	if err != nil {
 		return "", err
 	}
@@ -120,27 +115,11 @@ func (r *Repository) CreateWithNameSeries(ctx context.Context, definition metada
 	return doc.Name, nil
 }
 
-func insertGenericDocument(ctx context.Context, tx *sql.Tx, doc Document, r *Repository) error {
-	values, err := json.Marshal(doc.Values)
-	if err != nil {
-		return fmt.Errorf("encode document values: %w", err)
-	}
-	now := time.Now().UTC()
-	statement := "INSERT INTO documents (name, doctype, owner, \"values\", docstatus, created_at, updated_at, revision) VALUES (" +
-		r.placeholder(1) + ", " + r.placeholder(2) + ", " + r.placeholder(3) + ", " +
-		r.placeholder(4) + ", " + r.placeholder(5) + ", " + r.placeholder(6) + ", " +
-		r.placeholder(7) + ", " + r.placeholder(8) + ")"
-	if _, err := tx.ExecContext(ctx, statement, doc.Name, doc.DocType, doc.Owner, string(values), doc.DocStatus, now, now, maxRevision(doc.Revision)); err != nil {
-		return fmt.Errorf("create document %s %q: %w", doc.DocType, doc.Name, err)
-	}
-	return nil
-}
-
-func insertPhysicalDocument(ctx context.Context, tx *sql.Tx, definition metadata.Definition, doc Document, r *Repository) error {
-	if err := validatePhysicalDefinition(definition); err != nil {
+func insertDocument(ctx context.Context, tx *sql.Tx, definition metadata.Definition, doc Document, r *Repository) error {
+	if err := validateDefinition(definition); err != nil {
 		return err
 	}
-	if err := validatePhysicalDocument(definition, doc); err != nil {
+	if err := validateStoredDocument(definition, doc); err != nil {
 		return err
 	}
 	columns := []string{"name", "owner", "created_at", "updated_at", "revision", "docstatus"}
@@ -154,18 +133,18 @@ func insertPhysicalDocument(ctx context.Context, tx *sql.Tx, definition metadata
 		if !ok {
 			value = field.Default
 		}
-		encoded, err := encodePhysicalValue(field, value)
+		encoded, err := encodeValue(field, value)
 		if err != nil {
 			return fmt.Errorf("encode %s: %w", field.Fieldname, err)
 		}
-		columns = append(columns, physicalColumn(field.Fieldname))
+		columns = append(columns, columnName(field.Fieldname))
 		values = append(values, encoded)
 	}
 	marks := make([]string, len(values))
 	for i := range values {
 		marks[i] = r.placeholder(i + 1)
 	}
-	statement := "INSERT INTO " + quotePhysicalTable(definition.Name) + " (" + quotePhysicalColumns(columns) + ") VALUES (" + strings.Join(marks, ", ") + ")"
+	statement := "INSERT INTO " + quoteTable(definition.Name) + " (" + quoteColumns(columns) + ") VALUES (" + strings.Join(marks, ", ") + ")"
 	if _, err := tx.ExecContext(ctx, statement, values...); err != nil {
 		return fmt.Errorf("create physical %s %q: %w", definition.Name, doc.Name, err)
 	}

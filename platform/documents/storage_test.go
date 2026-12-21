@@ -1,26 +1,22 @@
 package documents
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/incurl/nodra-desk/platform/metadata"
 )
 
-func TestStorageResolverUsesPhysicalStorageForSingleDocTypes(t *testing.T) {
-	resolver := StorageResolver{}
-
-	single := metadata.Definition{Name: "System Settings", IsSingle: true}
-	if got := resolver.Resolve(single); got != PhysicalStorage {
-		t.Fatalf("single DocType storage = %v, want PhysicalStorage", got)
-	}
-
-	withChildTable := metadata.Definition{
-		Name: "Sales Invoice",
+func TestDefinitionRejectsChildTableFields(t *testing.T) {
+	definition := metadata.Definition{
+		Name: "Order", Module: "Sales",
 		Fields: []metadata.Field{
-			{Fieldname: "items", Fieldtype: "Table", Options: "Sales Invoice Item"},
+			{Fieldname: "title", Label: "Title", Fieldtype: "Data"},
+			{Fieldname: "items", Label: "Items", Fieldtype: "Table", Options: "OrderItem"},
 		},
 	}
-	if got := resolver.Resolve(withChildTable); got != GenericStorage {
-		t.Fatalf("DocType with child table storage = %v, want GenericStorage", got)
+	err := validateDefinition(definition)
+	if err == nil || !strings.Contains(err.Error(), "physical child-row storage must be enabled") {
+		t.Fatalf("validateDefinition() error = %v, want explicit child-row rejection", err)
 	}
 }

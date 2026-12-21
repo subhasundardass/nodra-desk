@@ -1,3 +1,3 @@
-// Package documents provides generic document creation, reading, updating,
+// Package documents provides metadata-backed document creation, reading, updating,
 // deletion, validation, revision control and lifecycle management.
 package documents

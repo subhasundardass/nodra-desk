@@ -27,23 +27,19 @@ A physical DocType table currently includes framework-managed columns:
 
 Metadata fields are mapped to dialect-aware scalar columns. Link and standard-filter fields receive indexes where planned by the schema mapper. Database-specific type mapping is handled by the schema dialect layer.
 
-## Storage backend selection
+## DocType persistence
 
-The current storage resolver selects physical storage for DocTypes without a `Table` field, including Single DocTypes. A DocType containing a `Table` field uses the generic compatibility storage path.
+DocType business records use physical tables named `tbl_<doctype>`. The framework does not use a generic document storage fallback. DocTypes containing unsupported child-table fields are rejected until physical child-row persistence is implemented.
 
-This is an implementation constraint, not a recommendation for new storage designs. Physical parent/child table persistence is not complete yet. Do not claim all DocTypes currently use physical storage.
+## Uploaded-file storage
 
-### Physical storage behavior
+Uploaded binary files are managed by the dedicated `platform/files` service. File metadata is stored in the framework-owned `files` table; binary content is stored outside the database.
 
-For eligible scalar DocTypes, the runtime supports create, get, update, delete, submit, cancel, list, count, filters, search, sorting, pagination, and Link-option lookup, subject to the relevant DocType kind and runtime checks.
+The local filesystem backend is configured with `storage.files_path` (default `./data/files`). S3-compatible object storage can be enabled with `storage.driver: s3` and the `storage.s3_endpoint`, `storage.s3_bucket`, `storage.s3_region`, `storage.s3_access_key`, and `storage.s3_secret_key` settings. Credentials can be supplied through the matching `NODRA_DESK_STORAGE_S3_*` environment variables. If the S3 driver is selected but any required S3 setting or credential is absent, startup selects local filesystem storage instead. Each file receives a generated storage key; the original filename is metadata only. Uploads are private by default, have a configurable service-level size limit, and record a SHA-256 checksum. The metadata includes the storage backend, MIME type, byte size, owner, optional DocType attachment reference, and timestamps.
 
-Single DocTypes use their own `tbl_<doctype>` table and a fixed record name equal to the DocType name. They are not normal list resources.
+The file subsystem is separate from DocType persistence and from the existing `artifacts` table used by background jobs. It does not introduce a generic document repository. S3-compatible storage is implemented behind the same storage interface without changing the metadata model; each file records the backend where its bytes were stored. The current S3 adapter uses path-style requests and AWS Signature Version 4. Object uploads are bounded by the service size limit before the request is sent.
 
-### Child-table compatibility behavior
-
-DocTypes with a `Table` field use the generic compatibility path for document CRUD/list/link operations. The schema mapper can describe child relations, but physical child-row ownership, ordering, and persistence are not yet implemented as the normal runtime backend.
-
-Do not add new assumptions about child table columns or transaction semantics without implementing and testing the corresponding storage behavior.
+The HTTP API exposes `POST /api/v1/files` for multipart uploads, `GET /api/v1/files/{name}` for downloads, and `DELETE /api/v1/files/{name}` for deletion. All three routes require an authenticated session. Private files are available to their owner or an Administrator; files attached to a DocType record may also be downloaded by users with read permission on that record. Uploading an attachment requires update and read permission on the target record. Only an Administrator can mark a file public; public files remain behind authenticated routes. Deletion is limited to the owner or an Administrator. A stored key is not a public URL. Local storage rejects traversal keys and symlinked storage directories.
 
 ## Query safety
 

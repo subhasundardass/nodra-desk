@@ -14,15 +14,15 @@ import (
 	"time"
 )
 
-// CreatePhysical writes a document to its generated DocType table.
-func (r *Repository) CreatePhysical(ctx context.Context, definition metadata.Definition, doc Document) error {
+// Create writes a document to its generated DocType table.
+func (r *Repository) Create(ctx context.Context, definition metadata.Definition, doc Document) error {
 	if r == nil || r.sqlDB == nil {
 		return errors.New("physical document database is not configured")
 	}
-	if err := validatePhysicalDefinition(definition); err != nil {
+	if err := validateDefinition(definition); err != nil {
 		return err
 	}
-	if err := validatePhysicalDocument(definition, doc); err != nil {
+	if err := validateStoredDocument(definition, doc); err != nil {
 		return err
 	}
 	columns := []string{"name", "owner", "created_at", "updated_at", "revision", "docstatus"}
@@ -35,39 +35,39 @@ func (r *Repository) CreatePhysical(ctx context.Context, definition metadata.Def
 		if !ok {
 			value = field.Default
 		}
-		encoded, err := encodePhysicalValue(field, value)
+		encoded, err := encodeValue(field, value)
 		if err != nil {
 			return fmt.Errorf("encode %s: %w", field.Fieldname, err)
 		}
-		columns = append(columns, physicalColumn(field.Fieldname))
+		columns = append(columns, columnName(field.Fieldname))
 		values = append(values, encoded)
 	}
 	marks := make([]string, len(values))
 	for i := range values {
 		marks[i] = r.placeholder(i + 1)
 	}
-	statement := "INSERT INTO " + quotePhysicalTable(definition.Name) + " (" + quotePhysicalColumns(columns) + ") VALUES (" + strings.Join(marks, ", ") + ")"
+	statement := "INSERT INTO " + quoteTable(definition.Name) + " (" + quoteColumns(columns) + ") VALUES (" + strings.Join(marks, ", ") + ")"
 	if _, err := r.sqlDB.ExecContext(ctx, statement, values...); err != nil {
 		return fmt.Errorf("create physical %s %q: %w", definition.Name, doc.Name, err)
 	}
 	return nil
 }
 
-// GetPhysical reads a document and its scalar fields from the generated table.
-func (r *Repository) GetPhysical(ctx context.Context, definition metadata.Definition, name string) (Document, error) {
+// Get reads a document and its scalar fields from the generated table.
+func (r *Repository) Get(ctx context.Context, definition metadata.Definition, name string) (Document, error) {
 	if r == nil || r.sqlDB == nil {
 		return Document{}, errors.New("physical document database is not configured")
 	}
-	if err := validatePhysicalDefinition(definition); err != nil {
+	if err := validateDefinition(definition); err != nil {
 		return Document{}, err
 	}
 	columns := []string{"name", "owner", "created_at", "updated_at", "revision", "docstatus"}
 	for _, field := range definition.Fields {
 		if field.Fieldtype != "Table" {
-			columns = append(columns, physicalColumn(field.Fieldname))
+			columns = append(columns, columnName(field.Fieldname))
 		}
 	}
-	statement := "SELECT " + quotePhysicalColumns(columns) + " FROM " + quotePhysicalTable(definition.Name) + " WHERE name = " + r.placeholder(1)
+	statement := "SELECT " + quoteColumns(columns) + " FROM " + quoteTable(definition.Name) + " WHERE name = " + r.placeholder(1)
 	row := r.sqlDB.QueryRowContext(ctx, statement, name)
 	raw := make([]any, len(columns))
 	dest := make([]any, len(columns))
@@ -86,7 +86,7 @@ func (r *Repository) GetPhysical(ctx context.Context, definition metadata.Defini
 		if field.Fieldtype == "Table" {
 			continue
 		}
-		value, err := decodePhysicalValue(field, raw[index])
+		value, err := decodeValue(field, raw[index])
 		if err != nil {
 			return Document{}, fmt.Errorf("decode %s.%s: %w", definition.Name, field.Fieldname, err)
 		}
@@ -98,15 +98,15 @@ func (r *Repository) GetPhysical(ctx context.Context, definition metadata.Defini
 	return doc, nil
 }
 
-// UpdatePhysical updates a document with optimistic revision checking.
-func (r *Repository) UpdatePhysical(ctx context.Context, definition metadata.Definition, doc Document) error {
+// Update updates a document with optimistic revision checking.
+func (r *Repository) Update(ctx context.Context, definition metadata.Definition, doc Document) error {
 	if r == nil || r.sqlDB == nil {
 		return errors.New("physical document database is not configured")
 	}
-	if err := validatePhysicalDefinition(definition); err != nil {
+	if err := validateDefinition(definition); err != nil {
 		return err
 	}
-	if err := validatePhysicalDocument(definition, doc); err != nil {
+	if err := validateStoredDocument(definition, doc); err != nil {
 		return err
 	}
 	assignments := []string{"owner = " + r.placeholder(1), "updated_at = " + r.currentTimestamp(), "revision = revision + 1", "docstatus = " + r.placeholder(2)}
@@ -116,16 +116,16 @@ func (r *Repository) UpdatePhysical(ctx context.Context, definition metadata.Def
 		if field.Fieldtype == "Table" {
 			continue
 		}
-		encoded, err := encodePhysicalValue(field, doc.Values[field.Fieldname])
+		encoded, err := encodeValue(field, doc.Values[field.Fieldname])
 		if err != nil {
 			return fmt.Errorf("encode %s: %w", field.Fieldname, err)
 		}
-		assignments = append(assignments, quotePhysicalColumn(physicalColumn(field.Fieldname))+" = "+r.placeholder(position))
+		assignments = append(assignments, quoteColumn(columnName(field.Fieldname))+" = "+r.placeholder(position))
 		args = append(args, encoded)
 		position++
 	}
 	args = append(args, doc.Name, doc.Revision)
-	statement := "UPDATE " + quotePhysicalTable(definition.Name) + " SET " + strings.Join(assignments, ", ") +
+	statement := "UPDATE " + quoteTable(definition.Name) + " SET " + strings.Join(assignments, ", ") +
 		" WHERE name = " + r.placeholder(position) + " AND revision = " + r.placeholder(position+1)
 	result, err := r.sqlDB.ExecContext(ctx, statement, args...)
 	if err != nil {
@@ -136,7 +136,7 @@ func (r *Repository) UpdatePhysical(ctx context.Context, definition metadata.Def
 		return err
 	}
 	if affected == 0 {
-		_, err := r.GetPhysical(ctx, definition, doc.Name)
+		_, err := r.Get(ctx, definition, doc.Name)
 		if errors.Is(err, ErrNotFound) {
 			return ErrNotFound
 		}
@@ -146,15 +146,15 @@ func (r *Repository) UpdatePhysical(ctx context.Context, definition metadata.Def
 	return nil
 }
 
-// DeletePhysical removes a document from its generated table.
-func (r *Repository) DeletePhysical(ctx context.Context, definition metadata.Definition, name string) error {
+// Delete removes a document from its generated table.
+func (r *Repository) Delete(ctx context.Context, definition metadata.Definition, name string) error {
 	if r == nil || r.sqlDB == nil {
 		return errors.New("physical document database is not configured")
 	}
-	if err := validatePhysicalDefinition(definition); err != nil {
+	if err := validateDefinition(definition); err != nil {
 		return err
 	}
-	result, err := r.sqlDB.ExecContext(ctx, "DELETE FROM "+quotePhysicalTable(definition.Name)+" WHERE name = "+r.placeholder(1), name)
+	result, err := r.sqlDB.ExecContext(ctx, "DELETE FROM "+quoteTable(definition.Name)+" WHERE name = "+r.placeholder(1), name)
 	if err != nil {
 		return fmt.Errorf("delete physical %s %q: %w", definition.Name, name, err)
 	}
@@ -168,12 +168,12 @@ func (r *Repository) DeletePhysical(ctx context.Context, definition metadata.Def
 	return nil
 }
 
-// SearchLinkOptionsPhysical searches the target DocType's physical table.
-func (r *Repository) SearchLinkOptionsPhysical(ctx context.Context, definition metadata.Definition, queryText string, limit int) ([]LinkOption, error) {
+// SearchLinkOptions searches the target DocType's physical table.
+func (r *Repository) SearchLinkOptions(ctx context.Context, definition metadata.Definition, queryText string, limit int) ([]LinkOption, error) {
 	if r == nil || r.sqlDB == nil {
 		return nil, errors.New("physical document database is not configured")
 	}
-	if err := validatePhysicalDefinition(definition); err != nil {
+	if err := validateDefinition(definition); err != nil {
 		return nil, err
 	}
 	if limit < 1 || limit > 100 {
@@ -190,11 +190,11 @@ func (r *Repository) SearchLinkOptionsPhysical(ctx context.Context, definition m
 		if seen[field] {
 			continue
 		}
-		if !isPhysicalField(definition, field) {
+		if !isStoredField(definition, field) {
 			return nil, fmt.Errorf("unknown lookup field %q", field)
 		}
 		seen[field] = true
-		fieldDef := findPhysicalField(definition, field)
+		fieldDef := findStoredField(definition, field)
 		if isTextSearchField(fieldDef) {
 			valid = append(valid, field)
 		}
@@ -204,14 +204,14 @@ func (r *Repository) SearchLinkOptionsPhysical(ctx context.Context, definition m
 	if r.dialect == dialect.Postgres {
 		dialectName = query.Postgres
 	}
-	builder := query.New(dialectName).From(physicalTable(definition.Name)).Select("name")
+	builder := query.New(dialectName).From(tableName(definition.Name)).Select("name")
 	if definition.TitleField != "" && definition.TitleField != "name" {
-		builder.Select("name", physicalColumn(definition.TitleField))
+		builder.Select("name", columnName(definition.TitleField))
 	}
 	builder.WhereGroup(func(group *query.Builder) {
 		group.Where("name", query.ILike, pattern)
 		for _, field := range valid {
-			group.OrWhere(physicalColumn(field), query.ILike, pattern)
+			group.OrWhere(columnName(field), query.ILike, pattern)
 		}
 	})
 	result, err := builder.OrderBy("name", query.Asc).Limit(limit).Compile()
@@ -251,7 +251,7 @@ func (r *Repository) SearchLinkOptionsPhysical(ctx context.Context, definition m
 
 var ErrRevisionConflict = errors.New("document was modified by another operation")
 
-func validatePhysicalDefinition(def metadata.Definition) error {
+func validateDefinition(def metadata.Definition) error {
 	if err := def.Validate(); err != nil {
 		return fmt.Errorf("invalid physical DocType definition: %w", err)
 	}
@@ -265,7 +265,7 @@ func validatePhysicalDefinition(def metadata.Definition) error {
 	}
 	return nil
 }
-func isPhysicalField(def metadata.Definition, name string) bool {
+func isStoredField(def metadata.Definition, name string) bool {
 	for _, field := range def.Fields {
 		if field.Fieldname == name && field.Fieldtype != "Table" {
 			return true
@@ -273,7 +273,7 @@ func isPhysicalField(def metadata.Definition, name string) bool {
 	}
 	return false
 }
-func findPhysicalField(def metadata.Definition, name string) metadata.Field {
+func findStoredField(def metadata.Definition, name string) metadata.Field {
 	for _, field := range def.Fields {
 		if field.Fieldname == name {
 			return field
@@ -285,17 +285,17 @@ func isTextSearchField(field metadata.Field) bool {
 	info, ok := metadata.LookupFieldType(field.Fieldtype)
 	return ok && info.Searchable
 }
-func physicalTable(name string) string      { return "tbl_" + strings.ToLower(name) }
-func physicalColumn(name string) string     { return strings.ToLower(name) }
-func quotePhysicalTable(name string) string { return quotePhysicalColumn(physicalTable(name)) }
-func quotePhysicalColumns(columns []string) string {
+func tableName(name string) string      { return "tbl_" + strings.ToLower(name) }
+func columnName(name string) string     { return strings.ToLower(name) }
+func quoteTable(name string) string { return quoteColumn(tableName(name)) }
+func quoteColumns(columns []string) string {
 	quoted := make([]string, len(columns))
 	for i, column := range columns {
-		quoted[i] = quotePhysicalColumn(column)
+		quoted[i] = quoteColumn(column)
 	}
 	return strings.Join(quoted, ", ")
 }
-func quotePhysicalColumn(name string) string { return "\"" + strings.ToLower(name) + "\"" }
+func quoteColumn(name string) string { return "\"" + strings.ToLower(name) + "\"" }
 func (r *Repository) placeholder(index int) string {
 	if r.dialect == dialect.Postgres {
 		return fmt.Sprintf("$%d", index)
@@ -317,7 +317,7 @@ func nullableString(value string) any {
 func escapeLike(value string) string {
 	return strings.NewReplacer("\\", "\\\\", "%", "\\%", "_", "\\_").Replace(value)
 }
-func encodePhysicalValue(field metadata.Field, value any) (any, error) {
+func encodeValue(field metadata.Field, value any) (any, error) {
 	if value == nil {
 		return nil, nil
 	}
@@ -422,7 +422,7 @@ func encodePhysicalValue(field metadata.Field, value any) (any, error) {
 	}
 	return value, nil
 }
-func decodePhysicalValue(field metadata.Field, value any) (any, error) {
+func decodeValue(field metadata.Field, value any) (any, error) {
 	if value == nil {
 		return nil, nil
 	}
@@ -475,7 +475,7 @@ func decodePhysicalValue(field metadata.Field, value any) (any, error) {
 	}
 }
 
-func validatePhysicalDocument(definition metadata.Definition, doc Document) error {
+func validateStoredDocument(definition metadata.Definition, doc Document) error {
 	if doc.DocType != definition.Name {
 		return fmt.Errorf("document DocType %q does not match physical table %q", doc.DocType, definition.Name)
 	}
@@ -483,7 +483,7 @@ func validatePhysicalDocument(definition metadata.Definition, doc Document) erro
 		return errors.New("document name is required")
 	}
 	for field := range doc.Values {
-		if !isPhysicalField(definition, field) {
+		if !isStoredField(definition, field) {
 			return fmt.Errorf("unknown physical field %q for DocType %q", field, definition.Name)
 		}
 	}

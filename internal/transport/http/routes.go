@@ -30,6 +30,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/meta/doctypes/{name}/migration-plan", s.planDocTypeMigration)
 
 	mux.HandleFunc("GET /api/v1/links/{doctype}", s.searchLinks)
+	mux.HandleFunc("POST /api/v1/files", s.uploadFile)
+	mux.HandleFunc("GET /api/v1/files/{name}", s.downloadFile)
+	mux.HandleFunc("DELETE /api/v1/files/{name}", s.deleteFile)
 	mux.HandleFunc("GET /api/v1/documents/{doctype}", s.listDocuments)
 	mux.HandleFunc("GET /api/v1/documents/{doctype}/{name}", s.getDocument)
 	mux.HandleFunc("POST /api/v1/documents/{doctype}", s.createDocument)

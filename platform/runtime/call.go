@@ -112,6 +112,7 @@ func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 		Resource: request.Resource,
 		Method:   request.Method,
 		Roles:    roles,
+		ActorID:  request.ActorID,
 		Document: request.Document,
 		Values:   request.Values,
 	})

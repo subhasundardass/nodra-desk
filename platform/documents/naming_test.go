@@ -7,9 +7,9 @@ import (
 
 func TestNameFromField(t *testing.T) {
 	tests := []struct {
-		name string
-		value any
-		want string
+		name    string
+		value   any
+		want    string
 		wantErr bool
 	}{
 		{"string", " CUST-001 ", "CUST-001", false},

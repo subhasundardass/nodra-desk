@@ -14,11 +14,11 @@ import (
 
 // CatalogEntry describes a DocType definition discovered in the project tree.
 type CatalogEntry struct {
-	Path             string     `json:"path"`
+	Path             string      `json:"path"`
 	Definition       *Definition `json:"definition,omitempty"`
-	Status           string     `json:"status"`
-	PublishedVersion int        `json:"published_version,omitempty"`
-	Error            string     `json:"error,omitempty"`
+	Status           string      `json:"status"`
+	PublishedVersion int         `json:"published_version,omitempty"`
+	Error            string      `json:"error,omitempty"`
 }
 
 // Catalog discovers project DocType definitions independently from publication state.

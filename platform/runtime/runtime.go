@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/incurl/nodra-desk/platform/documents"
+	platformfiles "github.com/incurl/nodra-desk/platform/files"
 	"github.com/incurl/nodra-desk/platform/hooks"
 	platformjob "github.com/incurl/nodra-desk/platform/job"
 	"github.com/incurl/nodra-desk/platform/metadata"
@@ -20,6 +21,7 @@ type Runtime struct {
 	metadata *metadata.Service
 	permissions *permissions.Service
 	documents *documents.Service
+	files *platformfiles.Service
 	hooks *hooks.Registry
 	jobs *platformjob.Engine
 	shutdownHook func(context.Context) error
@@ -32,6 +34,8 @@ func New(resources *platformregistry.Registry, methodRegistry *methods.Registry,
 func (r *Runtime) SetJobEngine(engine *platformjob.Engine) { if r != nil { r.jobs = engine } }
 func (r *Runtime) JobEngine() *platformjob.Engine { if r == nil { return nil }; return r.jobs }
 func (r *Runtime) MetadataService() *metadata.Service { if r == nil { return nil }; return r.metadata }
+func (r *Runtime) FileService() *platformfiles.Service { if r == nil { return nil }; return r.files }
+func (r *Runtime) SetFileService(service *platformfiles.Service) { if r != nil { r.files = service } }
 func (r *Runtime) SetShutdownHook(hook func(context.Context) error) { if r != nil { r.shutdownHook = hook } }
 
 // Shutdown stops shared workers before releasing initialized modules.
@@ -66,7 +70,15 @@ var (
 	ErrInfrastructure = errors.New("infrastructure operation failed")
 )
 
-type Request struct { Resource, Method, Role string; Roles []string; Document string; Values map[string]any }
+type Request struct {
+	Resource string
+	Method   string
+	Role     string
+	Roles    []string
+	ActorID  int
+	Document string
+	Values   map[string]any
+}
 
 func QualifiedMethod(resource, operation string) string {
 	resource = strings.TrimSpace(resource); operation = strings.TrimSpace(operation)

@@ -61,9 +61,20 @@ func TestSnapshotReturnsIndependentDefinitions(t *testing.T) {
 }
 
 func TestMigrationPlanIsPreviewOnly(t *testing.T) {
-	definition, err := loadExampleDefinition()
+	bundled, err := loadExampleDefinition()
 	if err != nil {
 		t.Fatal(err)
+	}
+	if _, err := Plan(nil, bundled); err == nil || !strings.Contains(err.Error(), "physical child-row persistence is not implemented") {
+		t.Fatalf("Plan() error = %v, want explicit child-row storage rejection", err)
+	}
+
+	definition := Definition{
+		Name: "MigrationExample", Module: "Testing",
+		Fields: []Field{
+			{Fieldname: "title", Label: "Title", Fieldtype: "Data"},
+			{Fieldname: "remarks", Label: "Remarks", Fieldtype: "Data"},
+		},
 	}
 	plan, err := Plan(nil, definition)
 	if err != nil {
@@ -72,38 +83,17 @@ func TestMigrationPlanIsPreviewOnly(t *testing.T) {
 	if plan.Executable || plan.FromVersion != 0 || plan.ToVersion != 1 || plan.Checksum == "" {
 		t.Fatalf("unexpected migration plan header: %#v", plan)
 	}
-	if len(plan.Operations) != 1 || plan.Operations[0].Kind != "create_generic_storage" {
-		t.Fatalf("operations = %#v, want create_generic_storage only for a DocType with child-table fields", plan.Operations)
-	}
 
 	updated := Normalize(definition)
-
-	// Test a field type conversion.
 	updated.Fields[0].Fieldtype = "Date"
-
-	// Test removing a different field.
-	for i, field := range updated.Fields {
-		if field.Fieldname == "remarks" {
-			updated.Fields = append(updated.Fields[:i], updated.Fields[i+1:]...)
-			break
-		}
-	}
-
-	current := VersionedDefinition{
-		Definition: definition,
-		Version:    1,
-	}
-
+	updated.Fields = updated.Fields[:1]
+	current := VersionedDefinition{Definition: definition, Version: 1}
 	plan, err = Plan(&current, updated)
 	if err != nil {
 		t.Fatal(err)
 	}
-
 	if !plan.Breaking || plan.Executable {
-		t.Fatalf(
-			"type conversion and removal should be breaking and non-executable: %#v",
-			plan,
-		)
+		t.Fatalf("type conversion and removal should be breaking and non-executable: %#v", plan)
 	}
 }
 
@@ -161,13 +151,8 @@ func TestServicePlansAgainstPublishedRevision(t *testing.T) {
 	proposed := Normalize(current.Definition)
 	proposed.Description = "updated metadata"
 
-	plan, err := service.Plan(ctx, proposed)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if plan.FromVersion != 1 || plan.ToVersion != 2 || plan.Executable {
-		t.Fatalf("unexpected plan: %#v", plan)
+	if _, err := service.Plan(ctx, proposed); err == nil || !strings.Contains(err.Error(), "physical child-row persistence is not implemented") {
+		t.Fatalf("service.Plan() error = %v, want explicit rejection of existing child-table storage", err)
 	}
 }
 
@@ -252,12 +237,11 @@ func TestValidateRejectsPermissionRolesThatNormalizeToDuplicates(t *testing.T) {
 	}
 }
 
-
 // TestFieldVisibilityMetadataValidates verifies conditional field rules are
 // accepted only when they reference another declared field.
 func TestFieldVisibilityMetadataValidates(t *testing.T) {
 	definition := Definition{
-		Name: "ConditionalFields",
+		Name:   "ConditionalFields",
 		Module: "Testing",
 		Fields: []Field{
 			{Fieldname: "has_details", Label: "Has details", Fieldtype: "Check"},
@@ -275,7 +259,6 @@ func TestFieldVisibilityMetadataValidates(t *testing.T) {
 	}
 }
 
-
 func TestNamingSeriesRequiresSinglePlaceholderGroup(t *testing.T) {
 	base := Definition{
 		Name: "SeriesExample", Module: "Testing",
@@ -290,7 +273,6 @@ func TestNamingSeriesRequiresSinglePlaceholderGroup(t *testing.T) {
 		t.Fatalf("invalid series pattern error = %v, want naming_series validation error", err)
 	}
 }
-
 
 func TestFieldNamingMetadataValidates(t *testing.T) {
 	base := Definition{

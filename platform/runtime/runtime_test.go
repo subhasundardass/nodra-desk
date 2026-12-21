@@ -148,7 +148,7 @@ func newTestRuntime(
 		t.Fatalf("register custom method: %v", err)
 	}
 
-	documentRepository := documents.NewRepositoryWithDB(client, sqlDB, dialect.SQLite)
+	documentRepository := documents.NewRepository(sqlDB, dialect.SQLite)
 	documentService := documents.NewService(documentRepository)
 	hookRegistry := hooks.NewRegistry()
 
@@ -219,7 +219,7 @@ func saveTestDocument(
 ) {
 	t.Helper()
 
-	if err := repository.CreatePhysical(context.Background(), testDocDefinition(), document); err != nil {
+	if err := repository.Create(context.Background(), testDocDefinition(), document); err != nil {
 		t.Fatalf("save test document: %v", err)
 	}
 }
@@ -231,7 +231,7 @@ func getTestDocument(
 ) documents.Document {
 	t.Helper()
 
-	document, err := repository.GetPhysical(
+	document, err := repository.Get(
 		context.Background(),
 		testDocDefinition(),
 		name,
@@ -386,7 +386,7 @@ func TestRuntimeCreatePermissionDenied(t *testing.T) {
 		t.Fatal("expected permission error")
 	}
 
-	_, err := repository.GetPhysical(context.Background(), testDocDefinition(), "TEST-002")
+	_, err := repository.Get(context.Background(), testDocDefinition(), "TEST-002")
 	if err == nil {
 		t.Fatal("document should not have been saved")
 	}
@@ -410,7 +410,7 @@ func TestRuntimeCreateRejectsUnknownField(t *testing.T) {
 		t.Fatal("expected unknown field error")
 	}
 
-	_, err := repository.GetPhysical(context.Background(), testDocDefinition(), "TEST-003")
+	_, err := repository.Get(context.Background(), testDocDefinition(), "TEST-003")
 	if err == nil {
 		t.Fatal("invalid document should not have been saved")
 	}
@@ -482,7 +482,7 @@ func TestRuntimeDelete(t *testing.T) {
 		t.Fatalf("delete document: %v", err)
 	}
 
-	_, err := repository.GetPhysical(context.Background(), testDocDefinition(), "TEST-DELETE")
+	_, err := repository.Get(context.Background(), testDocDefinition(), "TEST-DELETE")
 	if err == nil {
 		t.Fatal("document was not deleted")
 	}
@@ -814,7 +814,7 @@ func TestRuntimeDeleteReturnsPostCommitHookError(t *testing.T) {
 	}
 	err := runtime.Delete(context.Background(), Request{Resource: "TestDocument", Method: "delete", Role: "Administrator", Document: name})
 	assertPostCommitHookError(t, err, "after_delete", name)
-	if _, err := repository.GetPhysical(context.Background(), testDocDefinition(), name); err == nil {
+	if _, err := repository.Get(context.Background(), testDocDefinition(), name); err == nil {
 		t.Fatal("delete was not persisted despite after hook failure")
 	}
 }
@@ -1082,5 +1082,53 @@ func TestRuntimeAuthorizationUsesAnyAssignedRoleButNeverCallerRole(t *testing.T)
 	request.Roles = []string{"Guest", "Administrator"}
 	if err := runtime.Validate(request, "read"); err != nil {
 		t.Fatalf("expected permission when one assigned role grants access, got %v", err)
+	}
+}
+
+
+func TestRuntimeCreateAssignsOwnerFromAuthenticatedActor(t *testing.T) {
+	runtime, repository := newTestRuntime(t)
+	_, err := runtime.CreateWithResult(context.Background(), Request{
+		Resource: "TestDocument",
+		Method:   "create",
+		Role:     "Administrator",
+		ActorID:  37,
+		Document: "TEST-ACTOR-OWNER",
+		Values:   map[string]any{"title": "Created by actor"},
+	})
+	if err != nil {
+		t.Fatalf("create document: %v", err)
+	}
+
+	document := getTestDocument(t, repository, "TEST-ACTOR-OWNER")
+	if document.Owner != "37" {
+		t.Fatalf("document owner = %q, want authenticated user ID %q", document.Owner, "37")
+	}
+}
+
+func TestRuntimePassesActorIDToRegisteredMethod(t *testing.T) {
+	runtime, _ := newTestRuntime(t)
+	if err := runtime.methods.Register(methods.Method{
+		Name:     "TestDocument.actor",
+		Resource: "TestDocument",
+		Action:   "read",
+		Handler: func(_ context.Context, call methods.Call) (any, error) {
+			return call.ActorID, nil
+		},
+	}); err != nil {
+		t.Fatalf("register actor method: %v", err)
+	}
+
+	result, err := runtime.Call(context.Background(), Request{
+		Resource: "TestDocument",
+		Method:   "TestDocument.actor",
+		Role:     "Administrator",
+		ActorID:  42,
+	})
+	if err != nil {
+		t.Fatalf("call actor method: %v", err)
+	}
+	if result != 42 {
+		t.Fatalf("handler actor ID = %#v, want 42", result)
 	}
 }
