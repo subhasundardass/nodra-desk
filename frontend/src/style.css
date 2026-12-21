@@ -4693,3 +4693,219 @@ select[aria-invalid="true"],
 textarea[aria-invalid="true"] {
   border-color: var(--state-danger);
 }
+
+/* Linear-inspired data tables, pagination, and list toolbars. */
+table.erp-data-table {
+  color: var(--text-primary);
+  background: var(--surface-panel);
+  font-family: var(--font-family-ui);
+  font-size: 12px;
+}
+
+table.erp-data-table thead th {
+  height: 34px;
+  padding: 0 10px;
+  border-right: 0;
+  border-bottom: 1px solid var(--border-default);
+  color: var(--text-muted);
+  background: var(--surface-subtle);
+  box-shadow: none;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .025em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+table.erp-data-table tbody td {
+  min-height: 36px;
+  padding: 7px 10px;
+  border-right: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  background: var(--surface-panel);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+table.erp-data-table tbody tr:nth-child(even) td {
+  background: var(--surface-panel);
+}
+
+table.erp-data-table tbody tr:hover td,
+table.erp-data-table tbody tr:focus-within td {
+  background: #f6f7f9;
+}
+
+table.erp-data-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+table.erp-data-table tbody td[colspan] {
+  height: 72px;
+  color: var(--text-muted);
+  background: var(--surface-panel);
+}
+
+.erp-data-table-container {
+  border-color: var(--border-default);
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.erp-data-table-empty {
+  color: var(--text-muted);
+  background: var(--surface-panel);
+  font-size: 12px;
+}
+
+.document-list-table td {
+  border-right: 0;
+  border-bottom-color: var(--border-subtle);
+}
+
+.document-list-table tbody tr:nth-child(even) td {
+  background: var(--surface-panel);
+}
+
+.document-list-table tbody tr:hover td,
+.document-list-table tbody tr:focus-within td {
+  border-bottom-color: var(--border-subtle);
+  background: #f6f7f9;
+}
+
+.document-list-pagination {
+  min-height: 40px;
+  padding: 6px 12px;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  background: var(--surface-panel);
+}
+
+.document-list-page-controls button {
+  border-color: var(--border-default);
+  border-radius: 5px;
+  color: var(--text-secondary);
+  background: var(--surface-panel);
+}
+
+.document-list-page-controls button:hover:not(:disabled) {
+  color: var(--text-primary);
+  background: var(--surface-muted);
+}
+
+.document-list-page-controls button:disabled {
+  color: var(--text-disabled);
+  background: var(--surface-subtle);
+}
+
+.erp-toolbar {
+  min-height: 32px;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.erp-toolbar-button {
+  height: 30px !important;
+  min-width: 30px;
+  border: 1px solid transparent !important;
+  border-radius: 5px;
+  color: var(--text-secondary);
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.erp-toolbar-button:hover:not(:disabled) {
+  border-color: var(--border-subtle) !important;
+  color: var(--text-primary);
+  background: var(--surface-muted) !important;
+}
+
+.erp-toolbar-button:active:not(:disabled) {
+  border-color: var(--border-default) !important;
+  background: #e9ebef !important;
+  box-shadow: none !important;
+}
+
+.erp-toolbar-button:disabled {
+  color: var(--text-disabled) !important;
+  opacity: 1 !important;
+}
+
+.erp-toolbar-icon {
+  color: var(--text-muted);
+}
+
+.erp-toolbar-separator {
+  border-color: var(--border-subtle);
+}
+
+.erp-toolbar-meta {
+  color: var(--text-muted);
+}
+
+.erp-toolbar-search input {
+  border-color: var(--border-default);
+  border-radius: 5px;
+  background: var(--surface-panel);
+}
+
+.erp-toolbar-search input:focus {
+  border-color: var(--border-focus);
+  box-shadow: none;
+}
+
+.workspace-view-switcher {
+  gap: 2px;
+  padding: 2px;
+  border-color: var(--border-subtle);
+  border-radius: 6px;
+  background: var(--surface-muted);
+}
+
+.workspace-view-tab {
+  border-radius: 4px;
+  color: var(--text-muted);
+  background: transparent;
+}
+
+.workspace-view-tab.active {
+  border-color: var(--border-subtle);
+  color: var(--text-primary);
+  background: var(--surface-panel);
+  box-shadow: 0 1px 2px rgba(20, 24, 35, .06);
+}
+
+.workspace-tabs {
+  border-bottom-color: var(--border-default);
+  background: transparent;
+}
+
+.workspace-tabs-list {
+  border-bottom-color: var(--border-default);
+}
+
+.workspace-tab {
+  border-right-color: var(--border-subtle);
+  background: transparent;
+}
+
+.workspace-tab.active {
+  border-top-color: var(--brand);
+  background: var(--surface-panel);
+}
+
+.workspace-tab-select {
+  color: var(--text-muted);
+}
+
+.workspace-tab.active .workspace-tab-select {
+  color: var(--text-primary);
+}
