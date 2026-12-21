@@ -2,6 +2,8 @@ package httptransport
 
 import (
 	"testing"
+	"net/http"
+	"net/http/httptest"
 
 	platformauth "github.com/incurl/nodra-desk/platform/auth"
 	platformfiles "github.com/incurl/nodra-desk/platform/files"
@@ -29,5 +31,28 @@ func TestFileAccess(t *testing.T) {
 	}
 	if canManageFile(other, file) {
 		t.Fatal("public visibility must not grant file management")
+	}
+}
+
+func TestFileRoutesReturnUnavailableWithoutFileService(t *testing.T) {
+	server, token := newMethodRouteTestServer(t, "Administrator")
+	routes := []struct {
+		method string
+		path   string
+	}{
+		{http.MethodPost, "/api/v1/files"},
+		{http.MethodGet, "/api/v1/files/file-1"},
+		{http.MethodDelete, "/api/v1/files/file-1"},
+	}
+	for _, route := range routes {
+		t.Run(route.method+" "+route.path, func(t *testing.T) {
+			request := httptest.NewRequest(route.method, route.path, nil)
+			request.Header.Set("Authorization", "Bearer "+token)
+			response := httptest.NewRecorder()
+			server.Handler().ServeHTTP(response, request)
+			if response.Code != http.StatusServiceUnavailable {
+				t.Fatalf("expected %d, got %d: %s", http.StatusServiceUnavailable, response.Code, response.Body.String())
+			}
+		})
 	}
 }
