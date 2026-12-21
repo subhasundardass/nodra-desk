@@ -5617,3 +5617,60 @@ table.erp-data-table tbody td[colspan] {
   background: var(--state-danger-bg);
 }
 
+/* Linear-inspired dark theme tokens. Applied by the theme preference controller. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --brand: #8b93f5;
+  --brand-strong: #a2a8ff;
+  --brand-soft: #292d4a;
+  --brand-ink: #c4c8ff;
+  --text-primary: #e6e8ec;
+  --text-secondary: #a0a6b2;
+  --text-muted: #777f8d;
+  --text-disabled: #555d69;
+  --surface-app: #17191f;
+  --surface-sidebar: #17191f;
+  --surface-panel: #1e2129;
+  --surface-raised: #242832;
+  --surface-subtle: #1b1e26;
+  --surface-muted: #292d37;
+  --surface-input: #20242d;
+  --border-subtle: #2a2e38;
+  --border-default: #343945;
+  --border-strong: #454c5a;
+  --border-focus: #8992f2;
+  --state-success: #79c995;
+  --state-success-bg: #1d3028;
+  --state-warning: #e2bb70;
+  --state-warning-bg: #342b1d;
+  --state-danger: #ed8d87;
+  --state-danger-bg: #382321;
+  --state-info: #85b9e8;
+  --state-info-bg: #1e2d3b;
+
+  --shadow-menu: 0 10px 30px rgba(0, 0, 0, 0.34);
+  --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.22);
+
+  --secondary: #292d37;
+  --secondary-foreground: var(--text-primary);
+  --muted: var(--surface-muted);
+  --muted-foreground: var(--text-secondary);
+  --accent: var(--brand-soft);
+  --accent-foreground: var(--brand-ink);
+  --border: var(--border-default);
+  --input: var(--border-strong);
+  --ring: var(--border-focus);
+
+  --erp-input-border: var(--border-strong);
+  --erp-input-background: var(--surface-input);
+  --erp-input-text: var(--text-primary);
+  --erp-input-placeholder: #858c99;
+  --erp-input-focus-border: var(--border-focus);
+  --erp-input-focus-background: var(--surface-raised);
+  --erp-input-disabled-background: #292d37;
+  --erp-input-disabled-text: var(--text-muted);
+
+  --color-line: var(--border-default);
+  --color-sidebar-muted: var(--text-secondary);
+}
