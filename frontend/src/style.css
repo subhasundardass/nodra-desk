@@ -389,7 +389,6 @@ input:disabled, select:disabled, textarea:disabled {
 .erp-toolbar-group { flex: 0 0 auto; gap: 5px; }
 .erp-toolbar-group-actions { gap: 1px; }
 .erp-toolbar-button {
-  height: 28px !important;
   min-width: 30px;
   gap: 6px;
   padding: 0 8px;
@@ -659,7 +658,6 @@ html, body, #root { min-width: 960px; }
 .sidebar-toggle {
   display: grid;
   width: 28px;
-  height: 28px !important;
   flex: 0 0 28px;
   place-items: center;
   padding: 0;
@@ -2191,7 +2189,6 @@ textarea {
 }
 
 .workspace-view-tab {
-  height: 28px !important;
   min-width: 64px;
   gap: 6px;
   padding: 0 10px;
@@ -4112,3 +4109,57 @@ table.erp-data-table tbody td[colspan] { height: 76px; color: var(--nd-color-tex
 .erp-data-table-row { height: var(--nd-table-row-height); }
 .erp-data-table-cell { white-space: nowrap; }
 .erp-data-table-empty { height: 64px; padding: 12px; color: var(--nd-color-text-muted); text-align: center; }
+
+
+/* Unified global control appearance.
+   Single-line inputs, Link fields, selects, and buttons share the ERP control contract. */
+.erp-input,
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select {
+  min-width: 0;
+  border: 1px solid var(--erp-input-border);
+  border-radius: var(--erp-control-radius);
+  color: var(--erp-input-text);
+  background: var(--erp-input-background);
+  box-shadow: var(--erp-input-inset-shadow);
+  font-family: var(--font-family-ui);
+  font-size: var(--erp-control-font-size);
+  font-weight: var(--erp-control-font-weight);
+}
+
+.erp-input,
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select {
+  padding: 0 8px;
+}
+
+.erp-input::placeholder,
+input::placeholder {
+  color: var(--erp-input-placeholder);
+  opacity: 1;
+}
+
+.erp-input:hover:not(:disabled):not(:focus),
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):hover:not(:disabled):not(:focus),
+select:hover:not(:disabled):not(:focus) {
+  border-color: var(--border-strong);
+}
+
+.erp-input:focus,
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+select:focus {
+  border-color: var(--erp-input-focus-border);
+  outline: 0;
+  background: var(--erp-input-focus-background);
+  box-shadow: var(--erp-input-focus-shadow);
+}
+
+.erp-input:disabled,
+.erp-input[readonly],
+input:disabled,
+input[readonly],
+select:disabled {
+  color: var(--erp-input-disabled-text);
+  background: var(--erp-input-disabled-background);
+  cursor: not-allowed;
+}
