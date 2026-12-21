@@ -165,7 +165,7 @@ body { min-height: 100vh; color: var(--text-primary); font-family: var(--font-fa
 a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font-family: inherit; }
 button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
-  outline: 2px solid var(--brand);
+  outline: 2px solid var(--nd-color-focus);
   outline-offset: 2px;
 }
 
