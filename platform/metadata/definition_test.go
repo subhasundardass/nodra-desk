@@ -237,12 +237,11 @@ func TestValidateRejectsPermissionRolesThatNormalizeToDuplicates(t *testing.T) {
 	}
 }
 
-
 // TestFieldVisibilityMetadataValidates verifies conditional field rules are
 // accepted only when they reference another declared field.
 func TestFieldVisibilityMetadataValidates(t *testing.T) {
 	definition := Definition{
-		Name: "ConditionalFields",
+		Name:   "ConditionalFields",
 		Module: "Testing",
 		Fields: []Field{
 			{Fieldname: "has_details", Label: "Has details", Fieldtype: "Check"},
@@ -260,7 +259,6 @@ func TestFieldVisibilityMetadataValidates(t *testing.T) {
 	}
 }
 
-
 func TestNamingSeriesRequiresSinglePlaceholderGroup(t *testing.T) {
 	base := Definition{
 		Name: "SeriesExample", Module: "Testing",
@@ -275,7 +273,6 @@ func TestNamingSeriesRequiresSinglePlaceholderGroup(t *testing.T) {
 		t.Fatalf("invalid series pattern error = %v, want naming_series validation error", err)
 	}
 }
-
 
 func TestFieldNamingMetadataValidates(t *testing.T) {
 	base := Definition{

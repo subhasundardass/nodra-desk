@@ -82,9 +82,9 @@ func (r *Repository) ListPhysical(ctx context.Context, definition metadata.Defin
 	table := "tbl_" + strings.ToLower(definition.Name)
 
 	type filterClause struct {
-		field string
+		field    string
 		operator query.Operator
-		value any
+		value    any
 	}
 	filterClauses := make([]filterClause, 0, len(options.Filters))
 	for key, value := range options.Filters {
@@ -116,7 +116,9 @@ func (r *Repository) ListPhysical(ctx context.Context, definition metadata.Defin
 		if field != "name" {
 			var err error
 			parsed, err = parsePhysicalFilter(fieldDef, value, dialectName)
-			if err != nil { return ListResult{}, err }
+			if err != nil {
+				return ListResult{}, err
+			}
 		}
 		if operator == query.Like || operator == query.ILike {
 			parsed = "%" + strings.TrimSpace(value) + "%"
@@ -293,9 +295,13 @@ func validateFilterOperator(fieldType string, operator query.Operator) error {
 	case query.Equal, query.NotEqual:
 		return nil
 	case query.GreaterThan, query.GreaterEqual, query.LessThan, query.LessEqual:
-		if orderedField { return nil }
+		if orderedField {
+			return nil
+		}
 	case query.Like, query.ILike:
-		if textField { return nil }
+		if textField {
+			return nil
+		}
 	}
 	return fmt.Errorf("operator %q is not supported for field type %s", operator, fieldType)
 }

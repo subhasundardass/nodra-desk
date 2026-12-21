@@ -18,9 +18,9 @@ func TestFormatNameSeries(t *testing.T) {
 	at := time.Date(2026, time.December, 20, 10, 0, 0, 0, time.UTC)
 	tests := []struct {
 		pattern string
-		number int64
-		want string
-		key string
+		number  int64
+		want    string
+		key     string
 	}{
 		{"INVYY#####", 1, "INV2600001", "INV26#####"},
 		{"PO-YYYY-MM-####", 23, "PO-2026-12-0023", "PO-2026-12-####"},
