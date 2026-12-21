@@ -39,7 +39,7 @@ The initial backend is the local filesystem, configured with `storage.files_path
 
 The file subsystem is separate from DocType persistence and from the existing `artifacts` table used by background jobs. It does not introduce a generic document repository. S3-compatible storage can be added behind the same storage interface without changing the metadata model; each file records the backend where its bytes were stored.
 
-File access must be mediated by authenticated application services. A stored key is not a public URL. Callers must enforce ownership and DocType permissions before exposing private file content. Local storage rejects traversal keys and symlinked storage directories.
+The HTTP API exposes `POST /api/v1/files` for multipart uploads, `GET /api/v1/files/{name}` for downloads, and `DELETE /api/v1/files/{name}` for deletion. All three routes require an authenticated session. Private files are available to their owner or an Administrator; files attached to a DocType record may also be downloaded by users with read permission on that record. Uploading an attachment requires update and read permission on the target record. Only an Administrator can mark a file public; public files remain behind authenticated routes. Deletion is limited to the owner or an Administrator. A stored key is not a public URL. Local storage rejects traversal keys and symlinked storage directories.
 
 ## Query safety
 
