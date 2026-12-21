@@ -26,6 +26,14 @@ func (s *Server) uploadFile(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "file service unavailable"})
 		return
 	}
+	if s.runtime == nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "file service unavailable"})
+		return
+	}
+	if s.runtime == nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "file service unavailable"})
+		return
+	}
 	service := s.runtime.FileService()
 	if service == nil {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "file service unavailable"})
