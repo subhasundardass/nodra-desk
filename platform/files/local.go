@@ -43,10 +43,7 @@ func (s *LocalStorage) path(key string) (string, error) {
 func (s *LocalStorage) Save(ctx context.Context, key string, source io.Reader, maxSize int64) (int64, string, error) {
 	if source == nil { return 0, "", errors.New("file content is required") }
 	path, err := s.path(key); if err != nil { return 0, "", err }
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil { return 0, "", fmt.Errorf("create file directory: %w", err) }
-	if info, err := os.Lstat(filepath.Dir(path)); err != nil || info.Mode()&os.ModeSymlink != 0 || !info.IsDir() {
-		return 0, "", errors.New("file storage directory is not safe")
-	}
+	if err := s.ensureParent(key); err != nil { return 0, "", err }
 	var random [8]byte
 	if _, err := rand.Read(random[:]); err != nil { return 0, "", fmt.Errorf("generate temporary file name: %w", err) }
 	temp := path + ".tmp-" + hex.EncodeToString(random[:])
@@ -68,6 +65,7 @@ func (s *LocalStorage) Save(ctx context.Context, key string, source io.Reader, m
 
 func (s *LocalStorage) Open(ctx context.Context, key string) (io.ReadCloser, error) {
 	path, err := s.path(key); if err != nil { return nil, err }
+	if err := s.validateParents(key); err != nil { return nil, err }
 	info, err := os.Lstat(path)
 	if err != nil { return nil, err }
 	if info.Mode()&os.ModeSymlink != 0 || !info.Mode().IsRegular() { return nil, errors.New("stored file is not a regular file") }
@@ -76,7 +74,36 @@ func (s *LocalStorage) Open(ctx context.Context, key string) (io.ReadCloser, err
 
 func (s *LocalStorage) Delete(ctx context.Context, key string) error {
 	path, err := s.path(key); if err != nil { return err }
+	if err := s.validateParents(key); err != nil { return err }
 	err = os.Remove(path)
 	if errors.Is(err, os.ErrNotExist) { return nil }
 	return err
+}
+
+func (s *LocalStorage) ensureParent(key string) error {
+	clean := filepath.Clean(filepath.FromSlash(key))
+	parts := strings.Split(filepath.Dir(clean), string(os.PathSeparator))
+	current := s.root
+	for _, part := range parts {
+		if part == "." || part == "" { continue }
+		current = filepath.Join(current, part)
+		if err := os.Mkdir(current, 0o700); err != nil && !errors.Is(err, os.ErrExist) { return fmt.Errorf("create file directory: %w", err) }
+		info, err := os.Lstat(current)
+		if err != nil || info.Mode()&os.ModeSymlink != 0 || !info.IsDir() { return errors.New("file storage directory is not safe") }
+	}
+	return nil
+}
+
+func (s *LocalStorage) validateParents(key string) error {
+	clean := filepath.Clean(filepath.FromSlash(key))
+	parts := strings.Split(filepath.Dir(clean), string(os.PathSeparator))
+	current := s.root
+	for _, part := range parts {
+		if part == "." || part == "" { continue }
+		current = filepath.Join(current, part)
+		info, err := os.Lstat(current)
+		if errors.Is(err, os.ErrNotExist) { return nil }
+		if err != nil || info.Mode()&os.ModeSymlink != 0 || !info.IsDir() { return errors.New("file storage directory is not safe") }
+	}
+	return nil
 }
