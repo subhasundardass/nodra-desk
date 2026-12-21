@@ -5674,3 +5674,77 @@ table.erp-data-table tbody td[colspan] {
   --color-line: var(--border-default);
   --color-sidebar-muted: var(--text-secondary);
 }
+
+/* Compact, high-contrast ERP table rows with subtle zebra striping. */
+table.erp-data-table tbody tr {
+  height: 30px;
+}
+
+table.erp-data-table tbody td {
+  height: 30px;
+  min-height: 30px;
+  padding: 4px 8px;
+  color: var(--text-primary);
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+table.erp-data-table tbody tr:nth-child(odd) td {
+  background: var(--surface-panel);
+}
+
+table.erp-data-table tbody tr:nth-child(even) td {
+  background: var(--surface-muted);
+}
+
+table.erp-data-table tbody tr:hover td,
+table.erp-data-table tbody tr:focus-within td {
+  background: var(--brand-soft);
+}
+
+table.erp-data-table tbody td[colspan] {
+  color: var(--text-secondary);
+}
+
+.document-list-table tbody tr {
+  height: 30px;
+}
+
+.document-list-table tbody td {
+  height: 30px;
+  min-height: 30px;
+  padding: 4px 8px;
+  color: var(--text-primary);
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.document-list-table tbody tr:nth-child(odd) td {
+  background: var(--surface-panel);
+}
+
+.document-list-table tbody tr:nth-child(even) td {
+  background: var(--surface-muted);
+}
+
+.document-list-table tbody tr:hover td,
+.document-list-table tbody tr:focus-within td {
+  background: var(--brand-soft);
+}
+
+.metadata-child-table-grid tbody td {
+  color: var(--text-primary);
+}
+
+.metadata-child-table-grid tbody tr:nth-child(odd) td {
+  background: var(--surface-panel);
+}
+
+.metadata-child-table-grid tbody tr:nth-child(even) td {
+  background: var(--surface-muted);
+}
+
+.metadata-child-table-grid tbody tr:hover td,
+.metadata-child-table-grid tbody tr:focus-within td {
+  background: var(--brand-soft);
+}
