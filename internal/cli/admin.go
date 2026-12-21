@@ -36,7 +36,7 @@ func newAdminCreateCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "create",
 		Short: "Create the first Administrator account",
-		Long: "Create the first user and assign the Administrator role. This command refuses to run when the database already contains a user.",
+		Long:  "Create the first user and assign the Administrator role. This command refuses to run when the database already contains a user.",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if !passwordStdin {
