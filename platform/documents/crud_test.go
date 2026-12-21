@@ -61,11 +61,11 @@ func TestPhysicalCRUDAndLinkLookup(t *testing.T) {
 			"active":    true,
 		},
 	}
-	if err := repo.CreatePhysical(ctx, definition, document); err != nil {
+	if err := repo.Create(ctx, definition, document); err != nil {
 		t.Fatalf("create: %v", err)
 	}
 
-	got, err := repo.GetPhysical(ctx, definition, document.Name)
+	got, err := repo.Get(ctx, definition, document.Name)
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
@@ -80,10 +80,10 @@ func TestPhysicalCRUDAndLinkLookup(t *testing.T) {
 	}
 
 	got.Values["full_name"] = "Augusta Ada King"
-	if err := repo.UpdatePhysical(ctx, definition, got); err != nil {
+	if err := repo.Update(ctx, definition, got); err != nil {
 		t.Fatalf("update: %v", err)
 	}
-	updated, err := repo.GetPhysical(ctx, definition, document.Name)
+	updated, err := repo.Get(ctx, definition, document.Name)
 	if err != nil {
 		t.Fatalf("get updated: %v", err)
 	}
@@ -95,11 +95,11 @@ func TestPhysicalCRUDAndLinkLookup(t *testing.T) {
 	}
 
 	stale := got
-	if err := repo.UpdatePhysical(ctx, definition, stale); !errors.Is(err, ErrRevisionConflict) {
+	if err := repo.Update(ctx, definition, stale); !errors.Is(err, ErrRevisionConflict) {
 		t.Fatalf("expected revision conflict, got %v", err)
 	}
 
-	options, err := repo.SearchLinkOptionsPhysical(ctx, definition, "augusta", 10)
+	options, err := repo.SearchLinkOptions(ctx, definition, "augusta", 10)
 	if err != nil {
 		t.Fatalf("link lookup: %v", err)
 	}
@@ -107,10 +107,10 @@ func TestPhysicalCRUDAndLinkLookup(t *testing.T) {
 		t.Fatalf("unexpected link options: %#v", options)
 	}
 
-	if err := repo.DeletePhysical(ctx, definition, document.Name); err != nil {
+	if err := repo.Delete(ctx, definition, document.Name); err != nil {
 		t.Fatalf("delete: %v", err)
 	}
-	if _, err := repo.GetPhysical(ctx, definition, document.Name); !errors.Is(err, ErrNotFound) {
+	if _, err := repo.Get(ctx, definition, document.Name); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("expected not found after delete, got %v", err)
 	}
 }
