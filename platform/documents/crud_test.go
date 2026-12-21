@@ -12,7 +12,7 @@ import (
 	"github.com/incurl/nodra-desk/platform/metadata"
 )
 
-func TestPhysicalCRUDAndLinkLookup(t *testing.T) {
+func TestDocumentCRUDAndLinkLookup(t *testing.T) {
 	ctx := context.Background()
 	db, err := sql.Open("sqlite", ":memory:")
 	if err != nil {
