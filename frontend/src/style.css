@@ -4909,3 +4909,201 @@ table.erp-data-table tbody td[colspan] {
 .workspace-tab.active .workspace-tab-select {
   color: var(--text-primary);
 }
+
+
+/* Linear-inspired child tables and embedded form grids. */
+.metadata-child-table {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  background: var(--surface-panel);
+}
+
+.metadata-child-table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow: auto;
+  scrollbar-color: var(--border-strong) var(--surface-subtle);
+  scrollbar-width: thin;
+}
+
+.metadata-child-table-grid {
+  width: 100%;
+  min-width: 680px;
+  border: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: auto;
+}
+
+.metadata-child-table-grid thead th:first-child,
+.metadata-child-table-grid thead th:last-child {
+  width: 42px;
+  min-width: 42px;
+  text-align: center;
+}
+
+.metadata-child-table-grid tbody td {
+  height: auto;
+  min-height: 42px;
+  padding: 5px 8px;
+  border-right: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  background: var(--surface-panel);
+  font-size: 12px;
+  vertical-align: middle;
+}
+
+.metadata-child-table-grid tbody tr:nth-child(even) td,
+.metadata-child-table-grid tbody tr:hover td,
+.metadata-child-table-grid tbody tr:focus-within td {
+  background: var(--surface-panel);
+}
+
+.metadata-child-table-grid tbody tr:hover td {
+  background: #f8f9fb;
+}
+
+.metadata-child-table-grid tbody td > input,
+.metadata-child-table-grid tbody td > select,
+.metadata-child-table-grid tbody td > textarea,
+.metadata-child-table-grid tbody td > .erp-input,
+.metadata-child-table-grid tbody td .erp-native-control {
+  width: 100%;
+  min-width: 110px;
+}
+
+.metadata-child-table-grid .metadata-child-table-row-number {
+  width: 42px;
+  color: var(--text-muted);
+  background: var(--surface-subtle);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.metadata-child-table-grid .metadata-child-table-row-actions {
+  width: 42px;
+  padding: 3px;
+  text-align: center;
+}
+
+.metadata-child-table-row-actions button {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: var(--text-muted);
+}
+
+.metadata-child-table-row-actions button:hover:not(:disabled) {
+  border-color: var(--state-danger);
+  color: var(--state-danger);
+  background: var(--state-danger-bg);
+}
+
+.metadata-child-table-row-actions button:disabled {
+  opacity: .45;
+}
+
+.metadata-child-table-grid tbody td.metadata-child-table-empty {
+  height: 92px;
+  padding: 14px;
+  color: var(--text-secondary);
+  background: var(--surface-subtle);
+  text-align: center;
+}
+
+.metadata-child-table-empty span,
+.metadata-child-table-empty small {
+  display: block;
+}
+
+.metadata-child-table-empty span {
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.metadata-child-table-empty small {
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.metadata-child-table-footer {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 9px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--surface-subtle);
+}
+
+.metadata-child-table-count {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.metadata-child-table-add-button {
+  min-width: 92px;
+  height: 29px;
+  border-radius: 5px;
+  font-size: 11px;
+}
+
+.metadata-child-table-add-button:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--surface-muted);
+}
+
+.metadata-child-table-add-button:disabled {
+  opacity: .5;
+}
+
+/* Catalogue and inline-form table cells use the same compact row rhythm. */
+.form-catalogue-table-wrap {
+  min-width: 0;
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  background: var(--surface-panel);
+}
+
+.form-catalogue-table {
+  table-layout: auto;
+}
+
+.form-catalogue-table td {
+  height: auto;
+  min-height: 42px;
+  padding: 5px 8px;
+  border-right: 0;
+  border-bottom-color: var(--border-subtle);
+  background: var(--surface-panel);
+}
+
+.form-catalogue-table td .erp-input,
+.form-catalogue-table td input,
+.form-catalogue-table td select {
+  width: 100%;
+  min-width: 100px;
+}
+
+.form-catalogue-table-footer {
+  min-height: 40px;
+  padding-inline: 9px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+}
+
+@media (max-width: 760px) {
+  .metadata-child-table-grid { min-width: 620px; }
+  .metadata-child-table-footer { padding-inline: 7px; }
+}
