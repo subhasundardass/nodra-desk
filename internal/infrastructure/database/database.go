@@ -64,7 +64,9 @@ func Open(ctx context.Context, cfg config.Config) (*Database, error) {
 			return nil, fmt.Errorf("apply development schema: %w", err)
 		}
 	}
-	return &Database{client: client, sqlDB: db, dialectName: dialectName, filesPath: cfg.Storage.FilesPath}, nil
+	filesPath := cfg.Storage.FilesPath
+	if filesPath == "" { filesPath = "./data/files" }
+	return &Database{client: client, sqlDB: db, dialectName: dialectName, filesPath: filesPath}, nil
 }
 
 func secureSQLiteFile(name string) error {
