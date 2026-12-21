@@ -219,7 +219,7 @@ func saveTestDocument(
 ) {
 	t.Helper()
 
-	if err := repository.CreatePhysical(context.Background(), testDocDefinition(), document); err != nil {
+	if err := repository.Create(context.Background(), testDocDefinition(), document); err != nil {
 		t.Fatalf("save test document: %v", err)
 	}
 }
@@ -231,7 +231,7 @@ func getTestDocument(
 ) documents.Document {
 	t.Helper()
 
-	document, err := repository.GetPhysical(
+	document, err := repository.Get(
 		context.Background(),
 		testDocDefinition(),
 		name,
@@ -386,7 +386,7 @@ func TestRuntimeCreatePermissionDenied(t *testing.T) {
 		t.Fatal("expected permission error")
 	}
 
-	_, err := repository.GetPhysical(context.Background(), testDocDefinition(), "TEST-002")
+	_, err := repository.Get(context.Background(), testDocDefinition(), "TEST-002")
 	if err == nil {
 		t.Fatal("document should not have been saved")
 	}
@@ -410,7 +410,7 @@ func TestRuntimeCreateRejectsUnknownField(t *testing.T) {
 		t.Fatal("expected unknown field error")
 	}
 
-	_, err := repository.GetPhysical(context.Background(), testDocDefinition(), "TEST-003")
+	_, err := repository.Get(context.Background(), testDocDefinition(), "TEST-003")
 	if err == nil {
 		t.Fatal("invalid document should not have been saved")
 	}
@@ -482,7 +482,7 @@ func TestRuntimeDelete(t *testing.T) {
 		t.Fatalf("delete document: %v", err)
 	}
 
-	_, err := repository.GetPhysical(context.Background(), testDocDefinition(), "TEST-DELETE")
+	_, err := repository.Get(context.Background(), testDocDefinition(), "TEST-DELETE")
 	if err == nil {
 		t.Fatal("document was not deleted")
 	}
@@ -814,7 +814,7 @@ func TestRuntimeDeleteReturnsPostCommitHookError(t *testing.T) {
 	}
 	err := runtime.Delete(context.Background(), Request{Resource: "TestDocument", Method: "delete", Role: "Administrator", Document: name})
 	assertPostCommitHookError(t, err, "after_delete", name)
-	if _, err := repository.GetPhysical(context.Background(), testDocDefinition(), name); err == nil {
+	if _, err := repository.Get(context.Background(), testDocDefinition(), name); err == nil {
 		t.Fatal("delete was not persisted despite after hook failure")
 	}
 }
