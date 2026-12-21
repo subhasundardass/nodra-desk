@@ -64,7 +64,7 @@ func TestCreateWithNameSeriesConcurrentPhysical(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	repo := NewRepositoryWithDB(nil, db, dialect.SQLite)
+	repo := NewRepository(db, dialect.SQLite)
 	if err := repo.MigrateNameSeries(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -116,53 +116,6 @@ func TestCreateWithNameSeriesConcurrentPhysical(t *testing.T) {
 	}
 }
 
-func TestCreateWithNameSeriesGenericStorage(t *testing.T) {
-	ctx := context.Background()
-	db, err := sql.Open("sqlite", ":memory:")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
-	db.SetMaxOpenConns(1)
-	_, err = db.Exec(`CREATE TABLE documents (
-		name TEXT NOT NULL,
-		doctype TEXT NOT NULL,
-		owner TEXT NOT NULL DEFAULT '',
-		"values" JSON NOT NULL,
-		docstatus INTEGER NOT NULL DEFAULT 0,
-		created_at DATETIME NOT NULL,
-		updated_at DATETIME NOT NULL,
-		revision INTEGER NOT NULL DEFAULT 1,
-		UNIQUE(doctype, name)
-	)`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	repo := NewRepositoryWithDB(nil, db, dialect.SQLite)
-	if err := repo.MigrateNameSeries(ctx); err != nil {
-		t.Fatal(err)
-	}
-	definition := metadata.Definition{
-		Name: "Order", Module: "Sales", NamingRule: "series", NamingSeries: "ORD-####",
-		Fields: []metadata.Field{{Fieldname: "items", Label: "Items", Fieldtype: "Table", Options: "OrderItem"}},
-	}
-	name, err := repo.CreateWithNameSeries(ctx, definition, Document{
-		DocType: "Order", Values: map[string]any{"items": []any{map[string]any{"qty": 2}}},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if name != "ORD-0001" {
-		t.Fatalf("generated name = %q, want ORD-0001", name)
-	}
-	var stored string
-	if err := db.QueryRow("SELECT name FROM documents WHERE doctype = ?", "Order").Scan(&stored); err != nil {
-		t.Fatal(err)
-	}
-	if stored != name {
-		t.Fatalf("stored name = %q, want %q", stored, name)
-	}
-}
 
 func TestNameSeriesRollbackDoesNotConsumeNumber(t *testing.T) {
 	ctx := context.Background()
@@ -180,7 +133,7 @@ func TestNameSeriesRollbackDoesNotConsumeNumber(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	repo := NewRepositoryWithDB(nil, db, dialect.SQLite)
+	repo := NewRepository(db, dialect.SQLite)
 	if err := repo.MigrateNameSeries(ctx); err != nil {
 		t.Fatal(err)
 	}
