@@ -15,8 +15,8 @@ func TestPhysicalDefinitionRejectsChildTableFields(t *testing.T) {
 			{Fieldname: "items", Label: "Items", Fieldtype: "Table", Options: "OrderItem"},
 		},
 	}
-	err := validatePhysicalDefinition(definition)
+	err := validateDefinition(definition)
 	if err == nil || !strings.Contains(err.Error(), "physical child-row storage must be enabled") {
-		t.Fatalf("validatePhysicalDefinition() error = %v, want explicit child-row rejection", err)
+		t.Fatalf("validateDefinition() error = %v, want explicit child-row rejection", err)
 	}
 }
