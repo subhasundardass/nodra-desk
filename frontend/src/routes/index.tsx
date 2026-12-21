@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Database, FileText } from "lucide-react";
+import { WorkspaceHeader } from "../components/ui/workspace";
 
 export const Route = createFileRoute("/")({
   component: OverviewPage,
@@ -8,15 +9,11 @@ export const Route = createFileRoute("/")({
 function OverviewPage() {
   return (
     <div className="page-stack">
-      <section className="page-heading">
-        <div>
-          <p className="eyebrow">WORKSPACE</p>
-          <h1>Overview</h1>
-          <p className="page-description">
-            Your application workspace, resources and operations in one place.
-          </p>
-        </div>
-      </section>
+      <WorkspaceHeader
+        eyebrow="WORKSPACE"
+        title="Overview"
+        description="Your application workspace, resources and operations in one place."
+      />
 
       <section className="welcome-panel">
         <div className="welcome-copy">
