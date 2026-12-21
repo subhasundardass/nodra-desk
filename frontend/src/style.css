@@ -29,33 +29,33 @@
   text-rendering: optimizeLegibility;
 
   /* Core palette */
-  --brand: #5e6ad2;
-  --brand-strong: #4f5bb8;
-  --brand-soft: #eef0ff;
-  --brand-ink: #4652a8;
-  --text-primary: #1f2328;
-  --text-secondary: #555c68;
-  --text-muted: #737985;
+  --brand: #3b63df;
+  --brand-strong: #294fc4;
+  --brand-soft: #eaf0ff;
+  --brand-ink: #2346a8;
+  --text-primary: #171b24;
+  --text-secondary: #414b5a;
+  --text-muted: #626d7c;
   --text-disabled: #aeb3bd;
   --surface-app: #f7f8fa;
   --surface-sidebar: #f7f8fa;
   --surface-panel: #ffffff;
   --surface-raised: #ffffff;
   --surface-subtle: #fafbfc;
-  --surface-muted: #f0f1f3;
+  --surface-muted: #f1f3f6;
   --surface-input: #ffffff;
   --border-subtle: #eceef1;
-  --border-default: #e3e5e8;
-  --border-strong: #d5d8de;
-  --border-focus: #7b83db;
-  --state-success: #287a48;
-  --state-success-bg: #edf7f0;
-  --state-warning: #93620b;
-  --state-warning-bg: #fff8e8;
-  --state-danger: #9f302b;
-  --state-danger-bg: #fff5f4;
-  --state-info: #245f91;
-  --state-info-bg: #edf5fc;
+  --border-default: #dfe3e9;
+  --border-strong: #cbd2dc;
+  --border-focus: #5578e8;
+  --state-success: #187342;
+  --state-success-bg: #e6f6ec;
+  --state-warning: #8a5700;
+  --state-warning-bg: #fff3d6;
+  --state-danger: #b42318;
+  --state-danger-bg: #ffebe9;
+  --state-info: #1759a6;
+  --state-info-bg: #e8f2ff;
 
   /* Typography */
   --font-family-ui: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -5621,13 +5621,13 @@ table.erp-data-table tbody td[colspan] {
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --brand: #8b93f5;
-  --brand-strong: #a2a8ff;
-  --brand-soft: #292d4a;
-  --brand-ink: #c4c8ff;
-  --text-primary: #e6e8ec;
-  --text-secondary: #a0a6b2;
-  --text-muted: #777f8d;
+  --brand: #8298ff;
+  --brand-strong: #a8b7ff;
+  --brand-soft: #29365a;
+  --brand-ink: #c3d0ff;
+  --text-primary: #f0f2f6;
+  --text-secondary: #b7bfcc;
+  --text-muted: #929cac;
   --text-disabled: #555d69;
   --surface-app: #17191f;
   --surface-sidebar: #17191f;
@@ -5640,14 +5640,14 @@ table.erp-data-table tbody td[colspan] {
   --border-default: #343945;
   --border-strong: #454c5a;
   --border-focus: #8992f2;
-  --state-success: #79c995;
-  --state-success-bg: #1d3028;
-  --state-warning: #e2bb70;
-  --state-warning-bg: #342b1d;
-  --state-danger: #ed8d87;
-  --state-danger-bg: #382321;
-  --state-info: #85b9e8;
-  --state-info-bg: #1e2d3b;
+  --state-success: #70d69a;
+  --state-success-bg: #193b2b;
+  --state-warning: #f0c46b;
+  --state-warning-bg: #403219;
+  --state-danger: #ff928b;
+  --state-danger-bg: #452522;
+  --state-info: #82baff;
+  --state-info-bg: #1d3450;
 
   --shadow-menu: 0 10px 30px rgba(0, 0, 0, 0.34);
   --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.22);
@@ -5675,18 +5675,19 @@ table.erp-data-table tbody td[colspan] {
   --color-sidebar-muted: var(--text-secondary);
 }
 
-/* Compact, high-contrast ERP table rows with subtle zebra striping. */
+/* Dense ERP tables: preserve legibility while fitting more records on screen. */
 table.erp-data-table tbody tr {
-  height: 30px;
+  height: 28px;
 }
 
 table.erp-data-table tbody td {
-  height: 30px;
-  min-height: 30px;
-  padding: 4px 8px;
+  height: 28px;
+  min-height: 28px;
+  padding: 3px 7px;
   color: var(--text-primary);
   font-size: 12px;
-  line-height: 1.25;
+  font-weight: 500;
+  line-height: 1.2;
 }
 
 table.erp-data-table tbody tr:nth-child(odd) td {
@@ -5707,16 +5708,17 @@ table.erp-data-table tbody td[colspan] {
 }
 
 .document-list-table tbody tr {
-  height: 30px;
+  height: 28px;
 }
 
 .document-list-table tbody td {
-  height: 30px;
-  min-height: 30px;
-  padding: 4px 8px;
+  height: 28px;
+  min-height: 28px;
+  padding: 3px 7px;
   color: var(--text-primary);
   font-size: 12px;
-  line-height: 1.25;
+  font-weight: 500;
+  line-height: 1.2;
 }
 
 .document-list-table tbody tr:nth-child(odd) td {
@@ -5733,7 +5735,11 @@ table.erp-data-table tbody td[colspan] {
 }
 
 .metadata-child-table-grid tbody td {
+  min-height: 34px;
+  padding-top: 4px;
+  padding-bottom: 4px;
   color: var(--text-primary);
+  font-weight: 500;
 }
 
 .metadata-child-table-grid tbody tr:nth-child(odd) td {
@@ -5750,7 +5756,7 @@ table.erp-data-table tbody td[colspan] {
 }
 
 /* Slightly stronger entered text without changing placeholder or label weight. */
-input:not([type="checkbox]):not([type="radio]):not([type="range"]),
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 select,
 textarea,
 .erp-input,
