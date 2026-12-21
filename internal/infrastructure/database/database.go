@@ -21,6 +21,7 @@ type Database struct {
 	client      *ent.Client
 	sqlDB       *sql.DB
 	dialectName string
+	filesPath   string
 }
 
 func Open(ctx context.Context, cfg config.Config) (*Database, error) {
@@ -63,7 +64,7 @@ func Open(ctx context.Context, cfg config.Config) (*Database, error) {
 			return nil, fmt.Errorf("apply development schema: %w", err)
 		}
 	}
-	return &Database{client: client, sqlDB: db, dialectName: dialectName}, nil
+	return &Database{client: client, sqlDB: db, dialectName: dialectName, filesPath: cfg.Storage.FilesPath}, nil
 }
 
 func secureSQLiteFile(name string) error {
@@ -112,6 +113,7 @@ func secureSQLiteFile(name string) error {
 func (d *Database) Client() *ent.Client { return d.client }
 func (d *Database) SQLDB() *sql.DB      { return d.sqlDB }
 func (d *Database) Dialect() string     { return d.dialectName }
+func (d *Database) FilesPath() string   { return d.filesPath }
 func (d *Database) Close() error {
 	if d == nil || d.client == nil {
 		return nil
