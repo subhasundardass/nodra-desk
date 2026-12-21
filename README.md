@@ -406,7 +406,7 @@ printf '%s\\n' "$ADMIN_PASSWORD" | ./build/nodra admin create --email admin@exam
 unset ADMIN_PASSWORD
 ```
 
-The command reads the password from standard input. It requires at least 8 characters, stores only an Argon2id password hash, creates or reuses the `Administrator` role, and refuses to create another user if the database already contains any user. It synchronizes the Ent-managed framework schema before creating the account.
+The command reads the password from standard input. It requires at least 8 characters, stores only an Argon2id password hash, creates or reuses the `Administrator` role, and refuses to create another user if the database already contains any user. The framework tables must already exist; run `nodra db migrate` before using this command.
 
 If the Administrator account already exists and you need to recover access, reset its password:
 
