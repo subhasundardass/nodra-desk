@@ -385,31 +385,35 @@ make cli-install
 
 ### Create or reset the Administrator account
 
-Create the first Administrator account after configuring the application database:
+Create the first Administrator account after configuring the application database. Build the CLI if you have not already:
 
 ```sh
-make cli CLI_ARGS="admin create --email admin@example.com --password-stdin --config config.yaml" <<'EOF'
-Use-a-strong-password-here
-EOF
+make cli-build
 ```
 
-Or build the CLI and run it directly:
+Read the password without echoing it or placing it in shell history, then pipe it to the CLI:
 
 ```sh
-./build/nodra admin create --email admin@example.com --password-stdin --config config.yaml
+read -rsp "Administrator password: " ADMIN_PASSWORD
+printf '\\n'
+printf '%s\\n' "$ADMIN_PASSWORD" | ./build/nodra admin create --email admin@example.com --password-stdin --config config.yaml
+unset ADMIN_PASSWORD
 ```
 
-The command reads the password from standard input. It requires at least 8 characters, stores only an Argon2id password hash, creates or reuses the `Administrator` role, and refuses to create another user if the database already contains any user. It also synchronizes the Ent-managed framework schema before creating the account.
+The command reads the password from standard input. It requires at least 8 characters, stores only an Argon2id password hash, creates or reuses the `Administrator` role, and refuses to create another user if the database already contains any user. It synchronizes the Ent-managed framework schema before creating the account.
 
 If the Administrator account already exists and you need to recover access, reset its password:
 
 ```sh
-./build/nodra admin reset-password --email admin@example.com --password-stdin --config config.yaml
+read -rsp "New Administrator password: " ADMIN_PASSWORD
+printf '\\n'
+printf '%s\\n' "$ADMIN_PASSWORD" | ./build/nodra admin reset-password --email admin@example.com --password-stdin --config config.yaml
+unset ADMIN_PASSWORD
 ```
 
 The reset command only targets an existing user assigned to the `Administrator` role. It updates the password hash and revokes all sessions for that account, requiring it to sign in again. It does not print or store the supplied password.
 
-For interactive use, omit the here-document and type the password when prompted through standard input. Do not pass passwords as command-line flag values or commit them to configuration files.
+Both commands accept `--config`. If omitted, the CLI uses `NODRA_DESK_CONFIG` or the application's default configuration lookup. Never pass passwords as command-line flag values.
 
 
 ### Generate, validate, and publish a DocType
