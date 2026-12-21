@@ -48,7 +48,7 @@ func (s *Service) Upload(ctx context.Context, input UploadInput, source io.Reade
 	contentType := strings.TrimSpace(input.ContentType)
 	if contentType == "" { contentType = http.DetectContentType(buffer[:n]) }
 	if _, _, err := mime.ParseMediaType(contentType); err != nil { return File{}, fmt.Errorf("%w: invalid content type", ErrInvalid) }
-	size, checksum, err := s.storage.Save(ctx,key,io.MultiReader(bytes.NewReader(buffer[:n]),source),s.maxSize)
+	size, checksum, err := s.storage.Save(ctx,key,io.MultiReader(bytes.NewReader(buffer[:n]),contextReader{ctx:ctx,reader:source}),s.maxSize)
 	if err != nil { return File{}, err }
 	now := time.Now().UTC()
 	f := File{Name:id,FileName:filepath.Base(filename),StorageKey:key,StorageBackend:s.backend,MIMEType:contentType,Size:size,Checksum:checksum,Private:!input.Public,Owner:input.Owner,AttachedToDocType:input.AttachedToDocType,AttachedToName:input.AttachedToName,CreatedAt:now,UpdatedAt:now}
@@ -73,4 +73,11 @@ func (s *Service) Delete(ctx context.Context, name string) error {
 	if err := s.storage.Delete(ctx,f.StorageKey); err != nil { return fmt.Errorf("delete stored file: %w",err) }
 	if err := s.repository.Delete(ctx,name); err != nil { return fmt.Errorf("delete file metadata after storage removal: %w",err) }
 	return nil
+}
+
+type contextReader struct { ctx context.Context; reader io.Reader }
+
+func (r contextReader) Read(buffer []byte) (int, error) {
+	if err := r.ctx.Err(); err != nil { return 0, err }
+	return r.reader.Read(buffer)
 }
