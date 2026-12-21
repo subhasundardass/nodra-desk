@@ -26,14 +26,6 @@ func (s *Server) uploadFile(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "file service unavailable"})
 		return
 	}
-	if s.runtime == nil {
-		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "file service unavailable"})
-		return
-	}
-	if s.runtime == nil {
-		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "file service unavailable"})
-		return
-	}
 	service := s.runtime.FileService()
 	if service == nil {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "file service unavailable"})
@@ -119,6 +111,10 @@ func (s *Server) downloadFile(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
 		return
 	}
+	if s.runtime == nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "file service unavailable"})
+		return
+	}
 	service := s.runtime.FileService()
 	if service == nil {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "file service unavailable"})
@@ -159,6 +155,10 @@ func (s *Server) deleteFile(w http.ResponseWriter, r *http.Request) {
 	user, ok := authenticatedUser(r.Context())
 	if !ok {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return
+	}
+	if s.runtime == nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "file service unavailable"})
 		return
 	}
 	service := s.runtime.FileService()
