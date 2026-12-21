@@ -5765,3 +5765,12 @@ textarea::placeholder,
 .erp-link-input::placeholder {
   font-weight: 400;
 }
+
+/* Keep a clear gap between the document search icon and entered text. */
+.document-list-search > svg {
+  left: 10px !important;
+}
+
+.document-list-search .document-list-search-input {
+  padding-left: 34px !important;
+}
