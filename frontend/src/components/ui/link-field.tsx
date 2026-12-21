@@ -264,7 +264,7 @@ export function LinkField({
             </button>
           )) : <div className="erp-link-empty">{emptyMessage}</div>}
           <div className="erp-link-dropdown-foot">
-            <span>↑ ↓ Navigate · Enter Select</span>
+            <span>Up/Down Navigate · Enter Select</span>
             <button type="button" className="erp-link-search-action" onMouseDown={(event) => event.preventDefault()} onClick={openSearch}>
               <Search size={12} /> Search
             </button>
@@ -324,7 +324,7 @@ export function LinkField({
               )) : <div className="erp-link-empty">{emptyMessage}</div>}
             </div>
             <footer className="erp-link-dialog-footer">
-              <span>↑ ↓ Navigate · Enter Select · Esc Close</span>
+              <span>Up/Down Navigate · Enter Select · Esc Close</span>
               <button type="button" className="erp-link-dialog-cancel" onClick={() => setSearchDialogOpen(false)}>Cancel</button>
             </footer>
           </section>
