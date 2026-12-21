@@ -4264,3 +4264,13 @@ select:disabled {
   overflow-wrap: anywhere;
   text-align: right;
 }
+
+/* Form controls stay flat in every state; focus is indicated by the border only. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select,
+textarea,
+.erp-input,
+.erp-native-control,
+.erp-link-input {
+  box-shadow: none !important;
+}
