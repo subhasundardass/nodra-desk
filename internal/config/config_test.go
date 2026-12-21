@@ -16,6 +16,7 @@ func testConfig() Config {
 	cfg.Database.MaxIdleConnections = 1
 	cfg.Storage.Driver = "local"
 	cfg.Storage.Path = "/var/lib/nodra/artifacts"
+	cfg.Storage.FilesPath = "/var/lib/nodra/files"
 	return cfg
 }
 
