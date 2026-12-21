@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"bytes"
+	"context"
 	"database/sql"
 	"encoding/json"
 	"io"
@@ -76,7 +77,7 @@ func attachTestFileService(t *testing.T, server *Server) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := repository.Migrate(t.Context()); err != nil {
+	if err := repository.Migrate(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	storage, err := platformfiles.NewLocalStorage(filepath.Join(t.TempDir(), "uploads"))
