@@ -30,6 +30,12 @@ func Plan(current *VersionedDefinition, proposed Definition) (MigrationPlan, err
 	if err := proposed.Validate(); err != nil {
 		return MigrationPlan{}, err
 	}
+	if hasTableField(proposed) {
+		return MigrationPlan{}, fmt.Errorf("DocType %q contains a Table field; physical child-row persistence is not implemented", proposed.Name)
+	}
+	if current != nil && hasTableField(current.Definition) {
+		return MigrationPlan{}, fmt.Errorf("existing DocType %q contains a Table field; migrate its child data explicitly before planning physical storage", current.Definition.Name)
+	}
 	checksum, err := Checksum(proposed)
 	if err != nil {
 		return MigrationPlan{}, err
@@ -42,8 +48,6 @@ func Plan(current *VersionedDefinition, proposed Definition) (MigrationPlan, err
 		switch storageMode(proposed) {
 		case "virtual":
 			plan.Operations = append(plan.Operations, MigrationOperation{Kind: "register_virtual_doctype"})
-		case "generic":
-			plan.Operations = append(plan.Operations, MigrationOperation{Kind: "create_generic_storage"})
 		default:
 			plan.Operations = append(plan.Operations, MigrationOperation{Kind: "create_doctype_table"})
 			for _, field := range proposed.Fields {
@@ -78,13 +82,6 @@ func Plan(current *VersionedDefinition, proposed Definition) (MigrationPlan, err
 					operation := MigrationOperation{
 						Kind: "add_column", Fieldname: field.Fieldname,
 						StorageType: storageType(field.Fieldtype),
-					}
-					if field.Fieldtype == "Table" {
-						operation = MigrationOperation{
-							Kind: "create_child_storage", Fieldname: field.Fieldname,
-							Target: field.Options.(string),
-							Reason: "child storage requires the target DocType definition",
-						}
 					}
 					if field.Required && field.Default == nil {
 						plan.Breaking = true
@@ -133,16 +130,19 @@ func storageType(fieldType string) string {
 	return "text"
 }
 
-// storageMode mirrors the document storage resolver without introducing a
-// dependency from metadata onto the documents package.
+// storageMode describes the only supported DocType storage modes.
 func storageMode(definition Definition) string {
 	if definition.IsVirtual {
 		return "virtual"
 	}
+	return "physical"
+}
+
+func hasTableField(definition Definition) bool {
 	for _, field := range definition.Fields {
 		if field.Fieldtype == "Table" {
-			return "generic"
+			return true
 		}
 	}
-	return "physical"
+	return false
 }
