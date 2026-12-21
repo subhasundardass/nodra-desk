@@ -47,6 +47,7 @@ func (s *Server) documentRequest(
 		Resource: doctype,
 		Method:   doctype + "." + method,
 		Roles:    roles,
+		ActorID:  user.ID,
 		Document: strings.TrimSpace(r.PathValue("name")),
 	}, nil
 }
@@ -350,6 +351,7 @@ func (s *Server) callMethod(w http.ResponseWriter, r *http.Request) {
 	result, err := s.runtime.Call(r.Context(), platformruntime.Request{
 		Method:   methodName,
 		Roles:    roles,
+		ActorID:  user.ID,
 		Document: strings.TrimSpace(body.Document),
 		Values:   body.Values,
 	})
@@ -395,7 +397,7 @@ func (s *Server) searchLinks(w http.ResponseWriter, r *http.Request) {
 			roles = append(roles, name)
 		}
 	}
-	options, err := s.runtime.SearchLinks(r.Context(), platformruntime.Request{Resource: doctype, Roles: roles}, query, limit)
+	options, err := s.runtime.SearchLinks(r.Context(), platformruntime.Request{Resource: doctype, Roles: roles, ActorID: user.ID}, query, limit)
 	if err != nil {
 		writeDocumentError(w, err)
 		return
