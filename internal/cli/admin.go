@@ -60,11 +60,6 @@ func newAdminCreateCommand() *cobra.Command {
 			}
 			defer db.Close()
 
-			// Ensure the framework's User, Role, and Session tables exist.
-			if err := db.Client().Schema.Create(cmd.Context()); err != nil {
-				return fmt.Errorf("synchronize framework database schema: %w", err)
-			}
-
 			if err := createFirstAdministrator(cmd.Context(), db.Client(), normalizedEmail, strings.TrimSpace(name), passwordHash); err != nil {
 				return err
 			}
@@ -112,9 +107,6 @@ func newAdminResetPasswordCommand() *cobra.Command {
 			}
 			defer db.Close()
 
-			if err := db.Client().Schema.Create(cmd.Context()); err != nil {
-				return fmt.Errorf("synchronize framework database schema: %w", err)
-			}
 			if err := resetAdministratorPassword(cmd.Context(), db.Client(), normalizedEmail, passwordHash); err != nil {
 				return err
 			}
