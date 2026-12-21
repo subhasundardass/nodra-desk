@@ -2672,14 +2672,26 @@ textarea {
   border-bottom: 1px solid #e1e6eb;
   background: #fafbfd;
 }
-.resources-panel > .workspace-panel-heading h2 {
-  display: inline-flex;
+.resources-panel > .workspace-panel-heading .workspace-panel-heading-content {
+  display: flex;
+  min-width: 0;
   align-items: center;
-  gap: 7px;
-  color: #263746;
+  gap: 12px;
 }
-.resources-panel > .workspace-panel-heading h2 svg {
+.resources-panel > .workspace-panel-heading .workspace-panel-heading-icon {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
   color: #58758e;
+}
+.resources-panel > .workspace-panel-heading .workspace-panel-heading-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+.resources-panel > .workspace-panel-heading h2 {
+  color: #263746;
 }
 .resources-panel > .workspace-panel-heading p {
   margin-top: 4px;
