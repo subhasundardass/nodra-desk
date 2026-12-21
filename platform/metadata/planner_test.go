@@ -26,28 +26,20 @@ func TestPlanNewSingleDocTypeUsesPhysicalTable(t *testing.T) {
 	}
 }
 
-func TestPlanNewChildTableDocTypeUsesGenericStorage(t *testing.T) {
+func TestPlanRejectsChildTableDocType(t *testing.T) {
 	definition := plannerDefinition()
 	definition.Fields = append(definition.Fields, Field{
 		Fieldname: "items", Label: "Items", Fieldtype: "Table", Options: "PlannerItem",
 	})
 
-	plan, err := Plan(nil, definition)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(plan.Operations) != 1 || plan.Operations[0].Kind != "create_generic_storage" {
-		t.Fatalf("operations = %#v, want create_generic_storage only", plan.Operations)
+	if _, err := Plan(nil, definition); err == nil || !strings.Contains(err.Error(), "physical child-row persistence is not implemented") {
+		t.Fatalf("Plan() error = %v, want explicit unsupported child-row storage error", err)
 	}
 }
 
+
 func TestPlanStorageModeChangeRequiresExplicitMigration(t *testing.T) {
 	physical := plannerDefinition()
-	generic := plannerDefinition()
-	generic.Fields = append(generic.Fields, Field{
-		Fieldname: "items", Label: "Items", Fieldtype: "Table", Options: "PlannerItem",
-	})
-
 	cases := []struct {
 		name     string
 		from     Definition
@@ -55,9 +47,8 @@ func TestPlanStorageModeChangeRequiresExplicitMigration(t *testing.T) {
 		wantFrom string
 		wantTo   string
 	}{
-		{name: "physical to generic", from: physical, to: generic, wantFrom: "physical", wantTo: "generic"},
-		{name: "generic to physical", from: generic, to: physical, wantFrom: "generic", wantTo: "physical"},
 		{name: "physical to virtual", from: physical, to: func() Definition { d := plannerDefinition(); d.IsVirtual = true; return d }(), wantFrom: "physical", wantTo: "virtual"},
+		{name: "virtual to physical", from: func() Definition { d := plannerDefinition(); d.IsVirtual = true; return d }(), to: physical, wantFrom: "virtual", wantTo: "physical"},
 	}
 
 	for _, tc := range cases {
