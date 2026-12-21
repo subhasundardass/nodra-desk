@@ -151,7 +151,7 @@ func TestServicePlansAgainstPublishedRevision(t *testing.T) {
 	proposed := Normalize(current.Definition)
 	proposed.Description = "updated metadata"
 
-	if _, err := service.Plan(ctx, proposed); err == nil || !strings.Contains(err.Error(), "existing DocType") {
+	if _, err := service.Plan(ctx, proposed); err == nil || !strings.Contains(err.Error(), "physical child-row persistence is not implemented") {
 		t.Fatalf("service.Plan() error = %v, want explicit rejection of existing child-table storage", err)
 	}
 }
