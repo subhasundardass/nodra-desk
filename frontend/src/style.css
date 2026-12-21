@@ -431,7 +431,7 @@ input:disabled, select:disabled, textarea:disabled {
 .erp-toolbar-trailing { flex: 0 0 auto; margin-left: auto; padding: 0 2px; }
 .erp-toolbar-meta { display: flex; align-items: center; gap: 10px; }
 .erp-toolbar-search { display: flex; width: min(260px, 32vw); align-items: center; gap: 3px; }
-.erp-toolbar-search input { height: 26px !important; font-size: 12px; }
+.erp-toolbar-search input { font-size: 12px; }
 @media (max-width: 1100px) {
   .erp-toolbar { flex-wrap: wrap; }
   .erp-toolbar-trailing { margin-left: auto; }
