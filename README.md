@@ -379,6 +379,38 @@ make cli-install
 | `nodra db status`               | Check database connectivity                                |
 | `nodra db migrate`              | Synchronize published DocType tables, columns, and indexes |
 | `nodra doctor`                  | Run configuration and database diagnostics                 |
+| `nodra admin create`            | Create the first Administrator account                      |
+| `nodra admin reset-password`    | Reset an existing Administrator account password            |
+
+
+### Create or reset the Administrator account
+
+Create the first Administrator account after configuring the application database:
+
+```sh
+make cli CLI_ARGS="admin create --email admin@example.com --password-stdin --config config.yaml" <<'EOF'
+Use-a-strong-password-here
+EOF
+```
+
+Or build the CLI and run it directly:
+
+```sh
+./build/nodra admin create --email admin@example.com --password-stdin --config config.yaml
+```
+
+The command reads the password from standard input. It requires at least 8 characters, stores only an Argon2id password hash, creates or reuses the `Administrator` role, and refuses to create another user if the database already contains any user. It also synchronizes the Ent-managed framework schema before creating the account.
+
+If the Administrator account already exists and you need to recover access, reset its password:
+
+```sh
+./build/nodra admin reset-password --email admin@example.com --password-stdin --config config.yaml
+```
+
+The reset command only targets an existing user assigned to the `Administrator` role. It updates the password hash and revokes all sessions for that account, requiring it to sign in again. It does not print or store the supplied password.
+
+For interactive use, omit the here-document and type the password when prompted through standard input. Do not pass passwords as command-line flag values or commit them to configuration files.
+
 
 ### Generate, validate, and publish a DocType
 
