@@ -13,3 +13,4 @@ database:
 storage:
   driver: local
   path: ./data/artifacts
+  files_path: ./data/files
