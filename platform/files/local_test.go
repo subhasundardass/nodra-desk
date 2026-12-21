@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -33,7 +34,7 @@ func TestLocalStorageRejectsTraversal(t *testing.T) {
 }
 
 func TestLocalStorageRejectsSymlinkParent(t *testing.T) {
-	if os.Getenv("GOOS") == "windows" { t.Skip("symlink permissions vary on Windows") }
+	if runtime.GOOS == "windows" { t.Skip("symlink permissions vary on Windows") }
 	root := t.TempDir()
 	outside := t.TempDir()
 	storage, err := NewLocalStorage(root)
