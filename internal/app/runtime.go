@@ -29,7 +29,7 @@ func NewRuntimeWithModules(ctx context.Context, db *database.Database, modules .
 	}
 	resourceRegistry := registry.NewRegistry()
 	methodRegistry := methods.NewRegistry()
-	documentService := platformdocuments.NewService(platformdocuments.NewRepositoryWithDB(client, db.SQLDB(), db.Dialect()))
+	documentService := platformdocuments.NewService(platformdocuments.NewRepository(db.SQLDB(), db.Dialect()))
 	if err := documentService.MigrateNameSeries(ctx); err != nil {
 		return nil, fmt.Errorf("initialize name series: %w", err)
 	}
