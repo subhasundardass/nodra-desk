@@ -10,7 +10,7 @@ type File struct {
 	MIMEType string
 	Size int64
 	Checksum string
-	Public bool
+	Private bool
 	Owner string
 	AttachedToDocType string
 	AttachedToName string
@@ -21,7 +21,7 @@ type File struct {
 type UploadInput struct {
 	FileName string
 	Owner string
-	Private bool
+	Public bool
 	AttachedToDocType string
 	AttachedToName string
 	ContentType string
