@@ -116,7 +116,6 @@ func TestCreateWithNameSeriesConcurrentPhysical(t *testing.T) {
 	}
 }
 
-
 func TestNameSeriesRollbackDoesNotConsumeNumber(t *testing.T) {
 	ctx := context.Background()
 	db, err := sql.Open("sqlite", ":memory:")

@@ -37,7 +37,6 @@ func TestPlanRejectsChildTableDocType(t *testing.T) {
 	}
 }
 
-
 func TestPlanStorageModeChangeRequiresExplicitMigration(t *testing.T) {
 	physical := plannerDefinition()
 	cases := []struct {
