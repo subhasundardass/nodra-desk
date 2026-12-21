@@ -26,8 +26,9 @@ type Config struct {
 		AutoMigrate        bool   `mapstructure:"auto_migrate"`
 	}
 	Storage struct {
-		Driver string
-		Path   string
+		Driver    string `mapstructure:"driver"`
+		Path      string `mapstructure:"path"`
+		FilesPath string `mapstructure:"files_path"`
 	}
 }
 
@@ -46,6 +47,7 @@ func Load(path string) (Config, error) {
 	v.SetDefault("database.auto_migrate", true)
 	v.SetDefault("storage.driver", "local")
 	v.SetDefault("storage.path", "./data/artifacts")
+	v.SetDefault("storage.files_path", "./data/files")
 	v.SetEnvPrefix("NODRA_DESK")
 	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 	v.AutomaticEnv()
@@ -75,6 +77,14 @@ func Load(path string) (Config, error) {
 		}
 		if strings.EqualFold(strings.TrimSpace(cfg.App.Environment), "production") {
 			if err := secureDirectory(cfg.Storage.Path, "artifact storage"); err != nil {
+				return Config{}, err
+			}
+		}
+		if err := os.MkdirAll(cfg.Storage.FilesPath, 0o700); err != nil {
+			return Config{}, fmt.Errorf("create uploaded-file storage directory: %w", err)
+		}
+		if strings.EqualFold(strings.TrimSpace(cfg.App.Environment), "production") {
+			if err := secureDirectory(cfg.Storage.FilesPath, "uploaded-file storage"); err != nil {
 				return Config{}, err
 			}
 		}
