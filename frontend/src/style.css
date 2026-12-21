@@ -116,7 +116,7 @@
   --erp-input-disabled-background: #eeeeee;
   --erp-input-disabled-text: var(--text-muted);
   --erp-control-font-size: var(--font-size-control);
-  --erp-control-font-weight: var(--font-weight-medium);
+  --erp-control-font-weight: 600;
   --erp-control-radius: var(--radius-control);
   --erp-row-height: 30px;
 
@@ -127,6 +127,36 @@
   --color-panel: var(--surface-panel);
   --color-sidebar: var(--surface-sidebar);
   --color-sidebar-muted: #424242;
+  --app-footer-height: 25px;
+
+  /* Nodra semantic aliases for shared UI components */
+  --nd-color-brand: var(--brand, #005fb8);
+  --nd-color-brand-hover: var(--brand-strong, #004f99);
+  --nd-color-text: var(--text-primary, #202020);
+  --nd-color-text-muted: var(--text-secondary, #626262);
+  --nd-color-text-subtle: var(--text-muted, #808080);
+  --nd-color-surface: var(--surface-panel, #fff);
+  --nd-color-surface-app: var(--surface-app, #f3f3f3);
+  --nd-color-surface-subtle: var(--surface-subtle, #fafafa);
+  --nd-color-surface-input: var(--surface-input, #f7f8fa);
+  --nd-color-border: var(--border-default, #d1d1d1);
+  --nd-color-border-strong: var(--border-strong, #c5cbd2);
+  --nd-color-focus: var(--border-focus, #6b91bd);
+  --nd-color-danger: var(--state-danger, #9f302b);
+  --nd-color-success: var(--state-success, #287a48);
+  --nd-color-warning: var(--state-warning, #93620b);
+  --nd-control-height: var(--erp-control-height, 30px);
+  --nd-control-radius: var(--radius-control, 2px);
+  --nd-font-family: var(--font-family-ui, "Roboto", "Segoe UI", Arial, sans-serif);
+  --nd-font-size-control: var(--font-size-control, 13px);
+  --nd-font-size-body: var(--font-size-body, 13px);
+  --nd-font-size-label: 12px;
+  --nd-font-size-table-header: 12px;
+  --nd-font-weight-normal: 400;
+  --nd-font-weight-medium: 500;
+  --nd-font-weight-semibold: 650;
+  --nd-table-header-height: 34px;
+  --nd-table-row-height: 36px;
 }
 
 * { box-sizing: border-box; }
@@ -141,9 +171,6 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
 
 /* Application frame */
 .app-shell { display: flex; min-height: 100vh; background: var(--background); }
-:root {
-  --app-footer-height: 25px;
-}
 .sidebar {
   position: fixed; inset: 0 auto var(--app-footer-height) 0; z-index: 10;
   display: flex; width: 236px; flex-direction: column;
@@ -868,7 +895,6 @@ html, body, #root { min-width: 960px; }
 
 
 /* Consistent semibold typography across ERP form controls and LinkField results. */
-:root { --erp-control-font-weight: 600; }
 .erp-native-control,
 .erp-textarea { font-weight: 600; }
 .erp-link-dropdown { max-height: 320px; }
@@ -1720,10 +1746,6 @@ input[type="number"],
 
 
 /* Final shared control sizing: keep buttons and single-line form controls aligned. */
-:root {
-  --erp-control-height: 30px;
-  --erp-input-height: var(--erp-control-height);
-}
 button,
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 select {
@@ -3952,35 +3974,7 @@ table.erp-data-table :focus-visible {
    Kept in this stylesheet so global UI rules have one source.
    ================================================================ */
 
-:root {
-  --nd-color-brand: var(--brand, #005fb8);
-  --nd-color-brand-hover: var(--brand-strong, #004f99);
-  --nd-color-text: var(--text-primary, #202020);
-  --nd-color-text-muted: var(--text-secondary, #626262);
-  --nd-color-text-subtle: var(--text-muted, #808080);
-  --nd-color-surface: var(--surface-panel, #fff);
-  --nd-color-surface-app: var(--surface-app, #f3f3f3);
-  --nd-color-surface-subtle: var(--surface-subtle, #fafafa);
-  --nd-color-surface-input: var(--surface-input, #f7f8fa);
-  --nd-color-border: var(--border-default, #d1d1d1);
-  --nd-color-border-strong: var(--border-strong, #c5cbd2);
-  --nd-color-focus: var(--border-focus, #6b91bd);
-  --nd-color-danger: var(--state-danger, #9f302b);
-  --nd-color-success: var(--state-success, #287a48);
-  --nd-color-warning: var(--state-warning, #93620b);
-  --nd-control-height: var(--erp-control-height, 30px);
-  --nd-control-radius: var(--radius-control, 2px);
-  --nd-font-family: var(--font-family-ui, "Roboto", "Segoe UI", Arial, sans-serif);
-  --nd-font-size-control: var(--font-size-control, 13px);
-  --nd-font-size-body: var(--font-size-body, 13px);
-  --nd-font-size-label: 12px;
-  --nd-font-size-table-header: 12px;
-  --nd-font-weight-normal: 400;
-  --nd-font-weight-medium: 500;
-  --nd-font-weight-semibold: 650;
-  --nd-table-header-height: 34px;
-  --nd-table-row-height: 36px;
-}
+
 
 /* Buttons */
 .erp-button {
