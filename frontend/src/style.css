@@ -4426,3 +4426,97 @@ textarea,
   }
   .topbar { background: var(--surface-panel); }
 }
+
+/* Linear-inspired page headers and content surfaces. */
+.workspace-header {
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.workspace-header h1 {
+  color: var(--text-primary);
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+}
+
+.workspace-header .page-description {
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.workspace-header .eyebrow {
+  margin-bottom: 4px;
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .045em;
+}
+
+.workspace-section {
+  border-color: var(--border-default);
+  border-radius: 7px;
+  background: var(--surface-panel);
+  box-shadow: none;
+}
+
+.workspace-panel-heading,
+.workspace-data-heading {
+  gap: 12px;
+}
+
+.workspace-panel-heading {
+  min-height: 48px;
+  padding: 9px 13px;
+  border-bottom-color: var(--border-subtle);
+  background: var(--surface-panel);
+}
+
+.workspace-panel-heading h2,
+.workspace-data-heading h2 {
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+
+.workspace-panel-heading p,
+.workspace-data-heading p {
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.workspace-panel-heading h2 > svg,
+.workspace-panel-heading > .workspace-panel-heading-icon,
+.workspace-panel-heading .workspace-panel-heading-content > .workspace-panel-heading-icon {
+  border-color: var(--border-default);
+  border-radius: 6px;
+  color: var(--text-secondary);
+  background: var(--surface-muted);
+  stroke-width: 1.8;
+}
+
+.workspace-panel-heading .workspace-panel-heading-content > .workspace-panel-heading-icon {
+  width: 30px;
+  height: 30px;
+  flex-basis: 30px;
+  padding: 6px;
+}
+
+@media (max-width: 760px) {
+  .workspace-header {
+    align-items: flex-start;
+    padding-bottom: 10px;
+  }
+
+  .workspace-header-actions {
+    justify-content: flex-start;
+  }
+}
