@@ -10,7 +10,7 @@ type File struct {
 	MIMEType string
 	Size int64
 	Checksum string
-	Private bool
+	Public bool
 	Owner string
 	AttachedToDocType string
 	AttachedToName string
