@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 
 	"github.com/incurl/nodra-desk/platform/documents"
 	"github.com/incurl/nodra-desk/platform/metadata"
@@ -55,6 +56,9 @@ func (r *Runtime) CreateWithResult(ctx context.Context, request Request) (string
 	// Revalidate the final document after trusted hook modifications.
 	if err := r.validateDocument(ctx, document, nil); err != nil {
 		return "", err
+	}
+	if request.ActorID > 0 {
+		document.Owner = strconv.Itoa(request.ActorID)
 	}
 
 	switch publishedDefinition.NamingRule {
