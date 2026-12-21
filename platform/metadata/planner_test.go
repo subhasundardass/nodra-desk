@@ -13,7 +13,7 @@ func plannerDefinition() Definition {
 	}
 }
 
-func TestPlanNewSingleDocTypeUsesPhysicalTable(t *testing.T) {
+func TestPlanNewSingleDocTypeCreatesTable(t *testing.T) {
 	definition := plannerDefinition()
 	definition.IsSingle = true
 
