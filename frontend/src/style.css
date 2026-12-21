@@ -5498,3 +5498,122 @@ table.erp-data-table tbody td[colspan] {
     border-radius: 8px;
   }
 }
+
+
+/* --------------------------------------------------------------------------
+   Linear-inspired document states, feedback and empty-state surfaces
+   -------------------------------------------------------------------------- */
+.empty-state {
+  padding: 22px 14px;
+  border: 1px dashed var(--border-default);
+  border-radius: 6px;
+  color: var(--text-muted);
+  background: var(--surface-subtle);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.inline-error,
+.metadata-form-error {
+  color: var(--state-danger);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.metadata-form-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid #f0d8d6;
+  border-radius: 5px;
+  background: var(--state-danger-bg);
+}
+
+.metadata-form-error svg {
+  flex: 0 0 14px;
+  margin-top: 1px;
+}
+
+.inline-document-feedback {
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--border-default);
+  border-radius: 5px;
+  color: var(--text-secondary);
+  background: var(--surface-subtle);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.metadata-form-panel .metadata-form-heading-status {
+  gap: 6px;
+}
+
+.metadata-form-panel .metadata-form-heading .document-status {
+  min-height: 22px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.metadata-form-panel .metadata-form-heading .document-status-draft {
+  border-color: #eadfbd;
+  color: var(--state-warning);
+  background: var(--state-warning-bg);
+}
+
+.metadata-form-panel .metadata-form-heading .document-status-submitted {
+  border-color: #d5e8da;
+  color: var(--state-success);
+  background: var(--state-success-bg);
+}
+
+.metadata-form-panel .metadata-form-heading .document-status-cancelled {
+  border-color: #f0d8d6;
+  color: var(--state-danger);
+  background: var(--state-danger-bg);
+}
+
+.metadata-form-panel .document-save-state {
+  min-height: 22px;
+  padding: 2px 7px;
+  border-color: var(--border-default);
+  border-radius: 4px;
+  color: var(--text-muted);
+  background: var(--surface-subtle);
+  font-size: 10px;
+  font-weight: 550;
+}
+
+.metadata-form-panel .document-save-state.is-dirty {
+  border-color: #eadfbd;
+  color: var(--state-warning);
+  background: var(--state-warning-bg);
+}
+
+.metadata-form-panel .metadata-form-feedback {
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.metadata-form-panel .metadata-form-feedback-success {
+  border-color: #d5e8da;
+  border-left-color: var(--state-success);
+  color: var(--state-success);
+  background: var(--state-success-bg);
+}
+
+.metadata-form-panel .metadata-form-feedback-error {
+  border-color: #f0d8d6;
+  border-left-color: var(--state-danger);
+  color: var(--state-danger);
+  background: var(--state-danger-bg);
+}
+
