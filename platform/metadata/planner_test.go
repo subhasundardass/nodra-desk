@@ -13,7 +13,7 @@ func plannerDefinition() Definition {
 	}
 }
 
-func TestPlanNewGenericDocTypeDoesNotCreatePhysicalTable(t *testing.T) {
+func TestPlanNewSingleDocTypeUsesPhysicalTable(t *testing.T) {
 	definition := plannerDefinition()
 	definition.IsSingle = true
 
@@ -21,8 +21,8 @@ func TestPlanNewGenericDocTypeDoesNotCreatePhysicalTable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(plan.Operations) != 1 || plan.Operations[0].Kind != "create_generic_storage" {
-		t.Fatalf("operations = %#v, want create_generic_storage only", plan.Operations)
+	if len(plan.Operations) != 2 || plan.Operations[0].Kind != "add_column" || plan.Operations[1].Kind != "create_doctype_table" {
+		t.Fatalf("operations = %#v, want physical table and field column", plan.Operations)
 	}
 }
 
@@ -44,7 +44,9 @@ func TestPlanNewChildTableDocTypeUsesGenericStorage(t *testing.T) {
 func TestPlanStorageModeChangeRequiresExplicitMigration(t *testing.T) {
 	physical := plannerDefinition()
 	generic := plannerDefinition()
-	generic.IsSingle = true
+	generic.Fields = append(generic.Fields, Field{
+		Fieldname: "items", Label: "Items", Fieldtype: "Table", Options: "PlannerItem",
+	})
 
 	cases := []struct {
 		name     string
