@@ -1489,8 +1489,7 @@ input[type="number"],
 }
 .documents-toolbar select {
   width: min(260px, 55vw);
-  height: var(--erp-control-height);
-  min-height: var(--erp-control-height);
+  height: 29px;
   padding: 0 27px 0 8px;
   border: 1px solid #c8d0d8;
   border-radius: 2px;
@@ -2407,7 +2406,7 @@ textarea {
 .document-list-table-wrap {
   max-width: 100%;
   overflow: auto;
-  scrollbar-color: var(--border-strong) var(--surface-subtle);
+  scrollbar-color: #c4ced8 #f3f5f7;
   scrollbar-width: thin;
 }
 .document-list-table {
@@ -3027,7 +3026,7 @@ textarea {
   width: 100%;
   max-width: 100%;
   overflow: auto;
-  scrollbar-color: #c4ced8 #f3f5f7;
+  scrollbar-color: var(--border-strong) var(--surface-subtle);
   scrollbar-width: thin;
 }
 .metadata-form-panel .metadata-child-table-grid {
