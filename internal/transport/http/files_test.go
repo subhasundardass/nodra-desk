@@ -4,6 +4,13 @@ import (
 	"testing"
 	"net/http"
 	"net/http/httptest"
+	"bytes"
+	"database/sql"
+	"encoding/json"
+	"io"
+	"mime/multipart"
+	"path/filepath"
+	"strings"
 
 	platformauth "github.com/incurl/nodra-desk/platform/auth"
 	platformfiles "github.com/incurl/nodra-desk/platform/files"
@@ -54,5 +61,90 @@ func TestFileRoutesReturnUnavailableWithoutFileService(t *testing.T) {
 				t.Fatalf("expected %d, got %d: %s", http.StatusServiceUnavailable, response.Code, response.Body.String())
 			}
 		})
+	}
+}
+
+func attachTestFileService(t *testing.T, server *Server) {
+	t.Helper()
+	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "file-route.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	db.SetMaxOpenConns(1)
+	t.Cleanup(func() { _ = db.Close() })
+	repository, err := platformfiles.NewRepository(db, "sqlite")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := repository.Migrate(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	storage, err := platformfiles.NewLocalStorage(filepath.Join(t.TempDir(), "uploads"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := platformfiles.NewService(repository, storage, "local", 1024)
+	if err != nil {
+		t.Fatal(err)
+	}
+	server.runtime.SetFileService(service)
+}
+
+func TestFileUploadDownloadDeleteRoutes(t *testing.T) {
+	server, token := newMethodRouteTestServer(t, "Administrator")
+	attachTestFileService(t, server)
+
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+	part, err := writer.CreateFormFile("file", "notes.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := io.WriteString(part, "file route integration test"); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	upload := httptest.NewRequest(http.MethodPost, "/api/v1/files", &body)
+	upload.Header.Set("Authorization", "Bearer "+token)
+	upload.Header.Set("Content-Type", writer.FormDataContentType())
+	uploadResponse := httptest.NewRecorder()
+	server.Handler().ServeHTTP(uploadResponse, upload)
+	if uploadResponse.Code != http.StatusCreated {
+		t.Fatalf("upload status = %d: %s", uploadResponse.Code, uploadResponse.Body.String())
+	}
+	var uploaded fileResponse
+	if err := json.Unmarshal(uploadResponse.Body.Bytes(), &uploaded); err != nil {
+		t.Fatal(err)
+	}
+	if uploaded.Name == "" || uploaded.FileName != "notes.txt" || !uploaded.Private {
+		t.Fatalf("unexpected upload response: %#v", uploaded)
+	}
+	if strings.Contains(uploadResponse.Body.String(), "storage_key") || strings.Contains(uploadResponse.Body.String(), "StorageKey") {
+		t.Fatal("upload response must not expose the internal storage key")
+	}
+
+	download := httptest.NewRequest(http.MethodGet, "/api/v1/files/"+uploaded.Name, nil)
+	download.Header.Set("Authorization", "Bearer "+token)
+	downloadResponse := httptest.NewRecorder()
+	server.Handler().ServeHTTP(downloadResponse, download)
+	if downloadResponse.Code != http.StatusOK {
+		t.Fatalf("download status = %d: %s", downloadResponse.Code, downloadResponse.Body.String())
+	}
+	if got := downloadResponse.Body.String(); got != "file route integration test" {
+		t.Fatalf("download body = %q", got)
+	}
+	if downloadResponse.Header().Get("Content-Disposition") == "" {
+		t.Fatal("download response is missing Content-Disposition")
+	}
+
+	remove := httptest.NewRequest(http.MethodDelete, "/api/v1/files/"+uploaded.Name, nil)
+	remove.Header.Set("Authorization", "Bearer "+token)
+	removeResponse := httptest.NewRecorder()
+	server.Handler().ServeHTTP(removeResponse, remove)
+	if removeResponse.Code != http.StatusNoContent {
+		t.Fatalf("delete status = %d: %s", removeResponse.Code, removeResponse.Body.String())
 	}
 }
