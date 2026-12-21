@@ -978,9 +978,6 @@ input[type="number"],
 }
 
 
-/* Shared Input component uses the same global control tokens. */
-.erp-input { height: var(--erp-input-height) !important; }
-
 
 /* Keep the application viewport fixed while the workspace content scrolls.
    The status footer spans the full window, including the navigation sidebar. */
