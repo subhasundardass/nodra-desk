@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 )
 
 type Repository struct { db *sql.DB; dialect string }
@@ -72,4 +71,3 @@ func (r *Repository) Delete(ctx context.Context, name string) error {
 }
 
 func nullIfEmpty(value string) any { if value == "" { return nil }; return value }
-var _ = time.Time{}
