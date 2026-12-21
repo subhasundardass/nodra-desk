@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"io"
@@ -153,9 +154,9 @@ func readAdminPassword(input io.Reader) (string, error) {
 }
 
 func createFirstAdministrator(ctx context.Context, client *ent.Client, email, name, passwordHash string) error {
-	tx, err := client.Tx(ctx)
+	tx, err := client.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelSerializable})
 	if err != nil {
-		return fmt.Errorf("begin Administrator creation transaction: %w", err)
+		return fmt.Errorf("begin serializable Administrator creation transaction: %w", err)
 	}
 	defer tx.Rollback()
 
