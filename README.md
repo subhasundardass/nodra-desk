@@ -10,7 +10,7 @@ The repository currently provides:
 - Database-backed user sessions and role-based DocType permissions.
 - A Wails v3 desktop application and a standalone HTTP server.
 - A background job engine, with a separate Jobs demo module.
-- A Cobra-based `nodra` CLI for DocType generation/publication, database inspection, schema synchronization, and diagnostics.
+- A Cobra-based `nodra` CLI for DocType generation/publication, database inspection, schema synchronization, diagnostics, and initial Administrator account setup/recovery.
 
 ## Technology
 
@@ -335,7 +335,7 @@ See [migrations/README.md](migrations/README.md) for the current migration workf
 
 ### DocType schema synchronization
 
-The CLI's `nodra db migrate` command synchronizes database schema for published DocTypes. This is separate from Ent system-schema generation and from Atlas-managed production migrations.
+The CLI's `nodra db migrate` command first creates or updates the Ent-managed framework tables, then synchronizes physical tables, columns, and indexes for published DocTypes. It is a development/runtime schema synchronization command, not a replacement for reviewed, versioned Atlas SQL migrations in production.
 
 ## Nodra CLI
 
@@ -379,8 +379,8 @@ make cli-install
 | `nodra db status`               | Check database connectivity                                |
 | `nodra db migrate`              | Synchronize published DocType tables, columns, and indexes |
 | `nodra doctor`                  | Run configuration and database diagnostics                 |
-| `nodra admin create`            | Create the first Administrator account                      |
-| `nodra admin reset-password`    | Reset an existing Administrator account password            |
+| `nodra admin create --email <email> --password-stdin` | Create the first Administrator account |
+| `nodra admin reset-password --email <email> --password-stdin` | Reset an existing Administrator account password |
 
 
 ### Create or reset the Administrator account
@@ -406,7 +406,7 @@ printf '%s\n' "$ADMIN_PASSWORD" | ./build/nodra admin create --email admin@examp
 unset ADMIN_PASSWORD
 ```
 
-The command reads the password from standard input. It requires at least 8 characters, stores only an Argon2id password hash, creates or reuses the `Administrator` role, and refuses to create another user if the database already contains any user. The framework tables must already exist; run `nodra db migrate` before using this command.
+The command reads the password from standard input and requires at least 8 characters. It stores only an Argon2id password hash, creates or reuses the `Administrator` role, and refuses to create an account if any user already exists. Run `nodra db migrate` first so the framework tables are present. The command deliberately does not create a second Administrator through the initial-setup path.
 
 If the Administrator account already exists and you need to recover access, reset its password:
 
@@ -419,7 +419,7 @@ unset ADMIN_PASSWORD
 
 The reset command only targets an existing user assigned to the `Administrator` role. It updates the password hash and revokes all sessions for that account, requiring it to sign in again. It does not print or store the supplied password.
 
-Both commands accept `--config`. If omitted, the CLI uses `NODRA_DESK_CONFIG` or the application's default configuration lookup. Never pass passwords as command-line flag values.
+Both commands accept `--config`. If omitted, the CLI uses `NODRA_DESK_CONFIG` or the application's default configuration lookup. `--password-stdin` is mandatory; passwords are never accepted as command-line flag values. The reset operation is limited to an existing user who already has the `Administrator` role, updates the password hash, and deletes that user's active sessions so they must sign in again. These commands do not alter frontend/UI files or grant Administrator access to an existing non-Administrator user.
 
 
 ### Generate, validate, and publish a DocType
