@@ -77,6 +77,7 @@ export function createNodraClient(): NodraClient {
 
       const { document, ...values } = args;
       const request = {
+        resource: resourceName,
         method: `${resourceName}.${methodName}`,
         document: typeof document === "string" ? document : "",
         values,
