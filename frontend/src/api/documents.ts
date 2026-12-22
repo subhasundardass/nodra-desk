@@ -18,7 +18,7 @@ export async function updateDocument(
   name: string,
   values: Record<string, unknown>,
 ): Promise<void> {
-  await nodra.call(doctype, "update", { document: name, ...values });
+  await nodra.call(doctype, "update", { ...values, document: name });
 }
 
 export async function deleteDocument(doctype: string, name: string): Promise<void> {
