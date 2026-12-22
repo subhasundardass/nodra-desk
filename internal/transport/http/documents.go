@@ -316,9 +316,10 @@ func (s *Server) callMethod(w http.ResponseWriter, r *http.Request) {
 	}
 
 	methodName := strings.TrimSpace(r.PathValue("method"))
-	if methodName == "" {
+	resource, _, qualified := strings.Cut(methodName, ".")
+	if !qualified || strings.TrimSpace(resource) == "" || strings.TrimSpace(methodName[strings.Index(methodName, ".")+1:]) == "" {
 		writeJSON(w, http.StatusBadRequest, map[string]string{
-			"error": "method is required",
+			"error": "method must be qualified as Resource.method",
 		})
 		return
 	}
@@ -349,6 +350,7 @@ func (s *Server) callMethod(w http.ResponseWriter, r *http.Request) {
 	}
 
 	result, err := s.runtime.Call(r.Context(), platformruntime.Request{
+		Resource: strings.TrimSpace(resource),
 		Method:   methodName,
 		Roles:    roles,
 		ActorID:  user.ID,
