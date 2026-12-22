@@ -316,8 +316,8 @@ func (s *Server) callMethod(w http.ResponseWriter, r *http.Request) {
 	}
 
 	methodName := strings.TrimSpace(r.PathValue("method"))
-	resource, _, qualified := strings.Cut(methodName, ".")
-	if !qualified || strings.TrimSpace(resource) == "" || strings.TrimSpace(methodName[strings.Index(methodName, ".")+1:]) == "" {
+	resource, operation, qualified := strings.Cut(methodName, ".")
+	if !qualified || strings.TrimSpace(resource) == "" || strings.TrimSpace(operation) == "" {
 		writeJSON(w, http.StatusBadRequest, map[string]string{
 			"error": "method must be qualified as Resource.method",
 		})
