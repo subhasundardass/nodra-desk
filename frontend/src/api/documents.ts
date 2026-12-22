@@ -10,7 +10,7 @@ export async function createDocument(
   name: string,
   values: Record<string, unknown>,
 ): Promise<string> {
-  return nodra.call<string>(doctype, "create", { document: name, ...values });
+  return nodra.call<string>(doctype, "create", { ...values, document: name });
 }
 
 export async function updateDocument(
