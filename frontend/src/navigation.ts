@@ -1,6 +1,6 @@
 import { BriefcaseBusiness, FileInput, FileText, House, Database, Layers3, Files, Users, ShieldCheck, Activity, type LucideIcon } from "lucide-react";
 
-export type AppRoute = "/" | "/form-components" | "/form" | "/doctype-form" | "/documents" | "/resources" | "/doctype-manager" | "/doctype-detail" | "/admin/users" | "/admin/roles";
+export type AppRoute = "/" | "/form-components" | "/form" | "/doctype-form" | "/documents" | "/resources" | "/doctype-manager" | "/doctype-detail" | "/admin/users" | "/admin/roles" | "/admin/audit";
 
 export interface NavigationDefinition {
   id: string;
