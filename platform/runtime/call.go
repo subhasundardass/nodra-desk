@@ -86,7 +86,7 @@ func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 						Resource: resource,
 						Method:   QualifiedMethod(resource, "get"),
 						Roles:    call.Roles,
-						RolePermissions: call.RolePermissions,
+						rolePermissions: call.RolePermissions,
 						ActorID:  call.ActorID,
 					}, options)
 				},
