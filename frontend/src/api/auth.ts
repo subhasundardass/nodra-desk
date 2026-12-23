@@ -2,7 +2,7 @@ import { nodra } from "./nodra";
 
 export type AuthUser = {
   id: number; name: string; email: string; phone: string; timezone: string;
-  language: string; profile_image: string; roles: string[];
+  language: string; profile_image: string; roles: string[]; active: boolean;
 };
 export type LoginResponse = { token: string; expires_at: string; user: AuthUser };
 export type CurrentSession = { id: number; user: AuthUser; created_at: string; expires_at: string };
@@ -50,4 +50,39 @@ export function listSessions(): Promise<SessionInfo[]> {
 
 export function revokeSession(sessionId: number): Promise<void> {
   return nodra.call<void>("Auth", "revoke_session", { session_id: sessionId });
+}
+
+
+export type AdminUser = AuthUser;
+export type AdminRole = { name: string; permissions: string[]; user_count: number };
+export type CreateUserRequest = {
+  name: string; email: string; password: string; phone: string;
+  timezone: string; language: string; roles: string[];
+};
+export type UpdateUserRequest = {
+  user_id: number; name: string; email: string; phone: string;
+  timezone: string; language: string; profile_image: string;
+  active?: boolean; roles: string[];
+};
+
+export function listAdminUsers(): Promise<AdminUser[]> {
+  return nodra.call<AdminUser[]>("Auth", "list_users");
+}
+export function createAdminUser(request: CreateUserRequest): Promise<AdminUser> {
+  return nodra.call<AdminUser>("Auth", "create_user", request);
+}
+export function updateAdminUser(request: UpdateUserRequest): Promise<AdminUser> {
+  return nodra.call<AdminUser>("Auth", "update_user", request);
+}
+export function listAdminRoles(): Promise<AdminRole[]> {
+  return nodra.call<AdminRole[]>("Auth", "list_roles");
+}
+export function createAdminRole(name: string, permissions: string[]): Promise<AdminRole> {
+  return nodra.call<AdminRole>("Auth", "create_role", { name, permissions });
+}
+export function updateAdminRole(roleName: string, permissions: string[]): Promise<AdminRole> {
+  return nodra.call<AdminRole>("Auth", "update_role", { role_name: roleName, permissions });
+}
+export function deleteAdminRole(roleName: string): Promise<void> {
+  return nodra.call<void>("Auth", "delete_role", { role_name: roleName });
 }
