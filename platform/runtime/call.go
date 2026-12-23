@@ -145,11 +145,38 @@ func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 	if method.Handler == nil {
 		return nil, errors.New("method handler is not registered")
 	}
-	if method.Action == "" {
-		return nil, errors.New("method action is required")
+
+	authMethod := request.Resource == "Auth"
+	if method.Public && (!authMethod || method.Name != "Auth.login") {
+		return nil, ErrInvalidRequest
 	}
-	if err := r.Validate(request, method.Action); err != nil {
-		return nil, err
+	if authMethod && method.Name == "Auth.login" && !method.Public {
+		return nil, ErrInvalidRequest
+	}
+	if !authMethod && method.Public {
+		return nil, ErrInvalidRequest
+	}
+
+	if authMethod && method.Name != "Auth.login" {
+		if r.auth == nil {
+			return nil, errors.New("authentication service is not configured")
+		}
+		user, err := r.auth.Authenticate(ctx, request.SessionToken)
+		if err != nil {
+			return nil, err
+		}
+		request.ActorID = user.ID
+		request.Roles = make([]string, 0, len(user.Roles))
+		for _, role := range user.Roles {
+			request.Roles = append(request.Roles, role.Name)
+		}
+	} else if !authMethod {
+		if method.Action == "" {
+			return nil, errors.New("method action is required")
+		}
+		if err := r.Validate(request, method.Action); err != nil {
+			return nil, err
+		}
 	}
 
 	roles := request.Roles
@@ -157,6 +184,7 @@ func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 		roles = []string{request.Role}
 	}
 	return method.Handler(ctx, methods.Call{
+		SessionToken: request.SessionToken,
 		Resource: request.Resource,
 		Method:   request.Method,
 		Roles:    roles,
