@@ -9,7 +9,6 @@ import (
 
 	"github.com/incurl/nodra-desk/internal/infrastructure/database"
 	httptransport "github.com/incurl/nodra-desk/internal/transport/http"
-	platformauth "github.com/incurl/nodra-desk/platform/auth"
 	platformruntime "github.com/incurl/nodra-desk/platform/runtime"
 )
 
@@ -54,15 +53,11 @@ func buildServices(
 		return nil, nil, fmt.Errorf("database is required")
 	}
 
-	client := db.Client()
-	authService := platformauth.NewService(
-		platformauth.NewRepository(client),
-	)
-
 	runtimeService, err := NewRuntimeWithModules(ctx, db, modules...)
 	if err != nil {
 		return nil, nil, fmt.Errorf("initialize runtime: %w", err)
 	}
+	authService := runtimeService.AuthService()
 
 	if startJobs {
 		if err := runtimeService.JobEngine().Start(ctx); err != nil {
