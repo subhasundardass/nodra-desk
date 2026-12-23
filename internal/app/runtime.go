@@ -5,8 +5,8 @@ import (
 	"fmt"
 
 	"github.com/incurl/nodra-desk/internal/infrastructure/database"
-	platformdocuments platformauth "github.com/incurl/nodra-desk/platform/auth"
-	"github.com/incurl/nodra-desk/platform/documents"
+	platformauth "github.com/incurl/nodra-desk/platform/auth"
+	platformdocuments "github.com/incurl/nodra-desk/platform/documents"
 	"github.com/incurl/nodra-desk/platform/hooks"
 	platformfiles "github.com/incurl/nodra-desk/platform/files"
 	platformjob "github.com/incurl/nodra-desk/platform/job"
