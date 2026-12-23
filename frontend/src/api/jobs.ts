@@ -58,7 +58,7 @@ export function listBackgroundJobs(options: BackgroundJobListOptions = {}): Prom
 export function enqueueBackgroundJob(options: BackgroundJobOptions): Promise<BackgroundJob> {
   const request = {
     name: options.name, payload: options.payload ?? {}, queue: options.queue ?? "",
-    priority: options.priority ?? 0, run_at: options.run_at ?? "",
+    priority: options.priority ?? 0, ...(options.run_at ? { run_at: options.run_at } : {}),
     max_attempts: options.max_attempts ?? 0, timeout_seconds: options.timeout_seconds ?? 0,
   };
   return platformRequest(
