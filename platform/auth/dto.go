@@ -25,6 +25,7 @@ type UserDTO struct {
 	Language     string   `json:"language"`
 	ProfileImage string   `json:"profile_image"`
 	Roles        []string `json:"roles"`
+	Active       bool     `json:"active"`
 }
 
 // UpdateProfileRequest contains the fields users may edit on their own profile.
