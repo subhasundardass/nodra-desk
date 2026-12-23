@@ -18,7 +18,7 @@ func registerAuditMethods(resources *registry.Registry, methodRegistry *methods.
 		Name: "Audit.list", Resource: "Audit", Description: "List audit log entries", Authenticated: true, RequiredRole: "Administrator", Action: "read",
 		Handler: func(ctx context.Context, call methods.Call) (any, error) {
 			values := call.Values
-			filter := platformaudit.Filter{Actor: auditString(values, "actor"), Action: auditString(values, "action"), Resource: auditString(values, "resource"), Document: auditString(values, "document"), Limit: auditInt(values, "limit"), Offset: auditInt(values, "offset")}
+			filter := platformaudit.Filter{Actor: auditString(values, "actor"), Action: auditString(values, "action"), Resource: auditString(values, "resource"), Document: auditString(values, "document"), Limit: auditIntValue(values, "limit"), Offset: auditIntValue(values, "offset")}
 			var err error
 			if raw := auditString(values, "from"); raw != "" { filter.From, err = parseAuditDate(raw, false); if err != nil { return nil, fmt.Errorf("invalid audit start date") } }
 			if raw := auditString(values, "to"); raw != "" { filter.To, err = parseAuditDate(raw, true); if err != nil { return nil, fmt.Errorf("invalid audit end date") } }
@@ -31,7 +31,7 @@ func registerAuditMethods(resources *registry.Registry, methodRegistry *methods.
 }
 
 func auditString(values map[string]any, key string) string { value, _ := values[key].(string); return strings.TrimSpace(value) }
-func auditInt(values map[string]any, key string) int {
+func auditIntValue(values map[string]any, key string) int {
 	switch value := values[key].(type) {
 	case int: return value
 	case int64: return int(value)
