@@ -307,14 +307,6 @@ func decodeDocumentRequest(w http.ResponseWriter, r *http.Request) (documentRequ
 
 // Call Method
 func (s *Server) callMethod(w http.ResponseWriter, r *http.Request) {
-	user, ok := authenticatedUser(r.Context())
-	if !ok {
-		writeJSON(w, http.StatusUnauthorized, map[string]string{
-			"error": "unauthorized",
-		})
-		return
-	}
-
 	methodName := strings.TrimSpace(r.PathValue("method"))
 	resource, operation, qualified := strings.Cut(methodName, ".")
 	if !qualified || strings.TrimSpace(resource) == "" || strings.TrimSpace(operation) == "" {
@@ -324,47 +316,51 @@ func (s *Server) callMethod(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	user, authenticated := authenticatedUser(r.Context())
+	publicLogin := methodName == "Auth.login"
+	if !publicLogin && !authenticated {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return
+	}
+
 	var body methodCallRequest
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
 	decoder.DisallowUnknownFields()
-
 	if err := decoder.Decode(&body); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{
-			"error": "invalid method request",
-		})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid method request"})
 		return
 	}
-
 	if err := decoder.Decode(&struct{}{}); err != io.EOF {
-		writeJSON(w, http.StatusBadRequest, map[string]string{
-			"error": "invalid method request",
-		})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid method request"})
 		return
 	}
 
-	roles := make([]string, 0, len(user.Roles))
-	for _, role := range user.Roles {
-		if name := strings.TrimSpace(role.Name); name != "" {
-			roles = append(roles, name)
+	var roles []string
+	actorID := 0
+	if authenticated {
+		roles = make([]string, 0, len(user.Roles))
+		for _, role := range user.Roles {
+			if name := strings.TrimSpace(role.Name); name != "" {
+				roles = append(roles, name)
+			}
 		}
+		actorID = user.ID
 	}
 
 	result, err := s.runtime.Call(r.Context(), platformruntime.Request{
 		Resource: strings.TrimSpace(resource),
-		Method:   methodName,
-		Roles:    roles,
-		ActorID:  user.ID,
+		Method: methodName,
+		Roles: roles,
+		ActorID: actorID,
+		SessionToken: bearerToken(r),
 		Document: strings.TrimSpace(body.Document),
-		Values:   body.Values,
+		Values: body.Values,
 	})
 	if err != nil {
 		writeDocumentError(w, err)
 		return
 	}
-
-	writeJSON(w, http.StatusOK, map[string]any{
-		"result": result,
-	})
+	writeJSON(w, http.StatusOK, map[string]any{"result": result})
 }
 
 // searchLinks returns reference options visible to the authenticated user.
