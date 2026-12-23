@@ -147,7 +147,7 @@ func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 	}
 
 	authMethod := request.Resource == "Auth"
-	if method.Authenticated {
+	if method.Authenticated || authMethod {
 		if r.resources == nil {
 			return nil, ErrResourceNotRegistered
 		}
