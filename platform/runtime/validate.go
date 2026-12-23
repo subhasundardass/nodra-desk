@@ -114,7 +114,7 @@ func isStandardMetadataOperation(methodName, resourceName string) bool {
 		return false
 	}
 	switch operation {
-	case "get", "create", "update", "delete", "submit", "cancel":
+	case "get", "get_list", "create", "update", "delete", "submit", "cancel":
 		return true
 	default:
 		return false
