@@ -50,6 +50,8 @@ flowchart TD
     Runtime --> Permissions[Permission service]
     Runtime --> Hooks[Hook registry]
     Runtime --> Jobs[Background job engine]
+    Runtime --> Files[File service]
+    Runtime --> Auth[Authentication service]
 
     Modules[Application modules] --> Metadata
     Modules --> Documents
