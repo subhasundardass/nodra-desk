@@ -25,5 +25,5 @@ func newMigrationService(cfg config.Config, db *database.Database) (*migrations.
 	}
 	executor := schema.NewExecutor(db.SQLDB(), dialect)
 	repository := migrations.NewRepository(db.Client())
-	return migrations.NewService(introspector, executor, repository), nil
+	return migrations.NewService(introspector, executor, repository, newMetadataRepository(db)), nil
 }

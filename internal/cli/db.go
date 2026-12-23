@@ -97,13 +97,24 @@ func newDBMigrateCommand() *cobra.Command {
 			plans := make([]plannedMigration, 0, len(items))
 			summary := databaseMigrationSummary{DocTypes: len(items)}
 			for _, item := range items {
+				// Child DocTypes are migrated with their owning parent Table
+				// relationship, not as independent root document tables.
+				if item.Definition.IsChild {
+					continue
+				}
 				cmd.Printf("Checking schema: %s\n", item.Definition.Name)
 				preview, err := service.Preview(cmd.Context(), item.Definition)
 				if err != nil {
 					return fmt.Errorf("plan DocType %q: %w", item.Definition.Name, err)
 				}
-				summary.Columns += len(preview.DesiredSchema.Table.Columns)
-				summary.Indexes += len(preview.DesiredSchema.Table.Indexes)
+				for _, table := range preview.Plan.Tables {
+					summary.Columns += len(table.Columns)
+					summary.Indexes += len(table.Indexes)
+				}
+				if len(preview.Plan.Tables) == 0 {
+					summary.Columns += len(preview.DesiredSchema.Table.Columns)
+					summary.Indexes += len(preview.DesiredSchema.Table.Indexes)
+				}
 				plans = append(plans, plannedMigration{preview: preview})
 			}
 
