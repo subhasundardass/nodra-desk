@@ -336,6 +336,11 @@ func (s *Server) callMethod(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if methodName != "Auth.login" && bearerToken(r) == "" {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return
+	}
+
 
 	var body methodCallRequest
 	maxBodySize := int64(1 << 20)
