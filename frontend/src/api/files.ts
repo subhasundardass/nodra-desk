@@ -60,7 +60,7 @@ export async function downloadFile(name: string): Promise<Blob> {
   return platformRequest(
     async () => {
       const result = await (await desktopService()).GetFile(sessionToken(), name);
-      return new Blob([decodeBase64(result.content_base64)], { type: result.file.mime_type });
+      return new Blob([decodeBase64(result.content_base64).buffer as ArrayBuffer], { type: result.file.mime_type });
     },
     async () => {
       const response = await apiRequest("/api/v1/files/" + encodeURIComponent(name));
