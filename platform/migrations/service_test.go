@@ -38,6 +38,19 @@ func (m *mockIntrospector) InspectTable(
 	return m.table, m.inspectErr
 }
 
+
+type mockChildDefinitionResolver struct {
+	definitions map[string]metadata.VersionedDefinition
+}
+
+func (m mockChildDefinitionResolver) GetPublished(_ context.Context, name string) (metadata.VersionedDefinition, error) {
+	item, ok := m.definitions[name]
+	if !ok {
+		return metadata.VersionedDefinition{}, metadata.ErrNotFound
+	}
+	return item, nil
+}
+
 type mockExecutor struct {
 	called        bool
 	approved      bool
@@ -218,6 +231,65 @@ func TestValidateApprovalRejectsInvalidPreview(t *testing.T) {
 	})
 	if err == nil {
 		t.Fatal("expected invalid preview error")
+	}
+}
+
+
+func TestServicePreviewIncludesPublishedChildDocTypeTable(t *testing.T) {
+	repository := newTestRepository(t)
+	parent := validDefinition()
+	parent.Name = "Order"
+	parent.Fields = append(parent.Fields, metadata.Field{
+		Fieldname: "items",
+		Label: "Items",
+		Fieldtype: "Table",
+		Options: "OrderItem",
+	})
+	child := metadata.Definition{
+		Name: "OrderItem",
+		Module: "Sales",
+		IsChild: true,
+		Fields: []metadata.Field{{
+			Fieldname: "item_code",
+			Label: "Item Code",
+			Fieldtype: "Data",
+			Required: true,
+		}},
+	}
+	service := NewService(
+		&mockIntrospector{exists: false},
+		&mockExecutor{},
+		repository,
+		mockChildDefinitionResolver{definitions: map[string]metadata.VersionedDefinition{
+			"OrderItem": {Definition: child, Version: 1},
+		}},
+	)
+
+	preview, err := service.Preview(context.Background(), parent)
+	if err != nil {
+		t.Fatalf("Preview() error = %v", err)
+	}
+	if len(preview.Plan.Tables) != 2 {
+		t.Fatalf("migration tables = %d, want parent and child", len(preview.Plan.Tables))
+	}
+	if preview.Plan.Tables[0].Name != "tbl_order" || preview.Plan.Tables[1].Name != "tbl_orderitem" {
+		t.Fatalf("migration tables = %q, %q", preview.Plan.Tables[0].Name, preview.Plan.Tables[1].Name)
+	}
+	created := map[string]bool{}
+	for _, operation := range preview.Plan.Operations {
+		if operation.Kind == schema.OperationCreateTable {
+			created[operation.Table] = true
+		}
+	}
+	if !created["tbl_order"] || !created["tbl_orderitem"] {
+		t.Fatalf("create-table operations do not cover both tables: %#v", created)
+	}
+	record, err := repository.Get(context.Background(), preview.ID)
+	if err != nil {
+		t.Fatalf("load persisted preview: %v", err)
+	}
+	if len(record.Plan.Tables) != 2 {
+		t.Fatalf("persisted migration tables = %d, want 2", len(record.Plan.Tables))
 	}
 }
 
