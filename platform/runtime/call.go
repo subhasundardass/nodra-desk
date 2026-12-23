@@ -45,6 +45,28 @@ func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 		}
 	}
 
+	if !ok && request.Resource != "" && isLinkSearchOperation(request.Method, request.Resource) && r.metadata != nil {
+		if published, err := r.metadata.GetPublished(request.Resource); err == nil &&
+			!published.Definition.IsChild && !published.Definition.IsVirtual && !published.Definition.IsSingle {
+			resource := request.Resource
+			method = methods.Method{
+				Name: QualifiedMethod(resource, "search_link_options"),
+				Resource: resource,
+				Action: "read",
+				Handler: func(ctx context.Context, call methods.Call) (any, error) {
+					query, _ := call.Values["query"].(string)
+					limit := 20
+					if value, exists := call.Values["limit"]; exists {
+						parsed, err := strconv.Atoi(fmt.Sprint(value))
+						if err != nil { return nil, ErrInvalidRequest }
+						limit = parsed
+					}
+					return r.SearchLinks(ctx, Request{Resource: resource, Roles: call.Roles, ActorID: call.ActorID}, query, limit)
+				},
+			}
+			ok = true
+		}
+	}
 	if !ok && request.Resource != "" && isDocumentListOperation(request.Method, request.Resource) && r.metadata != nil {
 		if published, err := r.metadata.GetPublished(request.Resource); err == nil &&
 			!published.Definition.IsChild && !published.Definition.IsVirtual {
@@ -175,4 +197,8 @@ func documentListOptions(values map[string]any) (documents.ListOptions, error) {
 		}
 	}
 	return options, nil
+}
+
+func isLinkSearchOperation(methodName, resourceName string) bool {
+	return methodName == "search_link_options" || methodName == QualifiedMethod(resourceName, "search_link_options")
 }
