@@ -88,6 +88,10 @@ func NewRuntimeWithModules(ctx context.Context, db *database.Database, modules .
 	platformRuntime.SetAuthService(authService)
 	platformRuntime.SetFileService(fileService)
 	platformRuntime.SetJobEngine(jobEngine)
+	if err := registerLinkMethods(resourceRegistry, methodRegistry, platformRuntime); err != nil {
+		_ = jobEngine.Shutdown(ctx)
+		return nil, fmt.Errorf("register link methods: %w", err)
+	}
 	if err := registerFileMethods(resourceRegistry, methodRegistry, fileService, platformRuntime); err != nil {
 		_ = jobEngine.Shutdown(ctx)
 		return nil, fmt.Errorf("register file methods: %w", err)
