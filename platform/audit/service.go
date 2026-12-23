@@ -76,7 +76,7 @@ func redactMap(values map[string]any) map[string]any {
 		normalized := strings.ToLower(strings.ReplaceAll(strings.ReplaceAll(key, "-", "_"), " ", "_"))
 		if strings.Contains(normalized, "password") || strings.Contains(normalized, "token") ||
 			strings.Contains(normalized, "secret") || strings.Contains(normalized, "authorization") ||
-			strings.Contains(normalized, "credential") || strings.Contains(normalized, "api_key") ||
+			strings.Contains(normalized, "credential") || strings.Contains(normalized, "api_key") || strings.Contains(normalized, "apikey") ||
 			strings.Contains(normalized, "private_key") {
 			result[key] = "[REDACTED]"
 			continue
@@ -84,6 +84,10 @@ func redactMap(values map[string]any) map[string]any {
 		switch nested := value.(type) {
 		case map[string]any:
 			result[key] = redactMap(nested)
+		case []map[string]any:
+			items := make([]any, len(nested))
+			for i, item := range nested { items[i] = redactMap(item) }
+			result[key] = items
 		case []any:
 			items := make([]any, len(nested))
 			for i, item := range nested {
