@@ -92,14 +92,14 @@ export function setSessionToken(token: string | null): void {
   }
 }
 
-type ApiRequestOptions = RequestInit & { auth?: boolean };
+type ApiRequestOptions = RequestInit & { auth?: boolean; token?: string };
 
 export async function apiRequest(path: string, options: ApiRequestOptions = {}): Promise<Response> {
   if (typeof window === "undefined") {
     throw new ApiError("Browser API cannot be called during server rendering.");
   }
 
-  const { auth = true, ...requestOptions } = options;
+  const { auth = true, token: requestToken, ...requestOptions } = options;
   const headers = new Headers(requestOptions.headers);
 
   if (requestOptions.body && !(requestOptions.body instanceof FormData) && !headers.has("Content-Type")) {
@@ -107,7 +107,7 @@ export async function apiRequest(path: string, options: ApiRequestOptions = {}):
   }
 
   if (auth) {
-    const token = sessionToken();
+    const token = requestToken ?? sessionToken();
     if (token) headers.set("Authorization", `Bearer ${token}`);
   }
 
