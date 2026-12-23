@@ -40,12 +40,13 @@ export type BackgroundJobListOptions = {
 };
 
 function toBackgroundJob<T extends { status: unknown; started_at?: string | null; finished_at?: string | null }>(job: T): BackgroundJob {
+  // Wails generates a distinct enum/model type; normalize it at this transport boundary.
   return {
     ...job,
     status: String(job.status),
     started_at: job.started_at ?? undefined,
     finished_at: job.finished_at ?? undefined,
-  } as BackgroundJob;
+  } as unknown as BackgroundJob;
 }
 
 function query(options: BackgroundJobListOptions): string {
