@@ -25,6 +25,7 @@ type Handler func(ctx context.Context, call Call) (any, error)
 type Method struct {
 	Public        bool
 	Authenticated bool
+	RequiredRole  string
 	Name        string
 	Resource    string
 	Description string
