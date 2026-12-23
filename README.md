@@ -115,13 +115,7 @@ The Resources workspace lists published DocTypes and opens their document worksp
 
 ### Document storage
 
-Nodra Desk supports physical DocType tables and currently retains a limited generic-storage path:
-
-- Ordinary DocTypes use their own physical table, named `tbl_<DocType>`.
-- Single DocTypes also use their own physical table.
-- DocTypes containing a `Table` field currently resolve to generic document storage because physical child-row persistence is not yet implemented.
-
-The generic path is therefore a current implementation limitation for child-table documents, not the intended storage model for ordinary DocTypes. System/framework tables are separate from application DocType tables and do not use the `tbl_` prefix.
+Every published DocType uses its own physical table, named `tbl_<DocType>`. Child DocTypes also have their own physical tables and are persisted as physical records; there is no generic document table, generic repository, or JSON document fallback. System/framework tables are separate from application DocType tables and do not use the `tbl_` prefix.
 
 ### Runtime and methods
 
@@ -136,7 +130,7 @@ Document operations are addressed through qualified methods such as:
 - `Customer.submit`
 - `Customer.cancel`
 
-Application modules can register their own resources and methods. Both transports call the same runtime rather than implementing business behavior independently.
+Application modules can register their own resources and methods. Platform resources are dispatched through the same `nodra.call(resource, method, args)` contract on desktop and HTTP. Registered platform resources include `Auth`, `Meta`, `Link`, `File`, and `BackgroundJob`; `Auth.login` is the only public method. All other calls require a valid session, and resource-specific permission checks remain in the runtime or method service.
 
 ### Application modules
 
@@ -163,8 +157,6 @@ Authorization: Bearer <session-token>
 ```
 
 The server loads the authenticated user's roles from the database. Roles supplied by the frontend are not used as the source of authorization. DocType permissions are evaluated by the runtime for document operations.
-
-> **Development/security note:** The current HTTP middleware exempts the demo Jobs list and create routes from bearer authentication. Review that behavior before exposing the Jobs demo endpoints in a production deployment.
 
 ## Documentation
 
@@ -278,19 +270,19 @@ The standalone server exposes these route groups:
 | GET       | `/healthz`                                    | Health check                                   |
 | POST      | `/api/v1/auth/login`                          | Authenticate and create a session              |
 | POST      | `/api/v1/auth/change-password`                | Change password and revoke the user's sessions |
-| GET, POST | `/api/v1/jobs`                                | List and create demo Jobs                      |
-| GET       | `/api/v1/jobs/{id}`                           | Get a demo Job                                 |
-| POST      | `/api/v1/jobs/{id}/cancel`                    | Cancel a demo Job                              |
-| GET, POST | `/api/v1/background-jobs`                     | List and enqueue background jobs               |
-| GET       | `/api/v1/background-jobs/{id}`                | Get a background job                           |
-| POST      | `/api/v1/background-jobs/{id}/cancel`         | Cancel a background job                        |
-| POST      | `/api/v1/background-schedules`                | Create a background schedule                   |
-| DELETE    | `/api/v1/background-schedules/{id}`           | Cancel a background schedule                   |
+| GET, POST | `/api/v1/background-jobs`                     | Legacy background-job endpoints                |
+| GET       | `/api/v1/background-jobs/{id}`                | Legacy background-job lookup                   |
+| POST      | `/api/v1/background-jobs/{id}/cancel`         | Legacy background-job cancellation             |
+| POST      | `/api/v1/background-schedules`                | Legacy schedule creation                       |
+| DELETE    | `/api/v1/background-schedules/{id}`           | Legacy schedule cancellation                   |
 | GET       | `/api/v1/meta/doctypes`                       | List published DocTypes                        |
 | GET       | `/api/v1/meta/doctypes/{name}`                | Get published DocType metadata                 |
+| GET       | `/api/v1/meta/doctypes/catalog`               | List local DocType catalog entries             |
+| POST      | `/api/v1/meta/doctypes/publish`               | Publish DocType metadata                       |
 | POST      | `/api/v1/meta/doctypes/validate`              | Validate DocType metadata                      |
 | POST      | `/api/v1/meta/doctypes/{name}/migration-plan` | Plan a DocType schema change                   |
-| GET       | `/api/v1/links/{doctype}`                     | Search Link-field options                      |
+| GET       | `/api/v1/links/{doctype}`                     | Legacy Link-field search                       |
+| POST      | `/api/v1/methods/{resource.method}`           | Shared registered-method dispatch              |
 | GET       | `/api/v1/documents/{doctype}`                 | List documents                                 |
 | GET       | `/api/v1/documents/{doctype}/{name}`          | Get a document                                 |
 | POST      | `/api/v1/documents/{doctype}`                 | Create a document                              |
@@ -300,7 +292,7 @@ The standalone server exposes these route groups:
 | POST      | `/api/v1/documents/{doctype}/{name}/cancel`   | Cancel a document                              |
 | POST      | `/api/v1/methods/{method}`                    | Call a registered method                       |
 
-Except for the public health check and login route, application requests normally use bearer-session authentication. The Jobs list and create routes are currently additional middleware exceptions as noted above. Document list requests support `q`, `filters`, `sort_by`, `sort_order`, `limit`, and `offset` query parameters.
+Except for the public health check and login operation, application requests require bearer-session authentication. The preferred frontend contract is `POST /api/v1/methods/{resource.method}` with a JSON body containing `document` and `values`. The same registered method is used by the Wails desktop adapter. `Auth.login` is the only unauthenticated method; all other registered methods require a valid session. Legacy feature endpoints remain available for compatibility while clients migrate.
 
 ## Database and schema management
 
