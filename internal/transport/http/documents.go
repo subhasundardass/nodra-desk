@@ -8,11 +8,11 @@ import (
 	"strconv"
 	"strings"
 
+	platformauth "github.com/incurl/nodra-desk/platform/auth"
 	"github.com/incurl/nodra-desk/platform/documents"
 	platformfiles "github.com/incurl/nodra-desk/platform/files"
 	platformjob "github.com/incurl/nodra-desk/platform/job"
 	platformmetadata "github.com/incurl/nodra-desk/platform/metadata"
-	platformauth "github.com/incurl/nodra-desk/platform/auth"
 	platformruntime "github.com/incurl/nodra-desk/platform/runtime"
 )
 
@@ -348,7 +348,6 @@ func (s *Server) callMethod(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-
 	var body methodCallRequest
 	maxBodySize := int64(1 << 20)
 	if methodName == "File.upload" {
@@ -370,25 +369,26 @@ func (s *Server) callMethod(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-
 	var roles []string
 	actorID := 0
 	if authenticated {
 		roles = make([]string, 0, len(user.Roles))
 		for _, role := range user.Roles {
-			if name := strings.TrimSpace(role.Name); name != "" { roles = append(roles, name) }
+			if name := strings.TrimSpace(role.Name); name != "" {
+				roles = append(roles, name)
+			}
 		}
 		actorID = user.ID
 	}
 
 	result, err := s.runtime.Call(r.Context(), platformruntime.Request{
-		Resource: strings.TrimSpace(resource),
-		Method: methodName,
-		Roles: roles,
-		ActorID: actorID,
+		Resource:     strings.TrimSpace(resource),
+		Method:       methodName,
+		Roles:        roles,
+		ActorID:      actorID,
 		SessionToken: bearerToken(r),
-		Document: strings.TrimSpace(body.Document),
-		Values: body.Values,
+		Document:     strings.TrimSpace(body.Document),
+		Values:       body.Values,
 	})
 	if err != nil {
 		writeDocumentError(w, err)

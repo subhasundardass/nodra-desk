@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/incurl/nodra-desk/internal/seed"
 	platformdocuments "github.com/incurl/nodra-desk/platform/documents"
 	"github.com/incurl/nodra-desk/platform/metadata"
 	platformruntime "github.com/incurl/nodra-desk/platform/runtime"
-	"github.com/incurl/nodra-desk/internal/seed"
 	"github.com/spf13/cobra"
 )
 

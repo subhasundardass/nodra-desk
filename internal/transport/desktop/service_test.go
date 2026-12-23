@@ -208,7 +208,6 @@ func TestDesktopCallRejectsFrontendRoleEscalation(t *testing.T) {
 	}
 }
 
-
 func TestDesktopUpdateProfile(t *testing.T) {
 	service, token := newTestDesktopService(t, "Administrator")
 

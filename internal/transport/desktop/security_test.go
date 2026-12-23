@@ -33,10 +33,10 @@ func TestAssetSecurityHeaders(t *testing.T) {
 	}
 
 	for name, want := range map[string]string{
-		"X-Content-Type-Options":  "nosniff",
-		"X-Frame-Options":         "DENY",
-		"Referrer-Policy":         "no-referrer",
-		"Permissions-Policy":      "camera=(), microphone=(), geolocation=()",
+		"X-Content-Type-Options":       "nosniff",
+		"X-Frame-Options":              "DENY",
+		"Referrer-Policy":              "no-referrer",
+		"Permissions-Policy":           "camera=(), microphone=(), geolocation=()",
 		"Cross-Origin-Resource-Policy": "same-origin",
 	} {
 		if got := response.Header().Get(name); got != want {

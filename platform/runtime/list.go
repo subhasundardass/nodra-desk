@@ -70,7 +70,9 @@ func (r *Runtime) List(ctx context.Context, request Request, options documents.L
 			supported := operator == "eq" || operator == "ne" ||
 				((operator == "gt" || operator == "gte" || operator == "lt" || operator == "lte") && orderedField) ||
 				((operator == "like" || operator == "ilike") && textField)
-			if !supported { return documents.ListResult{}, ErrInvalidRequest }
+			if !supported {
+				return documents.ListResult{}, ErrInvalidRequest
+			}
 		}
 	}
 

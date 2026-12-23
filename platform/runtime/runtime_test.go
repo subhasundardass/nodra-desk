@@ -1085,7 +1085,6 @@ func TestRuntimeAuthorizationUsesAnyAssignedRoleButNeverCallerRole(t *testing.T)
 	}
 }
 
-
 func TestRuntimeCreateAssignsOwnerFromAuthenticatedActor(t *testing.T) {
 	runtime, repository := newTestRuntime(t)
 	_, err := runtime.CreateWithResult(context.Background(), Request{

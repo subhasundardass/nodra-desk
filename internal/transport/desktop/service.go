@@ -26,7 +26,7 @@ func NewService(
 		auth:     authService,
 		runtime:  runtimeService,
 		metadata: metadataService,
-		catalog: metadata.NewCatalog(""),
+		catalog:  metadata.NewCatalog(""),
 	}
 }
 

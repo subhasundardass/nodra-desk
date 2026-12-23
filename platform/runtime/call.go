@@ -50,15 +50,17 @@ func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 			!published.Definition.IsChild && !published.Definition.IsVirtual && !published.Definition.IsSingle {
 			resource := request.Resource
 			method = methods.Method{
-				Name: QualifiedMethod(resource, "search_link_options"),
+				Name:     QualifiedMethod(resource, "search_link_options"),
 				Resource: resource,
-				Action: "read",
+				Action:   "read",
 				Handler: func(ctx context.Context, call methods.Call) (any, error) {
 					query, _ := call.Values["query"].(string)
 					limit := 20
 					if value, exists := call.Values["limit"]; exists {
 						parsed, err := strconv.Atoi(fmt.Sprint(value))
-						if err != nil { return nil, ErrInvalidRequest }
+						if err != nil {
+							return nil, ErrInvalidRequest
+						}
 						limit = parsed
 					}
 					return r.SearchLinks(ctx, Request{Resource: resource, Roles: call.Roles, ActorID: call.ActorID}, query, limit)
@@ -70,23 +72,25 @@ func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 	if !ok && request.Resource != "" && isDocumentListOperation(request.Method, request.Resource) && r.metadata != nil {
 		if published, err := r.metadata.GetPublished(request.Resource); err == nil &&
 			!published.Definition.IsChild && !published.Definition.IsVirtual {
-				resource := request.Resource
-				method = methods.Method{
-					Name: QualifiedMethod(resource, "get_list"),
-					Resource: resource,
-					Action: "read",
-					Handler: func(ctx context.Context, call methods.Call) (any, error) {
-						options, err := documentListOptions(call.Values)
-						if err != nil { return nil, err }
-						return r.List(ctx, Request{
-							Resource: resource,
-							Method: QualifiedMethod(resource, "get"),
-							Roles: call.Roles,
-						ActorID: call.ActorID,
+			resource := request.Resource
+			method = methods.Method{
+				Name:     QualifiedMethod(resource, "get_list"),
+				Resource: resource,
+				Action:   "read",
+				Handler: func(ctx context.Context, call methods.Call) (any, error) {
+					options, err := documentListOptions(call.Values)
+					if err != nil {
+						return nil, err
+					}
+					return r.List(ctx, Request{
+						Resource: resource,
+						Method:   QualifiedMethod(resource, "get"),
+						Roles:    call.Roles,
+						ActorID:  call.ActorID,
 					}, options)
-					},
-				}
-				ok = true
+				},
+			}
+			ok = true
 		}
 	}
 	if !ok && r.metadata != nil && request.Resource != "" && isStandardMetadataOperation(request.Method, request.Resource) {
@@ -223,12 +227,12 @@ func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 	}
 	return method.Handler(ctx, methods.Call{
 		SessionToken: sessionToken,
-		Resource: request.Resource,
-		Method:   request.Method,
-		Roles:    roles,
-		ActorID:  request.ActorID,
-		Document: request.Document,
-		Values:   request.Values,
+		Resource:     request.Resource,
+		Method:       request.Method,
+		Roles:        roles,
+		ActorID:      request.ActorID,
+		Document:     request.Document,
+		Values:       request.Values,
 	})
 }
 
@@ -238,27 +242,45 @@ func isDocumentListOperation(methodName, resourceName string) bool {
 
 func documentListOptions(values map[string]any) (documents.ListOptions, error) {
 	options := documents.ListOptions{Limit: 20, Offset: 0, SortBy: "name", SortOrder: "asc", Filters: map[string]string{}}
-	if values == nil { return options, nil }
+	if values == nil {
+		return options, nil
+	}
 	if value, ok := values["search"]; ok {
 		options.Search = strings.TrimSpace(fmt.Sprint(value))
 	}
-	if len(options.Search) > 100 { return documents.ListOptions{}, ErrInvalidRequest }
-	if value, ok := values["sort_by"]; ok { options.SortBy = strings.TrimSpace(fmt.Sprint(value)) }
-	if value, ok := values["sortBy"]; ok { options.SortBy = strings.TrimSpace(fmt.Sprint(value)) }
-	if value, ok := values["sort_order"]; ok { options.SortOrder = strings.TrimSpace(fmt.Sprint(value)) }
-	if value, ok := values["sortOrder"]; ok { options.SortOrder = strings.TrimSpace(fmt.Sprint(value)) }
+	if len(options.Search) > 100 {
+		return documents.ListOptions{}, ErrInvalidRequest
+	}
+	if value, ok := values["sort_by"]; ok {
+		options.SortBy = strings.TrimSpace(fmt.Sprint(value))
+	}
+	if value, ok := values["sortBy"]; ok {
+		options.SortBy = strings.TrimSpace(fmt.Sprint(value))
+	}
+	if value, ok := values["sort_order"]; ok {
+		options.SortOrder = strings.TrimSpace(fmt.Sprint(value))
+	}
+	if value, ok := values["sortOrder"]; ok {
+		options.SortOrder = strings.TrimSpace(fmt.Sprint(value))
+	}
 	for key, target := range map[string]*int{"limit": &options.Limit, "offset": &options.Offset} {
 		if value, ok := values[key]; ok {
 			parsed, err := strconv.Atoi(fmt.Sprint(value))
-			if err != nil { return documents.ListOptions{}, ErrInvalidRequest }
+			if err != nil {
+				return documents.ListOptions{}, ErrInvalidRequest
+			}
 			*target = parsed
 		}
 	}
 	if raw, ok := values["filters"]; ok && raw != nil {
 		filters, valid := raw.(map[string]any)
-		if !valid { return documents.ListOptions{}, ErrInvalidRequest }
+		if !valid {
+			return documents.ListOptions{}, ErrInvalidRequest
+		}
 		for key, value := range filters {
-			if _, ok := value.(string); !ok { return documents.ListOptions{}, ErrInvalidRequest }
+			if _, ok := value.(string); !ok {
+				return documents.ListOptions{}, ErrInvalidRequest
+			}
 			options.Filters[key] = value.(string)
 		}
 	}

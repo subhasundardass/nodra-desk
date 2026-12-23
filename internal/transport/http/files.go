@@ -10,40 +10,40 @@ import (
 	"strings"
 	"time"
 
-	platformfiles "github.com/incurl/nodra-desk/platform/files"
 	platformauth "github.com/incurl/nodra-desk/platform/auth"
+	platformfiles "github.com/incurl/nodra-desk/platform/files"
 	platformruntime "github.com/incurl/nodra-desk/platform/runtime"
 )
 
 const maxUploadRequestSize int64 = platformfiles.DefaultMaxSize + (1 << 20)
 
 type fileResponse struct {
-	Name string `json:"name"`
-	FileName string `json:"file_name"`
-	MIMEType string `json:"mime_type"`
-	Size int64 `json:"size"`
-	Checksum string `json:"checksum"`
-	Private bool `json:"private"`
-	Owner string `json:"owner"`
-	AttachedToDocType string `json:"attached_to_doctype,omitempty"`
-	AttachedToName string `json:"attached_to_name,omitempty"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	Name              string    `json:"name"`
+	FileName          string    `json:"file_name"`
+	MIMEType          string    `json:"mime_type"`
+	Size              int64     `json:"size"`
+	Checksum          string    `json:"checksum"`
+	Private           bool      `json:"private"`
+	Owner             string    `json:"owner"`
+	AttachedToDocType string    `json:"attached_to_doctype,omitempty"`
+	AttachedToName    string    `json:"attached_to_name,omitempty"`
+	CreatedAt         time.Time `json:"created_at"`
+	UpdatedAt         time.Time `json:"updated_at"`
 }
 
 func toFileResponse(file platformfiles.File) fileResponse {
 	return fileResponse{
-		Name: file.Name,
-		FileName: file.FileName,
-		MIMEType: file.MIMEType,
-		Size: file.Size,
-		Checksum: file.Checksum,
-		Private: file.Private,
-		Owner: file.Owner,
+		Name:              file.Name,
+		FileName:          file.FileName,
+		MIMEType:          file.MIMEType,
+		Size:              file.Size,
+		Checksum:          file.Checksum,
+		Private:           file.Private,
+		Owner:             file.Owner,
 		AttachedToDocType: file.AttachedToDocType,
-		AttachedToName: file.AttachedToName,
-		CreatedAt: file.CreatedAt,
-		UpdatedAt: file.UpdatedAt,
+		AttachedToName:    file.AttachedToName,
+		CreatedAt:         file.CreatedAt,
+		UpdatedAt:         file.UpdatedAt,
 	}
 }
 
@@ -117,9 +117,9 @@ func (s *Server) uploadFile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	created, err := service.Upload(r.Context(), platformfiles.UploadInput{
-		FileName:         header.Filename,
-		Owner:            strconv.Itoa(user.ID),
-		Public:           public,
+		FileName:          header.Filename,
+		Owner:             strconv.Itoa(user.ID),
+		Public:            public,
 		AttachedToDocType: doctype,
 		AttachedToName:    documentName,
 		ContentType:       header.Header.Get("Content-Type"),

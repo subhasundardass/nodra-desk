@@ -73,7 +73,6 @@ func TestSecurityHeaders(t *testing.T) {
 	}
 }
 
-
 func TestRequireAdministrator(t *testing.T) {
 	tests := []struct {
 		name       string

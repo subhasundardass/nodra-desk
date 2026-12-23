@@ -11,7 +11,7 @@ import (
 func TestValidateValuesHonorsHiddenAndConditionalFields(t *testing.T) {
 	r := &Runtime{}
 	definition := metadata.Definition{
-		Name: "ConditionalExample",
+		Name:   "ConditionalExample",
 		Module: "Testing",
 		Fields: []metadata.Field{
 			{Fieldname: "show_extra", Label: "Show extra", Fieldtype: "Check"},

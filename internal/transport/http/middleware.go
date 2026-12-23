@@ -161,7 +161,6 @@ func isPublicRoute(r *http.Request) bool {
 	}
 }
 
-
 // requireAdministrator restricts platform-level administrative operations to
 // users assigned the built-in Administrator role.
 func requireAdministrator(w http.ResponseWriter, r *http.Request) bool {

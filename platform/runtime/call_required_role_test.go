@@ -19,7 +19,7 @@ func TestRuntimeCallEnforcesRequiredRole(t *testing.T) {
 	if err := methodRegistry.Register(methods.Method{
 		Name: "Meta.publish", Resource: "Meta", Action: "read",
 		RequiredRole: "Administrator",
-		Handler: func(context.Context, methods.Call) (any, error) { return "published", nil },
+		Handler:      func(context.Context, methods.Call) (any, error) { return "published", nil },
 	}); err != nil {
 		t.Fatal(err)
 	}

@@ -10,7 +10,7 @@ import (
 func TestValidateDocType(t *testing.T) {
 	service, token := newTestDesktopService(t, "Administrator")
 	result, err := service.ValidateDocType(context.Background(), token, metadata.Definition{
-		Name: "ValidatedDocument",
+		Name:   "ValidatedDocument",
 		Module: "Testing",
 	})
 	if err != nil {
@@ -24,7 +24,7 @@ func TestValidateDocType(t *testing.T) {
 func TestValidateDocTypeRequiresAdministrator(t *testing.T) {
 	service, token := newTestDesktopService(t, "Guest")
 	_, err := service.ValidateDocType(context.Background(), token, metadata.Definition{
-		Name: "ValidatedDocument",
+		Name:   "ValidatedDocument",
 		Module: "Testing",
 	})
 	if err == nil {
@@ -35,7 +35,7 @@ func TestValidateDocTypeRequiresAdministrator(t *testing.T) {
 func TestPlanDocTypeMigrationRequiresMatchingName(t *testing.T) {
 	service, token := newTestDesktopService(t, "Administrator")
 	_, err := service.PlanDocTypeMigration(context.Background(), token, "DifferentName", metadata.Definition{
-		Name: "TestDocument",
+		Name:   "TestDocument",
 		Module: "Testing",
 	})
 	if err == nil {
@@ -46,7 +46,7 @@ func TestPlanDocTypeMigrationRequiresMatchingName(t *testing.T) {
 func TestPlanDocTypeMigrationUsesPublishedDefinition(t *testing.T) {
 	service, token := newTestDesktopService(t, "Administrator")
 	plan, err := service.PlanDocTypeMigration(context.Background(), token, "TestDocument", metadata.Definition{
-		Name: "TestDocument",
+		Name:   "TestDocument",
 		Module: "Testing",
 	})
 	if err != nil {

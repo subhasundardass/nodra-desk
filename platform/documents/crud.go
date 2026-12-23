@@ -285,8 +285,8 @@ func isTextSearchField(field metadata.Field) bool {
 	info, ok := metadata.LookupFieldType(field.Fieldtype)
 	return ok && info.Searchable
 }
-func tableName(name string) string      { return "tbl_" + strings.ToLower(name) }
-func columnName(name string) string     { return strings.ToLower(name) }
+func tableName(name string) string  { return "tbl_" + strings.ToLower(name) }
+func columnName(name string) string { return strings.ToLower(name) }
 func quoteTable(name string) string { return quoteColumn(tableName(name)) }
 func quoteColumns(columns []string) string {
 	quoted := make([]string, len(columns))

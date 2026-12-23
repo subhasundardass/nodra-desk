@@ -252,7 +252,6 @@ func TestMethodRoute(t *testing.T) {
 	})
 }
 
-
 func TestProfileUpdateRoute(t *testing.T) {
 	t.Run("updates only editable profile fields", func(t *testing.T) {
 		server, token := newMethodRouteTestServer(t, "Administrator")

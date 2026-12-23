@@ -1,17 +1,17 @@
 package httptransport
 
 import (
-	"testing"
-	"net/http"
-	"net/http/httptest"
 	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
 	"io"
 	"mime/multipart"
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"strings"
+	"testing"
 
 	platformauth "github.com/incurl/nodra-desk/platform/auth"
 	platformfiles "github.com/incurl/nodra-desk/platform/files"

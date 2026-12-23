@@ -10,12 +10,12 @@ import (
 // Call represents the input passed to a registered method.
 type Call struct {
 	SessionToken string
-	Resource string
-	Method   string
-	Roles    []string
-	ActorID  int
-	Document string
-	Values   map[string]any
+	Resource     string
+	Method       string
+	Roles        []string
+	ActorID      int
+	Document     string
+	Values       map[string]any
 }
 
 // Handler executes a registered application method.
@@ -26,11 +26,11 @@ type Method struct {
 	Public        bool
 	Authenticated bool
 	RequiredRole  string
-	Name        string
-	Resource    string
-	Description string
-	Action      string
-	Handler     Handler
+	Name          string
+	Resource      string
+	Description   string
+	Action        string
+	Handler       Handler
 }
 
 // Registry stores registered application methods.

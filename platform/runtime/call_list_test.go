@@ -19,12 +19,12 @@ func TestDocumentListOptionsDefaults(t *testing.T) {
 
 func TestDocumentListOptionsMapsFrontendArguments(t *testing.T) {
 	options, err := documentListOptions(map[string]any{
-		"search": " tea ",
-		"filters": map[string]any{"status": "Open"},
-		"sortBy": "created_at",
+		"search":    " tea ",
+		"filters":   map[string]any{"status": "Open"},
+		"sortBy":    "created_at",
 		"sortOrder": "desc",
-		"limit": float64(50),
-		"offset": float64(25),
+		"limit":     float64(50),
+		"offset":    float64(25),
 	})
 	if err != nil {
 		t.Fatalf("documentListOptions returned error: %v", err)
@@ -42,7 +42,7 @@ func TestDocumentListOptionsMapsFrontendArguments(t *testing.T) {
 
 func TestDocumentListOptionsRejectsInvalidArguments(t *testing.T) {
 	tests := []struct {
-		name string
+		name   string
 		values map[string]any
 	}{
 		{name: "invalid limit", values: map[string]any{"limit": "many"}},
