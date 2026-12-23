@@ -1,6 +1,9 @@
-// Compatibility entry point. Prefer importing from the focused API modules.
+// Stable frontend API entry point.
 export * from "./api/types";
+export * from "./api/auth";
 export * from "./api/metadata";
 export * from "./api/links";
 export * from "./api/documents";
-export { ApiError, getApiErrorMessage } from "./api/client";
+export { nodra, createNodraClient } from "./api/nodra";
+export type { NodraClient, MethodArguments } from "./api/nodra";
+export { ApiError, getApiErrorMessage, isDesktop, sessionToken, setSessionToken } from "./api/client";
