@@ -182,6 +182,35 @@ func (p *Planner) Plan(
 	return plan, nil
 }
 
+
+// PlanTables plans a set of related physical tables as one atomic migration.
+// The first table is the root DocType table; remaining tables are its physical
+// child tables. Operations retain their own target table names.
+func (p *Planner) PlanTables(desired []TableSchema, existing map[string]*TableSchema) (MigrationPlan, error) {
+	if len(desired) == 0 {
+		return MigrationPlan{}, fmt.Errorf("at least one desired table is required")
+	}
+	root := desired[0]
+	combined := MigrationPlan{DocType: root.DocType, Table: root.Name, Executable: true}
+	seen := make(map[string]bool, len(desired))
+	for _, table := range desired {
+		if table.Name == "" || seen[table.Name] {
+			return MigrationPlan{}, fmt.Errorf("empty or duplicate migration table %q", table.Name)
+		}
+		seen[table.Name] = true
+		combined.Tables = append(combined.Tables, table)
+		part, err := p.Plan(table, existing[table.Name])
+		if err != nil {
+			return MigrationPlan{}, fmt.Errorf("plan table %q: %w", table.Name, err)
+		}
+		combined.Operations = append(combined.Operations, part.Operations...)
+		combined.Breaking = combined.Breaking || part.Breaking
+		combined.Executable = combined.Executable && part.Executable
+	}
+	sortOperations(combined.Operations)
+	return combined, nil
+}
+
 // planIndexes compares existing and desired indexes.
 func (p *Planner) planIndexes(
 	desired TableSchema,
