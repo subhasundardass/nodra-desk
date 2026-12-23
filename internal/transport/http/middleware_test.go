@@ -38,6 +38,8 @@ func TestPublicRouteAllowlist(t *testing.T) {
 	}{
 		{http.MethodGet, "/healthz", true},
 		{http.MethodPost, "/api/v1/auth/login", true},
+		{http.MethodPost, "/api/v1/methods/Auth.login", true},
+		{http.MethodPost, "/api/v1/methods/Auth.logout", false},
 		{http.MethodGet, "/api/v1/jobs", false},
 		{http.MethodPost, "/api/v1/jobs", false},
 		{http.MethodGet, "/api/v1/documents/TestDocument", false},
