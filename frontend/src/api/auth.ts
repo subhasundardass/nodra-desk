@@ -29,7 +29,7 @@ export function getCurrentSession(token: string): Promise<CurrentSession> {
   return platformRequest(
     async () => (await desktopService()).GetCurrentSession(token),
     async () => readJSON<CurrentSession>(
-      await apiRequest("/api/v1/auth/me"), "Could not validate your session.",
+      await apiRequest("/api/v1/auth/me", { token }), "Could not validate your session.",
     ),
   );
 }
@@ -58,7 +58,7 @@ export function logout(token: string): Promise<void> {
   return platformRequest(
     async () => { await (await desktopService()).Logout(token); },
     async () => readVoid(
-      await apiRequest("/api/v1/auth/logout", { method: "POST" }), "Could not sign out.",
+      await apiRequest("/api/v1/auth/logout", { method: "POST", token }), "Could not sign out.",
     ),
   );
 }
