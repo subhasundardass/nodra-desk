@@ -147,6 +147,9 @@ func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 	}
 
 	authMethod := request.Resource == "Auth"
+	if method.Public && method.Authenticated {
+		return nil, ErrInvalidRequest
+	}
 	if method.Public && (!authMethod || method.Name != "Auth.login") {
 		return nil, ErrInvalidRequest
 	}
