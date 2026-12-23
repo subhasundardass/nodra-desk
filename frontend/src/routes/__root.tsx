@@ -30,6 +30,7 @@ export const Route = createRootRoute({
 function RootComponent() {
   const [isCompactWindow, setIsCompactWindow] = useState(false);
   const [authReady, setAuthReady] = useState(false);
+  const validatedSessionToken = useRef("");
   const [sidebarPreference, setSidebarPreference] = useState<boolean | null>(
     null,
   );
@@ -72,18 +73,26 @@ function RootComponent() {
     }
     const { token } = readSession();
     if (!token) {
+      validatedSessionToken.current = "";
       void navigate({ to: "/login", search: { redirect: pathname } });
       return;
     }
+    if (validatedSessionToken.current === token) {
+      setAuthReady(true);
+      return;
+    }
+    setAuthReady(false);
     let active = true;
     void getCurrentSession(token)
       .then((session) => {
         if (!active) return;
         saveSession(token, session.user, session.expires_at);
+        validatedSessionToken.current = token;
         setAuthReady(true);
       })
       .catch(() => {
         if (!active) return;
+        validatedSessionToken.current = "";
         clearSession();
         void navigate({ to: "/login", search: { redirect: pathname } });
       });
