@@ -73,7 +73,7 @@ func (l *loginRateLimiter) allow(ip string, now time.Time) bool {
 
 func (s *Server) loginRateLimit(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost || r.URL.Path != "/api/v1/auth/login" {
+		if r.Method != http.MethodPost || r.URL.Path != "/api/v1/auth/login" && r.URL.Path != "/api/v1/methods/Auth.login" {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -154,7 +154,7 @@ func (s *Server) requestLog(next http.Handler) http.Handler {
 
 func isPublicRoute(r *http.Request) bool {
 	switch r.Method + " " + r.URL.Path {
-	case "GET /healthz", "POST /api/v1/auth/login":
+	case "GET /healthz", "POST /api/v1/auth/login", "POST /api/v1/methods/Auth.login":
 		return true
 	default:
 		return false
