@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/incurl/nodra-desk/platform/documents"
+	platformmetadata "github.com/incurl/nodra-desk/platform/metadata"
 	platformauth "github.com/incurl/nodra-desk/platform/auth"
 	platformruntime "github.com/incurl/nodra-desk/platform/runtime"
 )
@@ -257,7 +258,7 @@ func writeDocumentError(w http.ResponseWriter, err error) {
 			"error": "document validation failed",
 		})
 
-	case errors.Is(err, documents.ErrNotFound):
+	case errors.Is(err, platformmetadata.ErrNotFound), errors.Is(err, documents.ErrNotFound):
 		writeJSON(w, http.StatusNotFound, map[string]string{
 			"error": "document not found",
 		})
