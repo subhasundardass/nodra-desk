@@ -74,34 +74,35 @@ export function createNodraClient(): NodraClient {
       const values: Record<string, unknown> = { ...args };
       const document = values.document;
       delete values.document;
-      const request = {
-        Resource: resourceName,
-        Method: `${resourceName}.${methodName}`,
-        Role: "",
-        Roles: [] as string[],
-        ActorID: 0,
-        Document: typeof document === "string" ? document : "",
-        Values: values,
-      };
+      const qualifiedMethod = `${resourceName}.${methodName}`;
+      const documentName = typeof document === "string" ? document : "";
 
       return platformRequest(
         async () => {
           const service = await desktopService();
-          return service.Call(sessionToken(), request) as Promise<T>;
+          return service.Call(sessionToken(), {
+            Resource: resourceName,
+            Method: qualifiedMethod,
+            Role: "",
+            Roles: [],
+            ActorID: 0,
+            Document: documentName,
+            Values: values,
+          }) as Promise<T>;
         },
         async () => {
           const response = await readJSON<{ result: T }>(
             await apiRequest(
-              `/api/v1/methods/${encodeURIComponent(request.method)}`,
+              `/api/v1/methods/${encodeURIComponent(qualifiedMethod)}`,
               {
                 method: "POST",
                 body: JSON.stringify({
-                  document: request.document,
-                  values: request.values,
+                  document: documentName,
+                  values,
                 }),
               },
             ),
-            `Could not call ${request.method}`,
+            `Could not call ${qualifiedMethod}`,
           );
           return response.result;
         },
