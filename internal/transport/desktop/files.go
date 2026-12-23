@@ -58,6 +58,10 @@ func (s *Service) UploadFile(ctx context.Context, token string, request FileUplo
 		if _, err := s.runtime.Get(ctx, platformruntime.Request{Resource:doctype, Method:doctype+".get",
 			Roles:roleNames(user), ActorID:user.ID, Document:document}); err != nil { return FileInfo{}, err }
 	}
+	maxEncodedSize := ((platformfiles.DefaultMaxSize + 2) / 3) * 4
+	if int64(len(request.ContentBase64)) > maxEncodedSize {
+		return FileInfo{}, errors.New("file upload is too large")
+	}
 	content, err := base64.StdEncoding.DecodeString(request.ContentBase64)
 	if err != nil { return FileInfo{}, errors.New("file content must be valid base64") }
 	created, err := service.Upload(ctx, platformfiles.UploadInput{FileName:request.FileName,
