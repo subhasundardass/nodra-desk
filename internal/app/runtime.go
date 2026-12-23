@@ -9,6 +9,7 @@ import (
 	platformdocuments "github.com/incurl/nodra-desk/platform/documents"
 	platformfiles "github.com/incurl/nodra-desk/platform/files"
 	"github.com/incurl/nodra-desk/platform/hooks"
+	platformaudit "github.com/incurl/nodra-desk/platform/audit"
 	platformjob "github.com/incurl/nodra-desk/platform/job"
 	platformmetadata "github.com/incurl/nodra-desk/platform/metadata"
 	"github.com/incurl/nodra-desk/platform/methods"
@@ -84,8 +85,17 @@ func NewRuntimeWithModules(ctx context.Context, db *database.Database, modules .
 	if err != nil {
 		return nil, fmt.Errorf("initialize job engine: %w", err)
 	}
+	auditRepository, err := platformaudit.NewSQLRepository(db.SQLDB(), db.Dialect())
+	if err != nil { return nil, fmt.Errorf("initialize audit repository: %w", err) }
+	if err := auditRepository.Migrate(ctx); err != nil { return nil, fmt.Errorf("migrate audit log: %w", err) }
+	auditService := platformaudit.NewService(auditRepository)
+	if err := registerAuditMethods(resourceRegistry, methodRegistry, auditService); err != nil {
+		_ = jobEngine.Shutdown(ctx)
+		return nil, fmt.Errorf("register audit methods: %w", err)
+	}
 	platformRuntime := platformruntime.New(resourceRegistry, methodRegistry, docTypeService, nil, documentService, hookRegistry)
 	platformRuntime.SetAuthService(authService)
+	platformRuntime.SetAuditService(auditService)
 	platformRuntime.SetFileService(fileService)
 	platformRuntime.SetJobEngine(jobEngine)
 	if err := registerLinkMethods(resourceRegistry, methodRegistry, platformRuntime); err != nil {

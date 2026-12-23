@@ -135,15 +135,25 @@ func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 		case "get":
 			return r.Get(ctx, request)
 		case "create":
-			return r.CreateWithResult(ctx, request)
+			result, err := r.CreateWithResult(ctx, request)
+			if err == nil { r.recordAudit(ctx, request, "create", fmt.Sprint(result)) }
+			return result, err
 		case "update":
-			return nil, r.Update(ctx, request)
+			err := r.Update(ctx, request)
+			if err == nil { r.recordAudit(ctx, request, "update", request.Document) }
+			return nil, err
 		case "delete":
-			return nil, r.Delete(ctx, request)
+			err := r.Delete(ctx, request)
+			if err == nil { r.recordAudit(ctx, request, "delete", request.Document) }
+			return nil, err
 		case "submit":
-			return nil, r.Submit(ctx, request)
+			err := r.Submit(ctx, request)
+			if err == nil { r.recordAudit(ctx, request, "submit", request.Document) }
+			return nil, err
 		case "cancel":
-			return nil, r.Cancel(ctx, request)
+			err := r.Cancel(ctx, request)
+			if err == nil { r.recordAudit(ctx, request, "cancel", request.Document) }
+			return nil, err
 		}
 	}
 
@@ -228,7 +238,7 @@ func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 	if authMethod {
 		sessionToken = request.SessionToken
 	}
-	return method.Handler(ctx, methods.Call{
+	result, handlerErr := method.Handler(ctx, methods.Call{
 		SessionToken: sessionToken,
 		Resource:     request.Resource,
 		Method:       request.Method,
@@ -238,6 +248,12 @@ func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 		Document:     request.Document,
 		Values:       request.Values,
 	})
+	if handlerErr == nil && !method.Public {
+		action := method.Action
+		if action == "" { action = method.Name[strings.LastIndex(method.Name, ".")+1:] }
+		r.recordAudit(ctx, request, action, request.Document)
+	}
+	return result, handlerErr
 }
 
 func isDocumentListOperation(methodName, resourceName string) bool {

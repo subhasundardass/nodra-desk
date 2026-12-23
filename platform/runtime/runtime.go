@@ -3,6 +3,9 @@ package runtime
 import (
 	"context"
 	"errors"
+	"fmt"
+	"log"
+	platformaudit "github.com/incurl/nodra-desk/platform/audit"
 	"strings"
 
 	platformauth "github.com/incurl/nodra-desk/platform/auth"
@@ -18,6 +21,7 @@ import (
 
 type Runtime struct {
 	auth         *platformauth.Service
+	audit        *platformaudit.Service
 	resources    *platformregistry.Registry
 	methods      *methods.Registry
 	metadata     *metadata.Service
@@ -188,4 +192,31 @@ func WithRolePermissions(request Request, grants map[string][]string) Request {
 		request.rolePermissions[role] = append([]string(nil), permissions...)
 	}
 	return request
+}
+
+
+func (r *Runtime) SetAuditService(service *platformaudit.Service) {
+	if r != nil { r.audit = service }
+}
+
+func (r *Runtime) recordAudit(ctx context.Context, request Request, action, document string) {
+	if r == nil || r.audit == nil || action == "" || request.Resource == "Audit" || isReadAuditAction(action) { return }
+	actor := "anonymous"
+	if request.ActorID > 0 { actor = fmt.Sprintf("user:%d", request.ActorID) }
+	if document == "" { document = request.Document }
+	if document == "" && request.Values != nil {
+		for _, key := range []string{"user_id", "role_name", "name", "email"} {
+			if value, ok := request.Values[key]; ok { document = strings.TrimSpace(fmt.Sprint(value)); break }
+		}
+	}
+	if err := r.audit.Record(ctx, platformaudit.Entry{Actor: actor, Action: action, Resource: request.Resource, Document: document, Changes: request.Values}); err != nil {
+		log.Printf("audit record failed for %s.%s: %v", request.Resource, action, err)
+	}
+}
+
+func isReadAuditAction(action string) bool {
+	switch action {
+	case "read", "get", "get_list", "list", "list_users", "list_roles", "list_sessions", "me", "search_link_options": return true
+	default: return false
+	}
 }
