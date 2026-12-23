@@ -67,12 +67,24 @@ func TestCallRejectsAuthLoginUnlessExplicitlyPublic(t *testing.T) {
 
 func TestCallRequiresSessionForProtectedAuthMethods(t *testing.T) {
 	runtime := authTestRuntime(t, methods.Method{
-		Name: "Auth.me", Resource: "Auth",
+		Name: "Auth.me", Resource: "Auth", Authenticated: true,
 		Handler: func(context.Context, methods.Call) (any, error) { return nil, nil },
 	})
 
 	_, err := runtime.Call(context.Background(), Request{Resource: "Auth", Method: "Auth.me"})
 	if err == nil || err.Error() != "authentication service is not configured" {
 		t.Fatalf("Call(Auth.me) error = %v; want authentication service configuration error", err)
+	}
+}
+
+func TestCallRejectsUnclassifiedAuthMethods(t *testing.T) {
+	runtime := authTestRuntime(t, methods.Method{
+		Name: "Auth.custom", Resource: "Auth",
+		Handler: func(context.Context, methods.Call) (any, error) { return nil, nil },
+	})
+
+	_, err := runtime.Call(context.Background(), Request{Resource: "Auth", Method: "Auth.custom"})
+	if !errors.Is(err, ErrInvalidRequest) {
+		t.Fatalf("Call(Auth.custom) error = %v; want ErrInvalidRequest", err)
 	}
 }
