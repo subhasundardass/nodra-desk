@@ -325,7 +325,6 @@ func mapUser(record *ent.User) User {
 		PasswordHash: record.PasswordHash,
 		Active:       record.Active,
 		Roles:        make([]Role, 0, len(record.Edges.Roles)),
-		Active:       record.Active,
 	}
 
 	for _, assignedRole := range record.Edges.Roles {
