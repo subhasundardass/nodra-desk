@@ -66,7 +66,7 @@ func (r *Runtime) Validate(request Request, action string) error {
 	if r.methods != nil {
 		method, methodRegistered = r.methods.Get(methodName)
 	}
-	metadataOperation := metadataResource && isStandardMetadataOperation(methodName, resourceName)
+	metadataOperation := metadataResource && (isStandardMetadataOperation(methodName, resourceName) || isLinkSearchOperation(methodName, resourceName))
 	if !methodRegistered && metadataOperation {
 		method = methods.Method{Name: methodName, Resource: resourceName}
 		methodRegistered = true
