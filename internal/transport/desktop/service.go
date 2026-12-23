@@ -151,13 +151,30 @@ func (s *Service) GetDocType(ctx context.Context, token, name string) (metadata.
 }
 
 func (s *Service) Call(ctx context.Context, token string, request platformruntime.Request) (any, error) {
+	if s.auth == nil {
+		return nil, errors.New("authentication service is required")
+	}
 	if s.runtime == nil {
 		return nil, errors.New("runtime is required")
 	}
 	request.SessionToken = token
+	if request.Method == "Auth.login" {
+		request.Role = ""
+		request.Roles = nil
+		request.ActorID = 0
+		return s.runtime.Call(ctx, request)
+	}
+	user, err := s.auth.Authenticate(ctx, token)
+	if err != nil {
+		return nil, err
+	}
+	roles := make([]string, 0, len(user.Roles))
+	for _, role := range user.Roles {
+		roles = append(roles, role.Name)
+	}
 	request.Role = ""
-	request.Roles = nil
-	request.ActorID = 0
+	request.Roles = roles
+	request.ActorID = user.ID
 	return s.runtime.Call(ctx, request)
 }
 
