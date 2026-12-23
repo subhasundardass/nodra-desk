@@ -27,7 +27,7 @@ func registerAuthMethods(resources *registry.Registry, methodsRegistry *methods.
 
 	register := func(name, description string, public bool, handler methods.Handler) error {
 		return methodsRegistry.Register(methods.Method{
-			Name: name, Resource: "Auth", Description: description, Public: public, Handler: handler,
+			Name: name, Resource: "Auth", Description: description, Public: public, Authenticated: !public, Handler: handler,
 		})
 	}
 	stringValue := func(values map[string]any, key string) string {
