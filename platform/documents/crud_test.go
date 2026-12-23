@@ -114,3 +114,91 @@ func TestDocumentCRUDAndLinkLookup(t *testing.T) {
 		t.Fatalf("expected not found after delete, got %v", err)
 	}
 }
+
+func TestPhysicalChildRowsFollowParentCRUD(t *testing.T) {
+	ctx := context.Background()
+	db, err := sql.Open("sqlite", ":memory:")
+	if err != nil { t.Fatal(err) }
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	_, err = db.Exec(`CREATE TABLE tbl_order (
+		id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, owner TEXT,
+		created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL,
+		revision INTEGER NOT NULL DEFAULT 1, docstatus INTEGER NOT NULL DEFAULT 0, customer TEXT
+	);
+	CREATE TABLE tbl_orderitem (
+		id INTEGER PRIMARY KEY AUTOINCREMENT, parent_id INTEGER NOT NULL,
+		parent_field TEXT NOT NULL, idx INTEGER NOT NULL, item_code TEXT, qty INTEGER,
+		UNIQUE(parent_id, parent_field, idx)
+	);`)
+	if err != nil { t.Fatal(err) }
+	repo := NewRepository(db, dialect.SQLite)
+	parent := metadata.Definition{Name:"Order", Module:"Sales", Fields:[]metadata.Field{
+		{Fieldname:"customer", Label:"Customer", Fieldtype:"Data"},
+		{Fieldname:"items", Label:"Items", Fieldtype:"Table", Options:"OrderItem"},
+	}}
+	child := metadata.Definition{Name:"OrderItem", Module:"Sales", IsChild:true, Fields:[]metadata.Field{
+		{Fieldname:"item_code", Label:"Item Code", Fieldtype:"Data", Required:true},
+		{Fieldname:"qty", Label:"Quantity", Fieldtype:"Int"},
+	}}
+	children := map[string]metadata.Definition{"OrderItem":child}
+	doc := Document{DocType:"Order", Name:"ORD-001", Values:map[string]any{
+		"customer":"Buyer A",
+		"items":[]any{
+			map[string]any{"item_code":"TEA-001","qty":2},
+			map[string]any{"item_code":"TEA-002","qty":5},
+		},
+	}}
+	if err := repo.Create(ctx,parent,doc,children); err != nil { t.Fatalf("create parent with children: %v",err) }
+	got, err := repo.Get(ctx,parent,doc.Name,children)
+	if err != nil { t.Fatalf("get parent with children: %v",err) }
+	rows, ok := got.Values["items"].([]any)
+	if !ok || len(rows)!=2 { t.Fatalf("child rows = %#v",got.Values["items"]) }
+	first := rows[0].(map[string]any)
+	if first["item_code"]!="TEA-001" || asInt(first["qty"])!=2 { t.Fatalf("first child row = %#v",first) }
+
+	got.Values["items"]=[]any{map[string]any{"item_code":"TEA-003","qty":7}}
+	if err := repo.Update(ctx,parent,got,children); err != nil { t.Fatalf("update child rows: %v",err) }
+	updated, err := repo.Get(ctx,parent,doc.Name,children)
+	if err != nil { t.Fatal(err) }
+	updatedRows := updated.Values["items"].([]any)
+	if len(updatedRows)!=1 || updatedRows[0].(map[string]any)["item_code"]!="TEA-003" { t.Fatalf("updated child rows = %#v",updated.Values["items"]) }
+
+	if err := repo.Delete(ctx,parent,doc.Name,children); err != nil { t.Fatalf("delete parent with children: %v",err) }
+	var count int
+	if err := db.QueryRowContext(ctx,"SELECT COUNT(*) FROM tbl_orderitem").Scan(&count); err != nil { t.Fatal(err) }
+	if count != 0 { t.Fatalf("orphan child rows remain: %d",count) }
+}
+
+func TestPhysicalChildRowsRollbackWhenChildInsertFails(t *testing.T) {
+	ctx := context.Background()
+	db, err := sql.Open("sqlite", ":memory:")
+	if err != nil { t.Fatal(err) }
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	_, err = db.Exec(`CREATE TABLE tbl_order (
+		id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, owner TEXT,
+		created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL,
+		revision INTEGER NOT NULL DEFAULT 1, docstatus INTEGER NOT NULL DEFAULT 0, customer TEXT
+	);
+	CREATE TABLE tbl_orderitem (
+		id INTEGER PRIMARY KEY AUTOINCREMENT, parent_id INTEGER NOT NULL,
+		parent_field TEXT NOT NULL, idx INTEGER NOT NULL, item_code TEXT NOT NULL
+	);`)
+	if err != nil { t.Fatal(err) }
+	repo := NewRepository(db,dialect.SQLite)
+	parent := metadata.Definition{Name:"Order",Module:"Sales",Fields:[]metadata.Field{
+		{Fieldname:"customer",Label:"Customer",Fieldtype:"Data"},
+		{Fieldname:"items",Label:"Items",Fieldtype:"Table",Options:"OrderItem"},
+	}}
+	child := metadata.Definition{Name:"OrderItem",Module:"Sales",IsChild:true,Fields:[]metadata.Field{
+		{Fieldname:"item_code",Label:"Item Code",Fieldtype:"Data",Required:true},
+	}}
+	err = repo.Create(ctx,parent,Document{DocType:"Order",Name:"ORD-FAIL",Values:map[string]any{
+		"items":[]any{map[string]any{}},
+	}},map[string]metadata.Definition{"OrderItem":child})
+	if err == nil { t.Fatal("expected required child column insert to fail") }
+	var count int
+	if err := db.QueryRowContext(ctx,"SELECT COUNT(*) FROM tbl_order").Scan(&count); err != nil { t.Fatal(err) }
+	if count != 0 { t.Fatalf("parent insert was not rolled back: %d",count) }
+}
