@@ -7,7 +7,7 @@ import (
 	"github.com/incurl/nodra-desk/platform/metadata"
 )
 
-func TestValidateDocTypeRequiresAdministrator(t *testing.T) {
+func TestValidateDocType(t *testing.T) {
 	service, token := newTestDesktopService(t, "Administrator")
 	result, err := service.ValidateDocType(context.Background(), token, metadata.Definition{
 		Name: "ValidatedDocument",
@@ -19,9 +19,11 @@ func TestValidateDocTypeRequiresAdministrator(t *testing.T) {
 	if !result.Valid || result.Definition.Name != "ValidatedDocument" {
 		t.Fatalf("unexpected validation result: %+v", result)
 	}
+}
 
-	guestService, guestToken := newTestDesktopService(t, "Guest")
-	_, err = guestService.ValidateDocType(context.Background(), guestToken, metadata.Definition{
+func TestValidateDocTypeRequiresAdministrator(t *testing.T) {
+	service, token := newTestDesktopService(t, "Guest")
+	_, err := service.ValidateDocType(context.Background(), token, metadata.Definition{
 		Name: "ValidatedDocument",
 		Module: "Testing",
 	})
