@@ -31,7 +31,10 @@ function RootComponent() {
   const [isCompactWindow, setIsCompactWindow] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const validatedSessionToken = useRef("");
-  const sessionValidation = useRef<{ token: string; promise: ReturnType<typeof getCurrentSession> } | null>(null);
+  const sessionValidation = useRef<{
+    token: string;
+    promise: ReturnType<typeof getCurrentSession>;
+  } | null>(null);
   const [sidebarPreference, setSidebarPreference] = useState<boolean | null>(
     null,
   );
@@ -86,7 +89,8 @@ function RootComponent() {
     setAuthReady(false);
     let active = true;
     const pending = sessionValidation.current;
-    const validation = pending?.token === token ? pending.promise : getCurrentSession(token);
+    const validation =
+      pending?.token === token ? pending.promise : getCurrentSession(token);
     if (pending?.token !== token) {
       sessionValidation.current = { token, promise: validation };
     }
