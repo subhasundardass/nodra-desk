@@ -155,8 +155,11 @@ func (r *Repository) Update(ctx context.Context, definition metadata.Definition,
 		return err
 	}
 	if affected == 0 {
-		_, err := r.Get(ctx, definition, doc.Name)
-		if errors.Is(err, ErrNotFound) { return ErrNotFound }
+		var exists int
+		if err := tx.QueryRowContext(ctx, "SELECT 1 FROM "+quoteTable(definition.Name)+" WHERE name = "+r.placeholder(1), doc.Name).Scan(&exists); err != nil {
+			if errors.Is(err, sql.ErrNoRows) { return ErrNotFound }
+			return fmt.Errorf("check document after revision conflict: %w", err)
+		}
 		return ErrRevisionConflict
 	}
 	var parentID int64
@@ -534,6 +537,16 @@ func (r *Repository) replaceChildRows(ctx context.Context, tx *sql.Tx, parent me
 		rows, err := normalizeChildRows(values[field.Fieldname])
 		if err != nil { return fmt.Errorf("Table field %s: %w", field.Fieldname, err) }
 		for index, row := range rows {
+			allowed := make(map[string]metadata.Field, len(child.Fields))
+			for _, childField := range child.Fields { allowed[childField.Fieldname] = childField }
+			for key := range row {
+				if _, exists := allowed[key]; !exists { return fmt.Errorf("unknown child field %q in %s row %d", key, field.Fieldname, index) }
+			}
+			for _, childField := range child.Fields {
+				value, exists := row[childField.Fieldname]
+				if !exists { value = childField.Default }
+				if childField.Required && value == nil { return fmt.Errorf("child field %s is required in %s row %d", childField.Fieldname, field.Fieldname, index) }
+			}
 			columns := []string{"parent_id", "parent_field", "idx"}
 			args := []any{parentID, field.Fieldname, index + 1}
 			for _, childField := range child.Fields {
