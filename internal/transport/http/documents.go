@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/incurl/nodra-desk/platform/documents"
+	platformfiles "github.com/incurl/nodra-desk/platform/files"
 	platformmetadata "github.com/incurl/nodra-desk/platform/metadata"
 	platformauth "github.com/incurl/nodra-desk/platform/auth"
 	platformruntime "github.com/incurl/nodra-desk/platform/runtime"
@@ -258,11 +259,13 @@ func writeDocumentError(w http.ResponseWriter, err error) {
 			"error": "document validation failed",
 		})
 
-	case errors.Is(err, platformmetadata.ErrNotFound), errors.Is(err, documents.ErrNotFound):
+	case errors.Is(err, platformfiles.ErrNotFound), errors.Is(err, platformmetadata.ErrNotFound), errors.Is(err, documents.ErrNotFound):
 		writeJSON(w, http.StatusNotFound, map[string]string{
 			"error": "document not found",
 		})
 
+	case errors.Is(err, platformfiles.ErrInvalid):
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 	case errors.Is(err, platformruntime.ErrPermissionDenied):
 		writeJSON(w, http.StatusForbidden, map[string]string{
 			"error": "permission denied",
