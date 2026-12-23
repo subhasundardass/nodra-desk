@@ -512,9 +512,12 @@ func validateStoredDocument(definition metadata.Definition, doc Document) error 
 		return errors.New("document name is required")
 	}
 	for field := range doc.Values {
-		if !isStoredField(definition, field) {
-			return fmt.Errorf("unknown physical field %q for DocType %q", field, definition.Name)
+		if isStoredField(definition, field) { continue }
+		isTable := false
+		for _, definitionField := range definition.Fields {
+			if definitionField.Fieldname == field && definitionField.Fieldtype == "Table" { isTable = true; break }
 		}
+		if !isTable { return fmt.Errorf("unknown physical field %q for DocType %q", field, definition.Name) }
 	}
 	return nil
 }

@@ -67,7 +67,7 @@ func (r *Repository) MigrateNameSeries(ctx context.Context) error {
 
 // CreateWithNameSeries allocates a number and inserts the document in one
 // database transaction using its metadata-generated physical table.
-func (r *Repository) CreateWithNameSeries(ctx context.Context, definition metadata.Definition, doc Document) (string, error) {
+func (r *Repository) CreateWithNameSeries(ctx context.Context, definition metadata.Definition, doc Document, childDefinitions ...map[string]metadata.Definition) (string, error) {
 	if r == nil || r.sqlDB == nil {
 		return "", errors.New("name series database is not configured")
 	}
@@ -106,8 +106,13 @@ func (r *Repository) CreateWithNameSeries(ctx context.Context, definition metada
 	}
 
 	err = insertDocument(ctx, tx, definition, doc, r)
-	if err != nil {
-		return "", err
+	if err != nil { return "", err }
+	var parentID int64
+	if err := tx.QueryRowContext(ctx, "SELECT id FROM "+quoteTable(definition.Name)+" WHERE name = "+r.placeholder(1), doc.Name).Scan(&parentID); err != nil {
+		return "", fmt.Errorf("resolve parent row id: %w", err)
+	}
+	if len(childDefinitions) > 0 {
+		if err := r.replaceChildRows(ctx, tx, definition, parentID, doc.Values, childDefinitions[0]); err != nil { return "", err }
 	}
 	if err := tx.Commit(); err != nil {
 		return "", fmt.Errorf("commit %s document creation: %w", definition.Name, err)
