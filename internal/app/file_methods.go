@@ -39,8 +39,8 @@ func toFileMethodInfo(file platformfiles.File) fileMethodInfo {
 		AttachedToDocType:file.AttachedToDocType, AttachedToName:file.AttachedToName}
 }
 
-func registerFileMethods(resources *registry.Registry, methodRegistry *methods.Registry, service *platformfiles.Service) error {
-	if resources == nil || methodRegistry == nil || service == nil {
+func registerFileMethods(resources *registry.Registry, methodRegistry *methods.Registry, service *platformfiles.Service, runtime *platformruntime.Runtime) error {
+	if resources == nil || methodRegistry == nil || service == nil || runtime == nil {
 		return errors.New("file method dependencies are required")
 	}
 	names := []string{"File.upload", "File.get", "File.delete"}
@@ -66,7 +66,7 @@ func registerFileMethods(resources *registry.Registry, methodRegistry *methods.R
 			return nil, fmt.Errorf("%w: both attachment fields are required", platformfiles.ErrInvalid)
 		}
 		if doctype != "" {
-			if err := validateFileAttachment(ctx, doctype, documentName, call.Roles, call.ActorID); err != nil {
+			if err := validateFileAttachment(ctx, runtime, doctype, documentName, call.Roles, call.ActorID); err != nil {
 				return nil, err
 			}
 		}
@@ -91,7 +91,7 @@ func registerFileMethods(resources *registry.Registry, methodRegistry *methods.R
 			if file.AttachedToDocType == "" {
 				return nil, platformruntime.ErrPermissionDenied
 			}
-			if _, err := runtimeDocumentGet(ctx, file.AttachedToDocType, file.AttachedToName, call.Roles, call.ActorID); err != nil {
+			if _, err := runtimeDocumentGet(ctx, runtime, file.AttachedToDocType, file.AttachedToName, call.Roles, call.ActorID); err != nil {
 				return nil, platformruntime.ErrPermissionDenied
 			}
 		}
@@ -126,24 +126,13 @@ func canReadStoredFile(file platformfiles.File, roles []string, actorID int) boo
 	return !file.Private || hasRole(roles, "Administrator") || file.Owner == strconv.Itoa(actorID)
 }
 
-func validateFileAttachment(ctx context.Context, doctype, name string, roles []string, actorID int) error {
+func validateFileAttachment(ctx context.Context, runtime *platformruntime.Runtime, doctype, name string, roles []string, actorID int) error {
 	request := platformruntime.Request{Resource:doctype, Method:doctype+".update", Roles:roles, ActorID:actorID, Document:name}
-	// Validate both update permission and record visibility before attaching.
-	return validateAndGetFileAttachment(ctx, request)
-}
-
-var fileAttachmentRuntime *platformruntime.Runtime
-
-func validateAndGetFileAttachment(ctx context.Context, request platformruntime.Request) error {
-	if fileAttachmentRuntime == nil { return errors.New("file attachment runtime is unavailable") }
-	if err := fileAttachmentRuntime.Validate(request, "update"); err != nil { return err }
-	_, err := fileAttachmentRuntime.Get(ctx, platformruntime.Request{Resource:request.Resource, Method:request.Resource+".get",
-		Roles:request.Roles, ActorID:request.ActorID, Document:request.Document})
+	if err := runtime.Validate(request, "update"); err != nil { return err }
+	_, err := runtime.Get(ctx, platformruntime.Request{Resource:doctype, Method:doctype+".get", Roles:roles, ActorID:actorID, Document:name})
 	return err
 }
 
-func runtimeDocumentGet(ctx context.Context, doctype, name string, roles []string, actorID int) (any, error) {
-	if fileAttachmentRuntime == nil { return nil, errors.New("file runtime is unavailable") }
-	return fileAttachmentRuntime.Get(ctx, platformruntime.Request{Resource:doctype, Method:doctype+".get",
-		Roles:roles, ActorID:actorID, Document:name})
+func runtimeDocumentGet(ctx context.Context, runtime *platformruntime.Runtime, doctype, name string, roles []string, actorID int) (any, error) {
+	return runtime.Get(ctx, platformruntime.Request{Resource:doctype, Method:doctype+".get", Roles:roles, ActorID:actorID, Document:name})
 }
