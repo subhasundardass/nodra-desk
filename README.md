@@ -282,7 +282,7 @@ The standalone server exposes these route groups:
 | POST      | `/api/v1/meta/doctypes/validate`              | Validate DocType metadata                      |
 | POST      | `/api/v1/meta/doctypes/{name}/migration-plan` | Plan a DocType schema change                   |
 | GET       | `/api/v1/links/{doctype}`                     | Legacy Link-field search                       |
-| POST      | `/api/v1/methods/{resource.method}`           | Shared registered-method dispatch              |
+| POST      | `/api/v1/methods/{method}`                   | Shared registered-method dispatch              |
 | GET       | `/api/v1/documents/{doctype}`                 | List documents                                 |
 | GET       | `/api/v1/documents/{doctype}/{name}`          | Get a document                                 |
 | POST      | `/api/v1/documents/{doctype}`                 | Create a document                              |
@@ -290,7 +290,6 @@ The standalone server exposes these route groups:
 | DELETE    | `/api/v1/documents/{doctype}/{name}`          | Delete a document                              |
 | POST      | `/api/v1/documents/{doctype}/{name}/submit`   | Submit a document                              |
 | POST      | `/api/v1/documents/{doctype}/{name}/cancel`   | Cancel a document                              |
-| POST      | `/api/v1/methods/{method}`                    | Call a registered method                       |
 
 Except for the public health check and login operation, application requests require bearer-session authentication. The preferred frontend contract is `POST /api/v1/methods/{resource.method}` with a JSON body containing `document` and `values`. The same registered method is used by the Wails desktop adapter. `Auth.login` is the only unauthenticated method; all other registered methods require a valid session. Legacy feature endpoints remain available for compatibility while clients migrate.
 
