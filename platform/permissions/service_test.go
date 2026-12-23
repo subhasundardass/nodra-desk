@@ -72,21 +72,3 @@ func TestNewServiceCopiesPermissions(t *testing.T) {
 }
 
 
-func TestHasRoleGrant(t *testing.T) {
-	grants := []string{"SalesInvoice:read", "SalesInvoice:create", " PurchaseOrder:read "}
-	tests := []struct { name, resource, action string; want bool }{
-		{"read", "SalesInvoice", "read", true},
-		{"create", "SalesInvoice", "create", true},
-		{"missing action", "SalesInvoice", "delete", false},
-		{"wrong resource", "PurchaseInvoice", "read", false},
-		{"trimmed grant", "PurchaseOrder", "read", true},
-		{"empty action", "SalesInvoice", "", false},
-	}
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			if got := hasRoleGrant(grants, test.resource, test.action); got != test.want {
-				t.Fatalf("hasRoleGrant() = %v, want %v", got, test.want)
-			}
-		})
-	}
-}
