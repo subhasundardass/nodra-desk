@@ -1171,7 +1171,7 @@ func TestRuntimePassesPersistedRolePermissionsToMethodHandler(t *testing.T) {
 		Resource: "TestDocument",
 		Method: "TestDocument.permissions",
 		Roles: []string{"Operator"},
-		RolePermissions: map[string][]string{"Operator": {"TestDocument:read"}},
+		rolePermissions: map[string][]string{"Operator": {"TestDocument:read"}},
 	})
 	if err != nil {
 		t.Fatalf("call permission handler: %v", err)
