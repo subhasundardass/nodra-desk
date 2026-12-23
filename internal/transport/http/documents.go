@@ -336,12 +336,6 @@ func (s *Server) callMethod(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, authenticated := authenticatedUser(r.Context())
-	publicLogin := methodName == "Auth.login"
-	if !publicLogin && !authenticated {
-		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
-		return
-	}
 
 	var body methodCallRequest
 	maxBodySize := int64(1 << 20)
@@ -364,23 +358,10 @@ func (s *Server) callMethod(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var roles []string
-	actorID := 0
-	if authenticated {
-		roles = make([]string, 0, len(user.Roles))
-		for _, role := range user.Roles {
-			if name := strings.TrimSpace(role.Name); name != "" {
-				roles = append(roles, name)
-			}
-		}
-		actorID = user.ID
-	}
 
 	result, err := s.runtime.Call(r.Context(), platformruntime.Request{
 		Resource: strings.TrimSpace(resource),
 		Method: methodName,
-		Roles: roles,
-		ActorID: actorID,
 		SessionToken: bearerToken(r),
 		Document: strings.TrimSpace(body.Document),
 		Values: body.Values,
