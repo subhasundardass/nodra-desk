@@ -161,7 +161,6 @@ func (s *Service) Call(ctx context.Context, token string, request platformruntim
 	if request.Method == "Auth.login" {
 		request.Role = ""
 		request.Roles = nil
-		request.RolePermissions = nil
 		request.ActorID = 0
 		return s.runtime.Call(ctx, request)
 	}
@@ -175,8 +174,8 @@ func (s *Service) Call(ctx context.Context, token string, request platformruntim
 	}
 	request.Role = ""
 	request.Roles = roles
-	request.RolePermissions = rolePermissionMap(user.Roles)
 	request.ActorID = user.ID
+	request = platformruntime.WithRolePermissions(request, rolePermissionMap(user.Roles))
 	return s.runtime.Call(ctx, request)
 }
 
@@ -197,12 +196,9 @@ func (s *Service) SearchLinkOptions(ctx context.Context, token, doctype, query s
 		roles = append(roles, role.Name)
 	}
 
-	return s.runtime.SearchLinks(ctx, platformruntime.Request{
-		Resource: doctype,
-		Roles:    roles,
-		RolePermissions: rolePermissionMap(user.Roles),
-		ActorID:  user.ID,
-	}, query, limit)
+	request := platformruntime.Request{Resource: doctype, Roles: roles, ActorID: user.ID}
+	request = platformruntime.WithRolePermissions(request, rolePermissionMap(user.Roles))
+	return s.runtime.SearchLinks(ctx, request, query, limit)
 }
 
 func (s *Service) GetDocument(ctx context.Context, token, doctype, name string) (documents.Document, error) {

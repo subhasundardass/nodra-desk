@@ -126,7 +126,7 @@ type Request struct {
 	Method       string
 	Role         string
 	Roles        []string
-	RolePermissions map[string][]string
+	rolePermissions map[string][]string
 	ActorID      int
 	Document     string
 	Values       map[string]any
@@ -178,4 +178,14 @@ func (r *Runtime) authorize(role, resource, action string) bool {
 		}
 	}
 	return r.permissions != nil && r.permissions.Can(role, resource, action)
+}
+
+
+// WithRolePermissions attaches trusted grants loaded from the authenticated user's roles.
+func WithRolePermissions(request Request, grants map[string][]string) Request {
+	request.rolePermissions = make(map[string][]string, len(grants))
+	for role, permissions := range grants {
+		request.rolePermissions[role] = append([]string(nil), permissions...)
+	}
+	return request
 }

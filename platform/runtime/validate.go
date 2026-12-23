@@ -99,7 +99,7 @@ func (r *Runtime) Validate(request Request, action string) error {
 	// A permission granted by any assigned role is sufficient.
 	for _, role := range roles {
 		role = strings.TrimSpace(role)
-		if role != "" && (r.authorize(role, resourceName, action) || hasRoleGrant(request.RolePermissions[role], resourceName, action)) {
+		if role != "" && (r.authorize(role, resourceName, action) || hasRoleGrant(request.rolePermissions[role], resourceName, action)) {
 			return nil
 		}
 	}

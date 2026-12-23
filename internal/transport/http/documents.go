@@ -47,14 +47,14 @@ func (s *Server) documentRequest(
 		}
 	}
 
-	return platformruntime.Request{
+	request := platformruntime.Request{
 		Resource: doctype,
-		Method:   doctype + "." + method,
-		Roles:    roles,
-		RolePermissions: rolePermissionMap(user.Roles),
-		ActorID:  user.ID,
+		Method: doctype + "." + method,
+		Roles: roles,
+		ActorID: user.ID,
 		Document: strings.TrimSpace(r.PathValue("name")),
-	}, nil
+	}
+	return platformruntime.WithRolePermissions(request, rolePermissionMap(user.Roles)), nil
 }
 
 func (s *Server) listDocuments(w http.ResponseWriter, r *http.Request) {
@@ -431,7 +431,9 @@ func (s *Server) searchLinks(w http.ResponseWriter, r *http.Request) {
 			roles = append(roles, name)
 		}
 	}
-	options, err := s.runtime.SearchLinks(r.Context(), platformruntime.Request{Resource: doctype, Roles: roles, RolePermissions: rolePermissionMap(user.Roles), ActorID: user.ID}, query, limit)
+	request := platformruntime.Request{Resource: doctype, Roles: roles, ActorID: user.ID}
+	request = platformruntime.WithRolePermissions(request, rolePermissionMap(user.Roles))
+	options, err := s.runtime.SearchLinks(r.Context(), request, query, limit)
 	if err != nil {
 		writeDocumentError(w, err)
 		return
