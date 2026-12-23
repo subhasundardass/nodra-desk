@@ -22,6 +22,12 @@ type Service struct {
 	planner      *schema.Planner
 	executor     SchemaExecutor
 	repository   *Repository
+	definitions  ChildDefinitionResolver
+}
+
+// ChildDefinitionResolver loads published child DocType definitions.
+type ChildDefinitionResolver interface {
+	GetPublished(ctx context.Context, name string) (metadata.VersionedDefinition, error)
 }
 
 // SchemaExecutor executes approved schema migration plans.
@@ -39,14 +45,19 @@ func NewService(
 	introspector schema.DatabaseIntrospector,
 	executor SchemaExecutor,
 	repository *Repository,
+	definitions ...ChildDefinitionResolver,
 ) *Service {
-	return &Service{
+	service := &Service{
 		mapper:       schema.NewMapper(),
 		introspector: introspector,
 		planner:      schema.NewPlanner(),
 		executor:     executor,
 		repository:   repository,
 	}
+	if len(definitions) > 0 {
+		service.definitions = definitions[0]
+	}
+	return service
 }
 
 // Preview maps a DocType definition, inspects the current database schema,
@@ -77,32 +88,49 @@ func (s *Service) Preview(
 		return MigrationPreview{}, fmt.Errorf("map DocType schema: %w", err)
 	}
 
-	exists, err := s.introspector.TableExists(ctx, desired.Table.Name)
-	if err != nil {
-		return MigrationPreview{}, fmt.Errorf(
-			"check table %q: %w",
-			desired.Table.Name,
-			err,
-		)
-	}
-
-	var existing *schema.TableSchema
-
-	if exists {
-		current, err := s.introspector.InspectTable(ctx, desired.Table.Name)
-		if err != nil {
-			return MigrationPreview{}, fmt.Errorf(
-				"inspect table %q: %w",
-				desired.Table.Name,
-				err,
-			)
+	tables := []schema.TableSchema{desired.Table}
+	for _, relation := range desired.ChildRelations {
+		if s.definitions == nil {
+			return MigrationPreview{}, fmt.Errorf("Table field %q references child DocType %q, but no child definition resolver is configured", relation.Fieldname, relation.ChildDocType)
 		}
-		existing = &current
+		child, err := s.definitions.GetPublished(ctx, relation.ChildDocType)
+		if err != nil {
+			return MigrationPreview{}, fmt.Errorf("load child DocType %q for field %q: %w", relation.ChildDocType, relation.Fieldname, err)
+		}
+		if !child.Definition.IsChild {
+			return MigrationPreview{}, fmt.Errorf("DocType %q referenced by Table field %q is not a child DocType", relation.ChildDocType, relation.Fieldname)
+		}
+		childTable, err := s.mapper.MapChild(child.Definition)
+		if err != nil {
+			return MigrationPreview{}, fmt.Errorf("map child DocType %q: %w", relation.ChildDocType, err)
+		}
+		tables = append(tables, childTable)
 	}
 
-	plan, err := s.planner.Plan(desired.Table, existing)
+	existingSchemas := make(map[string]*schema.TableSchema, len(tables))
+	for _, table := range tables {
+		exists, err := s.introspector.TableExists(ctx, table.Name)
+		if err != nil {
+			return MigrationPreview{}, fmt.Errorf("check table %q: %w", table.Name, err)
+		}
+		if !exists {
+			continue
+		}
+		current, err := s.introspector.InspectTable(ctx, table.Name)
+		if err != nil {
+			return MigrationPreview{}, fmt.Errorf("inspect table %q: %w", table.Name, err)
+		}
+		existingSchemas[table.Name] = &current
+	}
+
+	plan, err := s.planner.PlanTables(tables, existingSchemas)
 	if err != nil {
 		return MigrationPreview{}, fmt.Errorf("plan schema migration: %w", err)
+	}
+	var existing *schema.TableSchema
+	if current := existingSchemas[desired.Table.Name]; current != nil {
+		copy := *current
+		existing = &copy
 	}
 
 	id, err := newMigrationID()
