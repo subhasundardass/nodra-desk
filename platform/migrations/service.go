@@ -89,6 +89,7 @@ func (s *Service) Preview(
 	}
 
 	tables := []schema.TableSchema{desired.Table}
+	includedChildTables := make(map[string]bool)
 	for _, relation := range desired.ChildRelations {
 		if s.definitions == nil {
 			return MigrationPreview{}, fmt.Errorf("Table field %q references child DocType %q, but no child definition resolver is configured", relation.Fieldname, relation.ChildDocType)
@@ -104,7 +105,10 @@ func (s *Service) Preview(
 		if err != nil {
 			return MigrationPreview{}, fmt.Errorf("map child DocType %q: %w", relation.ChildDocType, err)
 		}
-		tables = append(tables, childTable)
+		if !includedChildTables[childTable.Name] {
+			tables = append(tables, childTable)
+			includedChildTables[childTable.Name] = true
+		}
 	}
 
 	existingSchemas := make(map[string]*schema.TableSchema, len(tables))

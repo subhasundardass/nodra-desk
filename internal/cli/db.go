@@ -144,14 +144,25 @@ func newDBMigrateCommand() *cobra.Command {
 
 				createdTable := preview.ExistingSchema == nil
 				if createdTable {
-					summary.TablesCreated++
-					if len(preview.DesiredSchema.Table.Columns) > 0 {
-						summary.ColumnsAdded += len(preview.DesiredSchema.Table.Columns) - 1
-					}
+					summary.DocTypesUpdated += 0
 					cmd.Printf("[CREATED] %s (table %s)\n", preview.DocType, preview.Plan.Table)
 				} else {
 					summary.DocTypesUpdated++
 					cmd.Printf("[UPDATED] %s\n", preview.DocType)
+				}
+				createdTables := make(map[string]bool)
+				for _, operation := range operations {
+					if operation.Kind == "create_table" && !createdTables[operation.Table] {
+						createdTables[operation.Table] = true
+						summary.TablesCreated++
+					}
+				}
+				if createdTable {
+					for _, table := range preview.Plan.Tables {
+						if table.Name == preview.Plan.Table && len(table.Columns) > 0 {
+							summary.ColumnsAdded += len(table.Columns) - 1
+						}
+					}
 				}
 
 				droppedIndexes := make(map[string]bool)
