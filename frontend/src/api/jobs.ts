@@ -15,8 +15,8 @@ export type BackgroundJob = {
   run_at: string;
   created_at: string;
   updated_at: string;
-  started_at?: string;
-  finished_at?: string;
+  started_at?: string | null;
+  finished_at?: string | null;
 };
 
 export type BackgroundJobOptions = {
@@ -39,6 +39,15 @@ export type BackgroundJobListOptions = {
   status?: BackgroundJob["status"] | "";
 };
 
+function toBackgroundJob<T extends { status: unknown; started_at?: string | null; finished_at?: string | null }>(job: T): BackgroundJob {
+  return {
+    ...job,
+    status: String(job.status),
+    started_at: job.started_at ?? undefined,
+    finished_at: job.finished_at ?? undefined,
+  } as BackgroundJob;
+}
+
 function query(options: BackgroundJobListOptions): string {
   const params = new URLSearchParams();
   if (options.limit !== undefined) params.set("limit", String(options.limit));
@@ -50,7 +59,7 @@ function query(options: BackgroundJobListOptions): string {
 
 export function listBackgroundJobs(options: BackgroundJobListOptions = {}): Promise<BackgroundJob[]> {
   return platformRequest(
-    async () => (await desktopService()).ListBackgroundJobs(sessionToken(), options.limit ?? 0, options.offset ?? 0, options.status ?? ""),
+    async () => (await desktopService()).ListBackgroundJobs(sessionToken(), options.limit ?? 0, options.offset ?? 0, options.status ?? "").then((jobs) => jobs.map(toBackgroundJob)),
     async () => readJSON<BackgroundJob[]>(await apiRequest("/api/v1/background-jobs" + query(options)), "Could not load background jobs."),
   );
 }
@@ -58,18 +67,18 @@ export function listBackgroundJobs(options: BackgroundJobListOptions = {}): Prom
 export function enqueueBackgroundJob(options: BackgroundJobOptions): Promise<BackgroundJob> {
   const request = {
     name: options.name, payload: options.payload ?? {}, queue: options.queue ?? "",
-    priority: options.priority ?? 0, ...(options.run_at ? { run_at: options.run_at } : {}),
+    priority: options.priority ?? 0, run_at: options.run_at ?? "0001-01-01T00:00:00Z",
     max_attempts: options.max_attempts ?? 0, timeout_seconds: options.timeout_seconds ?? 0,
   };
   return platformRequest(
-    async () => (await desktopService()).EnqueueBackgroundJob(sessionToken(), request),
+    async () => toBackgroundJob(await (await desktopService()).EnqueueBackgroundJob(sessionToken(), request)),
     async () => readJSON<BackgroundJob>(await apiRequest("/api/v1/background-jobs", { method: "POST", body: JSON.stringify(request) }), "Could not enqueue background job."),
   );
 }
 
 export function getBackgroundJob(id: string): Promise<BackgroundJob> {
   return platformRequest(
-    async () => (await desktopService()).GetBackgroundJob(sessionToken(), id),
+    async () => toBackgroundJob(await (await desktopService()).GetBackgroundJob(sessionToken(), id)),
     async () => readJSON<BackgroundJob>(await apiRequest("/api/v1/background-jobs/" + encodeURIComponent(id)), "Could not load background job."),
   );
 }
