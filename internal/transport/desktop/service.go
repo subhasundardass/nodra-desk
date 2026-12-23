@@ -341,3 +341,39 @@ func rolePermissionMap(roles []platformauth.Role) map[string][]string {
 	for _, role := range roles { result[role.Name] = append([]string(nil), role.Permissions...) }
 	return result
 }
+
+
+func (s *Service) ListUsers(ctx context.Context, token string) ([]platformauth.UserDTO, error) {
+	if s.auth == nil { return nil, errors.New("authentication service is required") }
+	return s.auth.ListUsers(ctx, token)
+}
+
+func (s *Service) CreateUser(ctx context.Context, token string, request platformauth.CreateUserRequest) (platformauth.UserDTO, error) {
+	if s.auth == nil { return platformauth.UserDTO{}, errors.New("authentication service is required") }
+	return s.auth.CreateUser(ctx, token, request)
+}
+
+func (s *Service) UpdateUser(ctx context.Context, token string, userID int, request platformauth.UpdateUserRequest) (platformauth.UserDTO, error) {
+	if s.auth == nil { return platformauth.UserDTO{}, errors.New("authentication service is required") }
+	return s.auth.UpdateUser(ctx, token, userID, request)
+}
+
+func (s *Service) ListRoles(ctx context.Context, token string) ([]platformauth.RoleDTO, error) {
+	if s.auth == nil { return nil, errors.New("authentication service is required") }
+	return s.auth.ListRoles(ctx, token)
+}
+
+func (s *Service) CreateRole(ctx context.Context, token string, request platformauth.CreateRoleRequest) (platformauth.RoleDTO, error) {
+	if s.auth == nil { return platformauth.RoleDTO{}, errors.New("authentication service is required") }
+	return s.auth.CreateRole(ctx, token, request)
+}
+
+func (s *Service) UpdateRole(ctx context.Context, token, name string, request platformauth.UpdateRoleRequest) (platformauth.RoleDTO, error) {
+	if s.auth == nil { return platformauth.RoleDTO{}, errors.New("authentication service is required") }
+	return s.auth.UpdateRole(ctx, token, name, request)
+}
+
+func (s *Service) DeleteRole(ctx context.Context, token, name string) error {
+	if s.auth == nil { return errors.New("authentication service is required") }
+	return s.auth.DeleteRole(ctx, token, name)
+}

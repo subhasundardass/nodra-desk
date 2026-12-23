@@ -15,6 +15,14 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/auth/change-password", s.changePassword)
 	mux.HandleFunc("PUT /api/v1/auth/profile", s.updateProfile)
 
+	mux.HandleFunc("GET /api/v1/admin/users", s.listAdminUsers)
+	mux.HandleFunc("POST /api/v1/admin/users", s.createAdminUser)
+	mux.HandleFunc("PUT /api/v1/admin/users/{id}", s.updateAdminUser)
+	mux.HandleFunc("GET /api/v1/admin/roles", s.listAdminRoles)
+	mux.HandleFunc("POST /api/v1/admin/roles", s.createAdminRole)
+	mux.HandleFunc("PUT /api/v1/admin/roles/{name}", s.updateAdminRole)
+	mux.HandleFunc("DELETE /api/v1/admin/roles/{name}", s.deleteAdminRole)
+
 	mux.HandleFunc("GET /api/v1/background-jobs", s.listBackgroundJobs)
 	mux.HandleFunc("POST /api/v1/background-jobs", s.enqueueBackgroundJob)
 	mux.HandleFunc("GET /api/v1/background-jobs/{id}", s.getBackgroundJob)

@@ -343,5 +343,6 @@ func toUserDTO(user User) UserDTO {
 		Language:     user.Language,
 		ProfileImage: user.ProfileImage,
 		Roles:        roles,
+		Active:       user.Active,
 	}
 }
