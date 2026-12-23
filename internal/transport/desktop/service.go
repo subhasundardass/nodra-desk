@@ -296,12 +296,9 @@ func (s *Service) ListDocuments(
 		roles = append(roles, role.Name)
 	}
 
-	return s.runtime.List(ctx, platformruntime.Request{
-		Resource: doctype,
-		Roles:    roles,
-		RolePermissions: rolePermissionMap(user.Roles),
-		ActorID:  user.ID,
-	}, documents.ListOptions{
+	request := platformruntime.Request{Resource: doctype, Roles: roles, ActorID: user.ID}
+	request = platformruntime.WithRolePermissions(request, rolePermissionMap(user.Roles))
+	return s.runtime.List(ctx, request, documents.ListOptions{
 		Search:    search,
 		Filters:   filters,
 		SortBy:    sortBy,

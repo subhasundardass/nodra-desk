@@ -1139,7 +1139,7 @@ func TestRuntimeAuthorizationUsesPersistedRolePermissions(t *testing.T) {
 		Resource: "TestDocument",
 		Method:   "get",
 		Roles:    []string{"Operator"},
-		RolePermissions: map[string][]string{
+		rolePermissions: map[string][]string{
 			"Operator": {"TestDocument:read"},
 		},
 	}
@@ -1149,7 +1149,7 @@ func TestRuntimeAuthorizationUsesPersistedRolePermissions(t *testing.T) {
 	if err := runtime.Validate(request, "create"); !errors.Is(err, ErrPermissionDenied) {
 		t.Fatalf("ungranted create should be denied, got %v", err)
 	}
-	request.RolePermissions["Operator"] = []string{"OtherDocument:read"}
+	request.rolePermissions["Operator"] = []string{"OtherDocument:read"}
 	if err := runtime.Validate(request, "read"); !errors.Is(err, ErrPermissionDenied) {
 		t.Fatalf("grant for another resource should be denied, got %v", err)
 	}

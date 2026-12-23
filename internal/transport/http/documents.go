@@ -382,16 +382,19 @@ func (s *Server) callMethod(w http.ResponseWriter, r *http.Request) {
 		actorID = user.ID
 	}
 
-	result, err := s.runtime.Call(r.Context(), platformruntime.Request{
-		Resource:     strings.TrimSpace(resource),
-		Method:       methodName,
-		Roles:        roles,
-		RolePermissions: rolePermissionMap(user.Roles),
-		ActorID:      actorID,
+	request := platformruntime.Request{
+		Resource: strings.TrimSpace(resource),
+		Method: methodName,
+		Roles: roles,
+		ActorID: actorID,
 		SessionToken: bearerToken(r),
-		Document:     strings.TrimSpace(body.Document),
-		Values:       body.Values,
-	})
+		Document: strings.TrimSpace(body.Document),
+		Values: body.Values,
+	}
+	if authenticated {
+		request = platformruntime.WithRolePermissions(request, rolePermissionMap(user.Roles))
+	}
+	result, err := s.runtime.Call(r.Context(), request)
 	if err != nil {
 		writeDocumentError(w, err)
 		return
