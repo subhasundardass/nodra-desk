@@ -84,16 +84,20 @@ func NewRuntimeWithModules(ctx context.Context, db *database.Database, modules .
 	if err != nil {
 		return nil, fmt.Errorf("initialize job engine: %w", err)
 	}
+	platformRuntime := platformruntime.New(resourceRegistry, methodRegistry, docTypeService, nil, documentService, hookRegistry)
+	platformRuntime.SetAuthService(authService)
+	platformRuntime.SetFileService(fileService)
+	if err := registerFileMethods(resourceRegistry, methodRegistry, fileService, platformRuntime); err != nil {
+		_ = jobEngine.Shutdown(ctx)
+		return nil, fmt.Errorf("register file methods: %w", err)
+	}
 	moduleContext := &ModuleContext{Metadata: docTypeService, Documents: documentService,
 		Resources: resourceRegistry, Methods: methodRegistry, Hooks: hookRegistry}
 	if err := registerModules(ctx, moduleContext, modules...); err != nil {
 		_ = jobEngine.Shutdown(ctx)
 		return nil, err
 	}
-	platformRuntime := platformruntime.New(resourceRegistry, methodRegistry, docTypeService, nil, documentService, hookRegistry)
-	platformRuntime.SetAuthService(authService)
 	platformRuntime.SetJobEngine(jobEngine)
-	platformRuntime.SetFileService(fileService)
 	platformRuntime.SetShutdownHook(moduleContext.lifecycle.Shutdown)
 	return platformRuntime, nil
 }
