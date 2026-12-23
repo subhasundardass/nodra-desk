@@ -15,7 +15,7 @@ import (
 )
 
 // Create writes a document to its generated DocType table.
-func (r *Repository) Create(ctx context.Context, definition metadata.Definition, doc Document) error {
+func (r *Repository) Create(ctx context.Context, definition metadata.Definition, doc Document, childDefinitions ...map[string]metadata.Definition) error {
 	if r == nil || r.sqlDB == nil {
 		return errors.New("physical document database is not configured")
 	}
@@ -25,6 +25,9 @@ func (r *Repository) Create(ctx context.Context, definition metadata.Definition,
 	if err := validateStoredDocument(definition, doc); err != nil {
 		return err
 	}
+	tx, err := r.sqlDB.BeginTx(ctx, nil)
+	if err != nil { return fmt.Errorf("begin create transaction: %w", err) }
+	defer tx.Rollback()
 	columns := []string{"name", "owner", "created_at", "updated_at", "revision", "docstatus"}
 	values := []any{doc.Name, nullableString(doc.Owner), time.Now().UTC(), time.Now().UTC(), 1, doc.DocStatus}
 	for _, field := range definition.Fields {
@@ -47,14 +50,22 @@ func (r *Repository) Create(ctx context.Context, definition metadata.Definition,
 		marks[i] = r.placeholder(i + 1)
 	}
 	statement := "INSERT INTO " + quoteTable(definition.Name) + " (" + quoteColumns(columns) + ") VALUES (" + strings.Join(marks, ", ") + ")"
-	if _, err := r.sqlDB.ExecContext(ctx, statement, values...); err != nil {
+	if _, err := tx.ExecContext(ctx, statement, values...); err != nil {
 		return fmt.Errorf("create physical %s %q: %w", definition.Name, doc.Name, err)
 	}
+	var parentID int64
+	if err := tx.QueryRowContext(ctx, "SELECT id FROM "+quoteTable(definition.Name)+" WHERE name = "+r.placeholder(1), doc.Name).Scan(&parentID); err != nil {
+		return fmt.Errorf("resolve parent row id: %w", err)
+	}
+	if len(childDefinitions) > 0 {
+		if err := r.replaceChildRows(ctx, tx, definition, parentID, doc.Values, childDefinitions[0]); err != nil { return err }
+	}
+	if err := tx.Commit(); err != nil { return fmt.Errorf("commit create transaction: %w", err) }
 	return nil
 }
 
 // Get reads a document and its scalar fields from the generated table.
-func (r *Repository) Get(ctx context.Context, definition metadata.Definition, name string) (Document, error) {
+func (r *Repository) Get(ctx context.Context, definition metadata.Definition, name string, childDefinitions ...map[string]metadata.Definition) (Document, error) {
 	if r == nil || r.sqlDB == nil {
 		return Document{}, errors.New("physical document database is not configured")
 	}
@@ -81,6 +92,8 @@ func (r *Repository) Get(ctx context.Context, definition metadata.Definition, na
 		return Document{}, fmt.Errorf("get physical %s %q: %w", definition.Name, name, err)
 	}
 	doc := Document{DocType: definition.Name, Name: asString(raw[0]), Owner: asString(raw[1]), CreatedAt: asTime(raw[2]), UpdatedAt: asTime(raw[3]), Revision: asInt(raw[4]), DocStatus: asInt(raw[5]), Values: make(map[string]any)}
+	var parentID int64
+	if err := r.sqlDB.QueryRowContext(ctx, "SELECT id FROM "+quoteTable(definition.Name)+" WHERE name = "+r.placeholder(1), name).Scan(&parentID); err != nil { return Document{}, fmt.Errorf("resolve parent row id: %w", err) }
 	index := 6
 	for _, field := range definition.Fields {
 		if field.Fieldtype == "Table" {
@@ -95,11 +108,14 @@ func (r *Repository) Get(ctx context.Context, definition metadata.Definition, na
 		}
 		index++
 	}
+	if len(childDefinitions) > 0 {
+		if err := r.loadChildRows(ctx, definition, parentID, doc.Values, childDefinitions[0]); err != nil { return Document{}, err }
+	}
 	return doc, nil
 }
 
 // Update updates a document with optimistic revision checking.
-func (r *Repository) Update(ctx context.Context, definition metadata.Definition, doc Document) error {
+func (r *Repository) Update(ctx context.Context, definition metadata.Definition, doc Document, childDefinitions ...map[string]metadata.Definition) error {
 	if r == nil || r.sqlDB == nil {
 		return errors.New("physical document database is not configured")
 	}
@@ -109,6 +125,9 @@ func (r *Repository) Update(ctx context.Context, definition metadata.Definition,
 	if err := validateStoredDocument(definition, doc); err != nil {
 		return err
 	}
+	tx, err := r.sqlDB.BeginTx(ctx, nil)
+	if err != nil { return fmt.Errorf("begin update transaction: %w", err) }
+	defer tx.Rollback()
 	assignments := []string{"owner = " + r.placeholder(1), "updated_at = " + r.currentTimestamp(), "revision = revision + 1", "docstatus = " + r.placeholder(2)}
 	args := []any{nullableString(doc.Owner), doc.DocStatus}
 	position := 3
@@ -127,7 +146,7 @@ func (r *Repository) Update(ctx context.Context, definition metadata.Definition,
 	args = append(args, doc.Name, doc.Revision)
 	statement := "UPDATE " + quoteTable(definition.Name) + " SET " + strings.Join(assignments, ", ") +
 		" WHERE name = " + r.placeholder(position) + " AND revision = " + r.placeholder(position+1)
-	result, err := r.sqlDB.ExecContext(ctx, statement, args...)
+	result, err := tx.ExecContext(ctx, statement, args...)
 	if err != nil {
 		return fmt.Errorf("update physical %s %q: %w", definition.Name, doc.Name, err)
 	}
@@ -137,24 +156,39 @@ func (r *Repository) Update(ctx context.Context, definition metadata.Definition,
 	}
 	if affected == 0 {
 		_, err := r.Get(ctx, definition, doc.Name)
-		if errors.Is(err, ErrNotFound) {
-			return ErrNotFound
-		}
+		if errors.Is(err, ErrNotFound) { return ErrNotFound }
 		return ErrRevisionConflict
 	}
+	var parentID int64
+	if err := tx.QueryRowContext(ctx, "SELECT id FROM "+quoteTable(definition.Name)+" WHERE name = "+r.placeholder(1), doc.Name).Scan(&parentID); err != nil { return fmt.Errorf("resolve parent row id: %w", err) }
+	if len(childDefinitions) > 0 {
+		if err := r.replaceChildRows(ctx, tx, definition, parentID, doc.Values, childDefinitions[0]); err != nil { return err }
+	}
+	if err := tx.Commit(); err != nil { return fmt.Errorf("commit update transaction: %w", err) }
 	doc.Revision++
 	return nil
 }
 
 // Delete removes a document from its generated table.
-func (r *Repository) Delete(ctx context.Context, definition metadata.Definition, name string) error {
+func (r *Repository) Delete(ctx context.Context, definition metadata.Definition, name string, childDefinitions ...map[string]metadata.Definition) error {
 	if r == nil || r.sqlDB == nil {
 		return errors.New("physical document database is not configured")
 	}
 	if err := validateDefinition(definition); err != nil {
 		return err
 	}
-	result, err := r.sqlDB.ExecContext(ctx, "DELETE FROM "+quoteTable(definition.Name)+" WHERE name = "+r.placeholder(1), name)
+	tx, err := r.sqlDB.BeginTx(ctx, nil)
+	if err != nil { return fmt.Errorf("begin delete transaction: %w", err) }
+	defer tx.Rollback()
+	var parentID int64
+	if err := tx.QueryRowContext(ctx, "SELECT id FROM "+quoteTable(definition.Name)+" WHERE name = "+r.placeholder(1), name).Scan(&parentID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) { return ErrNotFound }
+		return err
+	}
+	if len(childDefinitions) > 0 {
+		if err := r.deleteChildRows(ctx, tx, definition, parentID, childDefinitions[0]); err != nil { return err }
+	}
+	result, err := tx.ExecContext(ctx, "DELETE FROM "+quoteTable(definition.Name)+" WHERE name = "+r.placeholder(1), name)
 	if err != nil {
 		return fmt.Errorf("delete physical %s %q: %w", definition.Name, name, err)
 	}
@@ -162,9 +196,8 @@ func (r *Repository) Delete(ctx context.Context, definition metadata.Definition,
 	if err != nil {
 		return err
 	}
-	if affected == 0 {
-		return ErrNotFound
-	}
+	if affected == 0 { return ErrNotFound }
+	if err := tx.Commit(); err != nil { return fmt.Errorf("commit delete transaction: %w", err) }
 	return nil
 }
 
@@ -258,11 +291,7 @@ func validateDefinition(def metadata.Definition) error {
 	if strings.TrimSpace(def.Name) == "" || def.IsChild || def.IsVirtual {
 		return errors.New("a stored, non-child DocType is required")
 	}
-	for _, field := range def.Fields {
-		if field.Fieldtype == "Table" {
-			return fmt.Errorf("DocType %q contains Table field %q; physical child-row storage must be enabled before using physical CRUD", def.Name, field.Fieldname)
-		}
-	}
+
 	return nil
 }
 func isStoredField(def metadata.Definition, name string) bool {
@@ -488,4 +517,90 @@ func validateStoredDocument(definition metadata.Definition, doc Document) error 
 		}
 	}
 	return nil
+}
+
+
+// replaceChildRows atomically replaces all child rows for a parent document.
+func (r *Repository) replaceChildRows(ctx context.Context, tx *sql.Tx, parent metadata.Definition, parentID int64, values map[string]any, children map[string]metadata.Definition) error {
+	for _, field := range parent.Fields {
+		if field.Fieldtype != "Table" { continue }
+		childName, _ := field.Options.(string)
+		child, ok := children[childName]
+		if !ok || !child.IsChild { return fmt.Errorf("published child DocType %q is required for Table field %q", childName, field.Fieldname) }
+		if _, err := tx.ExecContext(ctx, "DELETE FROM "+quoteTable(child.Name)+" WHERE parent_id = "+r.placeholder(1)+" AND parent_field = "+r.placeholder(2), parentID, field.Fieldname); err != nil { return fmt.Errorf("replace child rows for %s: %w", field.Fieldname, err) }
+		rows, err := normalizeChildRows(values[field.Fieldname])
+		if err != nil { return fmt.Errorf("Table field %s: %w", field.Fieldname, err) }
+		for index, row := range rows {
+			columns := []string{"parent_id", "parent_field", "idx"}
+			args := []any{parentID, field.Fieldname, index + 1}
+			for _, childField := range child.Fields {
+				value, exists := row[childField.Fieldname]
+				if !exists { value = childField.Default }
+				encoded, err := encodeValue(childField, value)
+				if err != nil { return fmt.Errorf("encode child field %s: %w", childField.Fieldname, err) }
+				columns = append(columns, columnName(childField.Fieldname)); args = append(args, encoded)
+			}
+			marks := make([]string, len(args))
+			for i := range args { marks[i] = r.placeholder(i+1) }
+			stmt := "INSERT INTO "+quoteTable(child.Name)+" ("+quoteColumns(columns)+") VALUES ("+strings.Join(marks, ", ")+")"
+			if _, err := tx.ExecContext(ctx, stmt, args...); err != nil { return fmt.Errorf("insert child row %s[%d]: %w", field.Fieldname, index, err) }
+		}
+	}
+	return nil
+}
+
+func (r *Repository) loadChildRows(ctx context.Context, parent metadata.Definition, parentID int64, values map[string]any, children map[string]metadata.Definition) error {
+	for _, field := range parent.Fields {
+		if field.Fieldtype != "Table" { continue }
+		childName, _ := field.Options.(string)
+		child, ok := children[childName]
+		if !ok || !child.IsChild { return fmt.Errorf("published child DocType %q is required for Table field %q", childName, field.Fieldname) }
+		columns := make([]string, 0, len(child.Fields))
+		for _, f := range child.Fields { columns = append(columns, columnName(f.Fieldname)) }
+		selectColumns := "id"
+		if len(columns) > 0 { selectColumns = quoteColumns(columns) }
+		rows, err := r.sqlDB.QueryContext(ctx, "SELECT "+selectColumns+" FROM "+quoteTable(child.Name)+" WHERE parent_id = "+r.placeholder(1)+" AND parent_field = "+r.placeholder(2)+" ORDER BY idx", parentID, field.Fieldname)
+		if err != nil { return fmt.Errorf("load child rows for %s: %w", field.Fieldname, err) }
+		items := make([]any, 0)
+		for rows.Next() {
+			raw := make([]any, len(child.Fields)); dest := make([]any, len(raw))
+			for i := range raw { dest[i] = &raw[i] }
+			if len(raw) > 0 { if err := rows.Scan(dest...); err != nil { rows.Close(); return err } } else { var ignored int64; if err := rows.Scan(&ignored); err != nil { rows.Close(); return err } }
+			item := make(map[string]any, len(child.Fields))
+			for i, f := range child.Fields { decoded, err := decodeValue(f, raw[i]); if err != nil { rows.Close(); return err }; if decoded != nil { item[f.Fieldname] = decoded } }
+			items = append(items, item)
+		}
+		if err := rows.Err(); err != nil { rows.Close(); return err }; rows.Close()
+		values[field.Fieldname] = items
+	}
+	return nil
+}
+
+func (r *Repository) deleteChildRows(ctx context.Context, tx *sql.Tx, parent metadata.Definition, parentID int64, children map[string]metadata.Definition) error {
+	for _, field := range parent.Fields {
+		if field.Fieldtype != "Table" { continue }
+		childName, _ := field.Options.(string)
+		child, ok := children[childName]
+		if !ok || !child.IsChild { return fmt.Errorf("published child DocType %q is required for Table field %q", childName, field.Fieldname) }
+		if _, err := tx.ExecContext(ctx, "DELETE FROM "+quoteTable(child.Name)+" WHERE parent_id = "+r.placeholder(1)+" AND parent_field = "+r.placeholder(2), parentID, field.Fieldname); err != nil { return err }
+	}
+	return nil
+}
+
+func normalizeChildRows(value any) ([]map[string]any, error) {
+	if value == nil { return nil, nil }
+	switch rows := value.(type) {
+	case []map[string]any:
+		return rows, nil
+	case []any:
+		result := make([]map[string]any, 0, len(rows))
+		for i, item := range rows {
+			row, ok := item.(map[string]any)
+			if !ok { return nil, fmt.Errorf("row %d must be an object", i) }
+			result = append(result, row)
+		}
+		return result, nil
+	default:
+		return nil, fmt.Errorf("expected an array of child rows, got %T", value)
+	}
 }

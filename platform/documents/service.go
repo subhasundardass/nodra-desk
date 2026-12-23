@@ -8,12 +8,33 @@ import (
 )
 
 // Service coordinates metadata-backed physical document operations.
-type Service struct {
-	repo *Repository
+type ChildDefinitionResolver interface {
+	GetPublished(name string) (metadata.VersionedDefinition, error)
 }
 
-func NewService(repo *Repository) *Service {
-	return &Service{repo: repo}
+type Service struct {
+	repo *Repository
+	childDefinitions ChildDefinitionResolver
+}
+
+func NewService(repo *Repository, resolver ...ChildDefinitionResolver) *Service {
+	service := &Service{repo: repo}
+	if len(resolver) > 0 { service.childDefinitions = resolver[0] }
+	return service
+}
+
+func (s *Service) resolveChildDefinitions(definition metadata.Definition) (map[string]metadata.Definition, error) {
+	result := make(map[string]metadata.Definition)
+	for _, field := range definition.Fields {
+		if field.Fieldtype != "Table" { continue }
+		name, _ := field.Options.(string)
+		if s.childDefinitions == nil { return nil, errors.New("child DocType resolver is not configured") }
+		published, err := s.childDefinitions.GetPublished(name)
+		if err != nil { return nil, err }
+		if !published.Definition.IsChild { return nil, errors.New("Table field target is not a child DocType") }
+		result[name] = published.Definition
+	}
+	return result, nil
 }
 
 var ErrNotConfigured = errors.New("physical document service is not configured")
@@ -25,14 +46,18 @@ func (s *Service) Create(ctx context.Context, definition metadata.Definition, do
 	if err := ValidateDocument(document); err != nil {
 		return err
 	}
-	return s.repo.Create(ctx, definition, document)
+	children, err := s.resolveChildDefinitions(definition)
+	if err != nil { return err }
+	return s.repo.Create(ctx, definition, document, children)
 }
 
 func (s *Service) Get(ctx context.Context, definition metadata.Definition, name string) (Document, error) {
 	if s == nil || s.repo == nil {
 		return Document{}, ErrNotConfigured
 	}
-	return s.repo.Get(ctx, definition, name)
+	children, err := s.resolveChildDefinitions(definition)
+	if err != nil { return Document{}, err }
+	return s.repo.Get(ctx, definition, name, children)
 }
 
 func (s *Service) Update(ctx context.Context, definition metadata.Definition, document Document) error {
@@ -42,14 +67,18 @@ func (s *Service) Update(ctx context.Context, definition metadata.Definition, do
 	if err := ValidateDocument(document); err != nil {
 		return err
 	}
-	return s.repo.Update(ctx, definition, document)
+	children, err := s.resolveChildDefinitions(definition)
+	if err != nil { return err }
+	return s.repo.Update(ctx, definition, document, children)
 }
 
 func (s *Service) Delete(ctx context.Context, definition metadata.Definition, name string) error {
 	if s == nil || s.repo == nil {
 		return ErrNotConfigured
 	}
-	return s.repo.Delete(ctx, definition, name)
+	children, err := s.resolveChildDefinitions(definition)
+	if err != nil { return err }
+	return s.repo.Delete(ctx, definition, name, children)
 }
 
 func (s *Service) List(ctx context.Context, definition metadata.Definition, options ListOptions) (ListResult, error) {
@@ -103,7 +132,9 @@ func (s *Service) CreateWithNameSeries(ctx context.Context, definition metadata.
 	if s == nil || s.repo == nil {
 		return "", ErrNotConfigured
 	}
-	return s.repo.CreateWithNameSeries(ctx, definition, doc)
+	children, err := s.resolveChildDefinitions(definition)
+	if err != nil { return "", err }
+	return s.repo.CreateWithNameSeries(ctx, definition, doc, children)
 }
 
 // MigrateNameSeries ensures the framework-owned sequence table exists.

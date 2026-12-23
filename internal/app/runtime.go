@@ -38,7 +38,7 @@ func NewRuntimeWithModules(ctx context.Context, db *database.Database, modules .
 	if err := registerMetadataMethods(resourceRegistry, methodRegistry, docTypeService); err != nil {
 		return nil, fmt.Errorf("register metadata methods: %w", err)
 	}
-	documentService := platformdocuments.NewService(platformdocuments.NewRepository(db.SQLDB(), db.Dialect()))
+	documentService := platformdocuments.NewService(platformdocuments.NewRepository(db.SQLDB(), db.Dialect()), docTypeService)
 	if err := documentService.MigrateNameSeries(ctx); err != nil {
 		return nil, fmt.Errorf("initialize name series: %w", err)
 	}
