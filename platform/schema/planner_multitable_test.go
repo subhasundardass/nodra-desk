@@ -91,3 +91,13 @@ func TestExecutorRejectsUndeclaredMigrationTable(t *testing.T) {
 		t.Fatal("expected undeclared table operation to be rejected")
 	}
 }
+
+func TestPlanTablesRejectsDuplicatePhysicalTable(t *testing.T) {
+	table := TableSchema{
+		Name: "tbl_shared_item", DocType: "SharedItem",
+		Columns: []ColumnSchema{{Name: "id", DataType: TypeInteger, PrimaryKey: true}},
+	}
+	if _, err := NewPlanner().PlanTables([]TableSchema{table, table}, nil); err == nil {
+		t.Fatal("expected duplicate physical table to be rejected")
+	}
+}
