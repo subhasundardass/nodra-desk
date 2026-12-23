@@ -9,6 +9,7 @@ import (
 
 // Call represents the input passed to a registered method.
 type Call struct {
+	SessionToken string
 	Resource string
 	Method   string
 	Roles    []string
