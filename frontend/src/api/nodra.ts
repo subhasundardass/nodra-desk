@@ -6,7 +6,7 @@ export type MethodArguments = Record<string, unknown> & {
 };
 
 export interface NodraClient {
-  call<T = unknown>(resource: string, method: string, args?: MethodArguments): Promise<T>;
+  call<T = unknown>(resource: string, method: string, args?: MethodArguments, token?: string): Promise<T>;
   list(resource: string, options?: DocumentListOptions): Promise<DocumentListResult>;
 }
 
@@ -19,7 +19,7 @@ function assertMethodPart(value: string, label: string): string {
 
 export function createNodraClient(): NodraClient {
   return {
-    async call<T>(resource: string, method: string, args: MethodArguments = {}) {
+    async call<T>(resource: string, method: string, args: MethodArguments = {}, token?: string) {
       const resourceName = assertMethodPart(resource, "Resource");
       const methodName = assertMethodPart(method, "Method");
 
@@ -32,7 +32,7 @@ export function createNodraClient(): NodraClient {
       return platformRequest(
         async () => {
           const service = await desktopService();
-          return service.Call(sessionToken(), {
+          return service.Call(token ?? sessionToken(), {
             Resource: resourceName,
             Method: qualifiedMethod,
             Role: "",
@@ -48,6 +48,7 @@ export function createNodraClient(): NodraClient {
               `/api/v1/methods/${encodeURIComponent(qualifiedMethod)}`,
               {
                 method: "POST",
+                token,
                 body: JSON.stringify({
                   document: documentName,
                   values,
