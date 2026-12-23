@@ -259,10 +259,10 @@ func writeDocumentError(w http.ResponseWriter, err error) {
 			"error": "document validation failed",
 		})
 
-	case errors.Is(err, platformfiles.ErrNotFound), errors.Is(err, platformmetadata.ErrNotFound), errors.Is(err, documents.ErrNotFound):
-		writeJSON(w, http.StatusNotFound, map[string]string{
-			"error": "document not found",
-		})
+	case errors.Is(err, platformfiles.ErrNotFound):
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "file not found"})
+	case errors.Is(err, platformmetadata.ErrNotFound), errors.Is(err, documents.ErrNotFound):
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "document not found"})
 
 	case errors.Is(err, platformfiles.ErrInvalid):
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
@@ -346,7 +346,12 @@ func (s *Server) callMethod(w http.ResponseWriter, r *http.Request) {
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodySize))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&body); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid method request"})
+		var maxBytesError *http.MaxBytesError
+		if errors.As(err, &maxBytesError) {
+			writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "method request is too large"})
+		} else {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid method request"})
+		}
 		return
 	}
 	if err := decoder.Decode(&struct{}{}); err != io.EOF {
