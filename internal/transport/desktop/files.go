@@ -55,6 +55,9 @@ func (s *Service) UploadFile(ctx context.Context, token string, request FileUplo
 	doctype, document := strings.TrimSpace(request.AttachedToDocType), strings.TrimSpace(request.AttachedToName)
 	if (doctype == "") != (document == "") { return FileInfo{}, errors.New("both attachment fields are required") }
 	if doctype != "" {
+		attachmentRequest := platformruntime.Request{Resource:doctype, Method:doctype+".update",
+			Roles:roleNames(user), ActorID:user.ID, Document:document}
+		if err := s.runtime.Validate(attachmentRequest, "update"); err != nil { return FileInfo{}, err }
 		if _, err := s.runtime.Get(ctx, platformruntime.Request{Resource:doctype, Method:doctype+".get",
 			Roles:roleNames(user), ActorID:user.ID, Document:document}); err != nil { return FileInfo{}, err }
 	}
