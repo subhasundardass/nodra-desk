@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 
+	platformauth "github.com/incurl/nodra-desk/platform/auth"
 	"github.com/incurl/nodra-desk/platform/documents"
 	platformfiles "github.com/incurl/nodra-desk/platform/files"
 	"github.com/incurl/nodra-desk/platform/hooks"
@@ -16,6 +17,7 @@ import (
 )
 
 type Runtime struct {
+	auth *platformauth.Service
 	resources *platformregistry.Registry
 	methods *methods.Registry
 	metadata *metadata.Service
@@ -31,6 +33,8 @@ func New(resources *platformregistry.Registry, methodRegistry *methods.Registry,
 	if permissionService == nil { permissionService = permissionsFromMetadata(metadataService) }
 	return &Runtime{resources: resources, methods: methodRegistry, metadata: metadataService, permissions: permissionService, documents: documentService, hooks: hookRegistry}
 }
+func (r *Runtime) SetAuthService(service *platformauth.Service) { if r != nil { r.auth = service } }
+func (r *Runtime) AuthService() *platformauth.Service { if r == nil { return nil }; return r.auth }
 func (r *Runtime) SetJobEngine(engine *platformjob.Engine) { if r != nil { r.jobs = engine } }
 func (r *Runtime) JobEngine() *platformjob.Engine { if r == nil { return nil }; return r.jobs }
 func (r *Runtime) MetadataService() *metadata.Service { if r == nil { return nil }; return r.metadata }
@@ -71,6 +75,7 @@ var (
 )
 
 type Request struct {
+	SessionToken string
 	Resource string
 	Method   string
 	Role     string
