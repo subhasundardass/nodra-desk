@@ -1,6 +1,6 @@
-import { BriefcaseBusiness, FileInput, FileText, House, Database, Layers3, Files, type LucideIcon } from "lucide-react";
+import { BriefcaseBusiness, FileInput, FileText, House, Database, Layers3, Files, Users, ShieldCheck, type LucideIcon } from "lucide-react";
 
-export type AppRoute = "/" | "/form-components" | "/form" | "/doctype-form" | "/documents" | "/resources" | "/doctype-manager" | "/doctype-detail";
+export type AppRoute = "/" | "/form-components" | "/form" | "/doctype-form" | "/documents" | "/resources" | "/doctype-manager" | "/doctype-detail" | "/admin/users" | "/admin/roles";
 
 export interface NavigationDefinition {
   id: string;
@@ -22,6 +22,15 @@ export const navigationDefinition: NavigationDefinition[] = [
       { id: "doctype-manager", label: "DocType Manager", icon: Layers3, to: "/doctype-manager" },
       { id: "form-components", label: "Form components", icon: FileInput, to: "/form-components" },
       { id: "document-form", label: "Form", icon: FileText, to: "/form" },
+    ],
+  },
+  {
+    id: "administration",
+    label: "Administration",
+    icon: ShieldCheck,
+    children: [
+      { id: "admin-users", label: "Users", icon: Users, to: "/admin/users" },
+      { id: "admin-roles", label: "Roles & permissions", icon: ShieldCheck, to: "/admin/roles" },
     ],
   },
 ];

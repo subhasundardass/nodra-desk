@@ -122,7 +122,9 @@ function RootComponent() {
     pathname === "/documents" ||
     pathname === "/doctype-manager" ||
     pathname === "/doctype-form" ||
-    pathname === "/doctype-detail"
+    pathname === "/doctype-detail" ||
+    pathname === "/admin/users" ||
+    pathname === "/admin/roles"
       ? pathname
       : null;
   const activeTabId =
@@ -279,7 +281,10 @@ function RootComponent() {
   }
 
   const selectedId = activeNavigation?.id;
-  const navigationItems: TreeMenuItem[] = navigationDefinition.map(
+  const visibleNavigationDefinition = navigationDefinition.filter(
+    (section) => section.id !== "administration" || accountSession.user?.roles.includes("Administrator"),
+  );
+  const navigationItems: TreeMenuItem[] = visibleNavigationDefinition.map(
     (section) => ({
       ...section,
       children: section.children?.map((item) => {
