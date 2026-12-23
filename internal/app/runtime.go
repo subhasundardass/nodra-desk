@@ -5,7 +5,8 @@ import (
 	"fmt"
 
 	"github.com/incurl/nodra-desk/internal/infrastructure/database"
-	platformdocuments "github.com/incurl/nodra-desk/platform/documents"
+	platformdocuments platformauth "github.com/incurl/nodra-desk/platform/auth"
+	"github.com/incurl/nodra-desk/platform/documents"
 	"github.com/incurl/nodra-desk/platform/hooks"
 	platformfiles "github.com/incurl/nodra-desk/platform/files"
 	platformjob "github.com/incurl/nodra-desk/platform/job"
@@ -24,12 +25,16 @@ func NewRuntimeWithModules(ctx context.Context, db *database.Database, modules .
 		return nil, fmt.Errorf("database is required")
 	}
 	client := db.Client()
+	authService := platformauth.NewService(platformauth.NewRepository(client))
 	docTypeService, err := platformmetadata.NewService(ctx, platformmetadata.NewRepository(client))
 	if err != nil {
 		return nil, fmt.Errorf("initialize metadata service: %w", err)
 	}
 	resourceRegistry := registry.NewRegistry()
 	methodRegistry := methods.NewRegistry()
+	if err := registerAuthMethods(resourceRegistry, methodRegistry, authService); err != nil {
+		return nil, fmt.Errorf("register authentication methods: %w", err)
+	}
 	documentService := platformdocuments.NewService(platformdocuments.NewRepository(db.SQLDB(), db.Dialect()))
 	if err := documentService.MigrateNameSeries(ctx); err != nil {
 		return nil, fmt.Errorf("initialize name series: %w", err)
@@ -83,6 +88,7 @@ func NewRuntimeWithModules(ctx context.Context, db *database.Database, modules .
 		return nil, err
 	}
 	platformRuntime := platformruntime.New(resourceRegistry, methodRegistry, docTypeService, nil, documentService, hookRegistry)
+	platformRuntime.SetAuthService(authService)
 	platformRuntime.SetJobEngine(jobEngine)
 	platformRuntime.SetFileService(fileService)
 	platformRuntime.SetShutdownHook(moduleContext.lifecycle.Shutdown)
