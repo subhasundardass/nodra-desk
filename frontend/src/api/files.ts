@@ -54,7 +54,7 @@ export async function uploadFile(file: File, options: FileUploadOptions = {}): P
 export async function downloadFile(name: string): Promise<Blob> {
   const result = await nodra.call<FileContent>("File", "get", { name });
   const bytes = decodeBase64(result.content_base64);
-  return new Blob([bytes], { type: result.file.mime_type });
+  return new Blob([bytes.buffer as ArrayBuffer], { type: result.file.mime_type });
 }
 
 export function deleteFile(name: string): Promise<void> {
