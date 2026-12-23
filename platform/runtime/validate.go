@@ -99,7 +99,7 @@ func (r *Runtime) Validate(request Request, action string) error {
 	// A permission granted by any assigned role is sufficient.
 	for _, role := range roles {
 		role = strings.TrimSpace(role)
-		if role != "" && r.authorize(role, resourceName, action) {
+		if role != "" && (r.authorize(role, resourceName, action) || hasRoleGrant(request.RolePermissions[role], resourceName, action)) {
 			return nil
 		}
 	}
@@ -119,4 +119,14 @@ func isStandardMetadataOperation(methodName, resourceName string) bool {
 	default:
 		return false
 	}
+}
+
+
+func hasRoleGrant(grants []string, resource, action string) bool {
+	expected := strings.TrimSpace(resource) + ":" + strings.TrimSpace(action)
+	if expected == ":" { return false }
+	for _, grant := range grants {
+		if strings.TrimSpace(grant) == expected { return true }
+	}
+	return false
 }

@@ -13,6 +13,7 @@ type Call struct {
 	Resource     string
 	Method       string
 	Roles        []string
+	RolePermissions map[string][]string
 	ActorID      int
 	Document     string
 	Values       map[string]any

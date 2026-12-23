@@ -126,6 +126,7 @@ type Request struct {
 	Method       string
 	Role         string
 	Roles        []string
+	RolePermissions map[string][]string
 	ActorID      int
 	Document     string
 	Values       map[string]any

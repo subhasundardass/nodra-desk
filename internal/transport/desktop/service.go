@@ -161,6 +161,7 @@ func (s *Service) Call(ctx context.Context, token string, request platformruntim
 	if request.Method == "Auth.login" {
 		request.Role = ""
 		request.Roles = nil
+		request.RolePermissions = nil
 		request.ActorID = 0
 		return s.runtime.Call(ctx, request)
 	}
@@ -174,6 +175,7 @@ func (s *Service) Call(ctx context.Context, token string, request platformruntim
 	}
 	request.Role = ""
 	request.Roles = roles
+	request.RolePermissions = rolePermissionMap(user.Roles)
 	request.ActorID = user.ID
 	return s.runtime.Call(ctx, request)
 }
@@ -198,6 +200,7 @@ func (s *Service) SearchLinkOptions(ctx context.Context, token, doctype, query s
 	return s.runtime.SearchLinks(ctx, platformruntime.Request{
 		Resource: doctype,
 		Roles:    roles,
+		RolePermissions: rolePermissionMap(user.Roles),
 		ActorID:  user.ID,
 	}, query, limit)
 }
@@ -336,4 +339,11 @@ func (s *Service) PlanDocTypeMigration(ctx context.Context, token, name string, 
 		return metadata.MigrationPlan{}, errors.New("metadata service is required")
 	}
 	return s.metadata.Plan(ctx, definition)
+}
+
+
+func rolePermissionMap(roles []platformauth.Role) map[string][]string {
+	result := make(map[string][]string, len(roles))
+	for _, role := range roles { result[role.Name] = append([]string(nil), role.Permissions...) }
+	return result
 }

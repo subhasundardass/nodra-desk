@@ -63,7 +63,7 @@ func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 						}
 						limit = parsed
 					}
-					return r.SearchLinks(ctx, Request{Resource: resource, Roles: call.Roles, ActorID: call.ActorID}, query, limit)
+					return r.SearchLinks(ctx, Request{Resource: resource, Roles: call.Roles, RolePermissions: call.RolePermissions, ActorID: call.ActorID}, query, limit)
 				},
 			}
 			ok = true
@@ -86,6 +86,7 @@ func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 						Resource: resource,
 						Method:   QualifiedMethod(resource, "get"),
 						Roles:    call.Roles,
+						RolePermissions: call.RolePermissions,
 						ActorID:  call.ActorID,
 					}, options)
 				},
@@ -193,8 +194,10 @@ func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 		}
 		request.ActorID = user.ID
 		request.Roles = make([]string, 0, len(user.Roles))
+		request.RolePermissions = make(map[string][]string, len(user.Roles))
 		for _, role := range user.Roles {
 			request.Roles = append(request.Roles, role.Name)
+			request.RolePermissions[role.Name] = append([]string(nil), role.Permissions...)
 		}
 	} else if !method.Public {
 		if method.Action == "" {
@@ -230,6 +233,7 @@ func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 		Resource:     request.Resource,
 		Method:       request.Method,
 		Roles:        roles,
+		RolePermissions: request.RolePermissions,
 		ActorID:      request.ActorID,
 		Document:     request.Document,
 		Values:       request.Values,
