@@ -54,6 +54,25 @@ function getApiBase(): string {
 // Desktop session tokens stay in module memory so they are not persisted in
 // WebView storage. Browser sessions retain sessionStorage behavior.
 let desktopToken = "";
+const desktopSessionValues = new Map<string, string>();
+
+export function getSessionValue(key: string): string | null {
+  if (typeof window === "undefined") return null;
+  return isDesktop()
+    ? desktopSessionValues.get(key) ?? null
+    : sessionStorage.getItem(key);
+}
+
+export function setSessionValue(key: string, value: string | null): void {
+  if (typeof window === "undefined") return;
+  if (isDesktop()) {
+    if (value === null) desktopSessionValues.delete(key);
+    else desktopSessionValues.set(key, value);
+    return;
+  }
+  if (value === null) sessionStorage.removeItem(key);
+  else sessionStorage.setItem(key, value);
+}
 
 export function sessionToken(): string {
   if (typeof window === "undefined") return "";
