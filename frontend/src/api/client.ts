@@ -31,6 +31,21 @@ export function isDesktop(): boolean {
   );
 }
 
+
+/**
+ * Runs a platform operation through the active transport.
+ *
+ * Keep desktop bindings and HTTP endpoint details in API modules, while
+ * centralizing the environment decision here. Both transports continue to
+ * call the same application services/runtime on the backend.
+ */
+export function platformRequest<T>(
+  desktop: () => Promise<T>,
+  web: () => Promise<T>,
+): Promise<T> {
+  return isDesktop() ? desktop() : web();
+}
+
 function getApiBase(): string {
   if (typeof window === "undefined") return "";
   return window.NodraDesk?.apiBase ?? "";
@@ -80,9 +95,10 @@ export async function apiRequest(path: string, options: ApiRequestOptions = {}):
   const response = await fetch(`${getApiBase()}${path}`, { ...requestOptions, headers });
   if (response.status === 401 && auth && path !== "/api/v1/auth/change-password") {
     setSessionToken(null);
-    sessionStorage.removeItem("session_token");
-    sessionStorage.removeItem("session_user");
-    sessionStorage.removeItem("session_expires_at");
+    if (!isDesktop()) {
+      sessionStorage.removeItem("session_user");
+      sessionStorage.removeItem("session_expires_at");
+    }
     if (window.location.pathname !== "/login") {
       window.location.assign(`/login?redirect=${encodeURIComponent(window.location.pathname)}`);
     }
