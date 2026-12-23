@@ -31,6 +31,7 @@ function RootComponent() {
   const [isCompactWindow, setIsCompactWindow] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const validatedSessionToken = useRef("");
+  const sessionValidation = useRef<{ token: string; promise: ReturnType<typeof getCurrentSession> } | null>(null);
   const [sidebarPreference, setSidebarPreference] = useState<boolean | null>(
     null,
   );
@@ -74,6 +75,7 @@ function RootComponent() {
     const { token } = readSession();
     if (!token) {
       validatedSessionToken.current = "";
+      sessionValidation.current = null;
       void navigate({ to: "/login", search: { redirect: pathname } });
       return;
     }
@@ -83,7 +85,12 @@ function RootComponent() {
     }
     setAuthReady(false);
     let active = true;
-    void getCurrentSession(token)
+    const pending = sessionValidation.current;
+    const validation = pending?.token === token ? pending.promise : getCurrentSession(token);
+    if (pending?.token !== token) {
+      sessionValidation.current = { token, promise: validation };
+    }
+    void validation
       .then((session) => {
         if (!active) return;
         saveSession(token, session.user, session.expires_at);
@@ -95,6 +102,11 @@ function RootComponent() {
         validatedSessionToken.current = "";
         clearSession();
         void navigate({ to: "/login", search: { redirect: pathname } });
+      })
+      .finally(() => {
+        if (sessionValidation.current?.promise === validation) {
+          sessionValidation.current = null;
+        }
       });
     return () => {
       active = false;
@@ -186,6 +198,8 @@ function RootComponent() {
       // Local sign-out still clears this browser session.
     }
     clearSession();
+    validatedSessionToken.current = "";
+    sessionValidation.current = null;
     setAuthReady(false);
     await navigate({
       to: "/login",
