@@ -102,7 +102,7 @@ export async function apiRequest(path: string, options: ApiRequestOptions = {}):
   const { auth = true, ...requestOptions } = options;
   const headers = new Headers(requestOptions.headers);
 
-  if (requestOptions.body && !headers.has("Content-Type")) {
+  if (requestOptions.body && !(requestOptions.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
 
