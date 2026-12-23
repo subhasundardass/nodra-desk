@@ -61,7 +61,14 @@ export function createNodraClient(): NodraClient {
       );
     },
 
-    list: (resource, options = {}) => nodra.call<DocumentListResult>(resource, "get_list", {\n      search: options.search,\n      filters: options.filters,\n      sortBy: options.sortBy,\n      sortOrder: options.sortOrder,\n      limit: options.limit,\n      offset: options.offset,\n    }),
+    list: (resource, options = {}) => nodra.call<DocumentListResult>(resource, "get_list", {
+      search: options.search,
+      filters: options.filters,
+      sortBy: options.sortBy,
+      sortOrder: options.sortOrder,
+      limit: options.limit,
+      offset: options.offset,
+    }),
   };
 }
 
