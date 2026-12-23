@@ -336,7 +336,11 @@ func (s *Server) callMethod(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var body methodCallRequest
-	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
+	maxBodySize := int64(1 << 20)
+	if methodName == "File.upload" {
+		maxBodySize = 48 << 20
+	}
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodySize))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&body); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid method request"})
