@@ -40,3 +40,50 @@ export function getDocType(name: string): Promise<VersionedDocType> {
     ),
   );
 }
+
+export type DocTypeValidationResult = {
+  valid: boolean;
+  definition: DocTypeDefinition;
+};
+
+export type MigrationOperation = {
+  kind: string;
+  fieldname?: string;
+  storage_type?: string;
+  target?: string;
+  reason?: string;
+};
+
+export type DocTypeMigrationPlan = {
+  doctype: string;
+  from_version: number;
+  to_version: number;
+  checksum: string;
+  breaking: boolean;
+  executable: boolean;
+  operations: MigrationOperation[];
+};
+
+export function validateDocType(definition: DocTypeDefinition): Promise<DocTypeValidationResult> {
+  return platformRequest(
+    async () => (await desktopService()).ValidateDocType(sessionToken(), definition),
+    async () => readJSON<DocTypeValidationResult>(
+      await apiRequest("/api/v1/meta/doctypes/validate", {
+        method: "POST", body: JSON.stringify(definition),
+      }),
+      "Could not validate DocType",
+    ),
+  );
+}
+
+export function planDocTypeMigration(name: string, definition: DocTypeDefinition): Promise<DocTypeMigrationPlan> {
+  return platformRequest(
+    async () => (await desktopService()).PlanDocTypeMigration(sessionToken(), name, definition),
+    async () => readJSON<DocTypeMigrationPlan>(
+      await apiRequest(`/api/v1/meta/doctypes/${encodeURIComponent(name)}/migration-plan`, {
+        method: "POST", body: JSON.stringify(definition),
+      }),
+      "Could not plan DocType migration",
+    ),
+  );
+}
