@@ -10,6 +10,7 @@ import (
 
 	"github.com/incurl/nodra-desk/platform/documents"
 	platformfiles "github.com/incurl/nodra-desk/platform/files"
+	platformjob "github.com/incurl/nodra-desk/platform/job"
 	platformmetadata "github.com/incurl/nodra-desk/platform/metadata"
 	platformauth "github.com/incurl/nodra-desk/platform/auth"
 	platformruntime "github.com/incurl/nodra-desk/platform/runtime"
@@ -259,6 +260,10 @@ func writeDocumentError(w http.ResponseWriter, err error) {
 			"error": "document validation failed",
 		})
 
+	case errors.Is(err, platformjob.ErrNotFound):
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "background job or schedule not found"})
+	case errors.Is(err, platformjob.ErrNoHandler):
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 	case errors.Is(err, platformfiles.ErrNotFound):
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "file not found"})
 	case errors.Is(err, platformmetadata.ErrNotFound), errors.Is(err, documents.ErrNotFound):
