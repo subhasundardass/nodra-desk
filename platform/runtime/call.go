@@ -172,9 +172,6 @@ func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 	if authMethod && method.Name == "Auth.login" && !method.Public {
 		return nil, ErrInvalidRequest
 	}
-	if method.Authenticated && !authMethod {
-		return nil, ErrInvalidRequest
-	}
 	if authMethod && method.Name != "Auth.login" && !method.Authenticated {
 		return nil, ErrInvalidRequest
 	}
@@ -204,6 +201,18 @@ func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 	roles := request.Roles
 	if len(roles) == 0 && request.Role != "" {
 		roles = []string{request.Role}
+	}
+	if method.RequiredRole != "" {
+		required := false
+		for _, role := range roles {
+			if strings.TrimSpace(role) == method.RequiredRole {
+				required = true
+				break
+			}
+		}
+		if !required {
+			return nil, ErrPermissionDenied
+		}
 	}
 	sessionToken := ""
 	if authMethod {
