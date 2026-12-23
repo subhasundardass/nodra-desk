@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, FileInput, FileText, House, Database, Layers3, Files, Users, ShieldCheck, type LucideIcon } from "lucide-react";
+import { BriefcaseBusiness, FileInput, FileText, House, Database, Layers3, Files, Users, ShieldCheck, Activity, type LucideIcon } from "lucide-react";
 
 export type AppRoute = "/" | "/form-components" | "/form" | "/doctype-form" | "/documents" | "/resources" | "/doctype-manager" | "/doctype-detail" | "/admin/users" | "/admin/roles";
 
@@ -31,6 +31,7 @@ export const navigationDefinition: NavigationDefinition[] = [
     children: [
       { id: "admin-users", label: "Users", icon: Users, to: "/admin/users" },
       { id: "admin-roles", label: "Roles & permissions", icon: ShieldCheck, to: "/admin/roles" },
+      { id: "admin-audit", label: "Audit log", icon: Activity, to: "/admin/audit" },
     ],
   },
 ];

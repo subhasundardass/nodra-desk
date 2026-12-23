@@ -124,7 +124,8 @@ function RootComponent() {
     pathname === "/doctype-form" ||
     pathname === "/doctype-detail" ||
     pathname === "/admin/users" ||
-    pathname === "/admin/roles"
+    pathname === "/admin/roles" ||
+    pathname === "/admin/audit"
       ? pathname
       : null;
   const activeTabId =
