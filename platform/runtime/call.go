@@ -205,8 +205,12 @@ func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 	if len(roles) == 0 && request.Role != "" {
 		roles = []string{request.Role}
 	}
+	sessionToken := ""
+	if authMethod {
+		sessionToken = request.SessionToken
+	}
 	return method.Handler(ctx, methods.Call{
-		SessionToken: request.SessionToken,
+		SessionToken: sessionToken,
 		Resource: request.Resource,
 		Method:   request.Method,
 		Roles:    roles,
