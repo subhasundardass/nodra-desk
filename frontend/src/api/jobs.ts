@@ -4,7 +4,7 @@ export type BackgroundJob = {
   id: string;
   name: string;
   queue: string;
-  status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+  status: string;
   payload: Record<string, unknown>;
   result?: Record<string, unknown>;
   last_error?: string;
