@@ -114,10 +114,8 @@ export async function apiRequest(path: string, options: ApiRequestOptions = {}):
   const response = await fetch(`${getApiBase()}${path}`, { ...requestOptions, headers });
   if (response.status === 401 && auth && path !== "/api/v1/auth/change-password") {
     setSessionToken(null);
-    if (!isDesktop()) {
-      sessionStorage.removeItem("session_user");
-      sessionStorage.removeItem("session_expires_at");
-    }
+    setSessionValue("session_user", null);
+    setSessionValue("session_expires_at", null);
     if (window.location.pathname !== "/login") {
       window.location.assign(`/login?redirect=${encodeURIComponent(window.location.pathname)}`);
     }
