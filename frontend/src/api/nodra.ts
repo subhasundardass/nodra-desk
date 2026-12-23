@@ -33,6 +33,7 @@ export function createNodraClient(): NodraClient {
         async () => {
           const service = await desktopService();
           return service.Call(token ?? sessionToken(), {
+            SessionToken: token ?? sessionToken(),
             Resource: resourceName,
             Method: qualifiedMethod,
             Role: "",
