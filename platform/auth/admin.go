@@ -42,7 +42,7 @@ type UpdateUserRequest struct {
 	Timezone     string   `json:"timezone"`
 	Language     string   `json:"language"`
 	ProfileImage string   `json:"profile_image"`
-	Active       bool     `json:"active"`
+	Active       *bool    `json:"active"`
 	Roles        []string `json:"roles"`
 }
 
@@ -151,8 +151,11 @@ func (s *Service) UpdateUser(ctx context.Context, token string, userID int, requ
 	}
 	current, err := s.repo.FindUserByID(ctx, userID)
 	if err != nil { return UserDTO{}, err }
+	active := current.Active
+	if request.Active != nil { active = *request.Active }
+	request.Active = &active
 	wasAdministrator := hasRole(current.Roles, "Administrator") && current.Active
-	remainsAdministrator := request.Active && containsRoleName(request.Roles, "Administrator")
+	remainsAdministrator := active && containsRoleName(request.Roles, "Administrator")
 	if wasAdministrator && !remainsAdministrator {
 		count, countErr := s.repo.CountActiveAdministrators(ctx)
 		if countErr != nil { return UserDTO{}, countErr }
@@ -281,13 +284,13 @@ func (r *Repository) UpdateUser(ctx context.Context, userID int, request UpdateU
 	defer tx.Rollback()
 	_, err = tx.User.UpdateOneID(userID).SetName(request.Name).SetEmail(request.Email).
 		SetPhone(request.Phone).SetTimezone(request.Timezone).SetLanguage(request.Language).
-		SetProfileImage(request.ProfileImage).SetActive(request.Active).ClearRoles().AddRoles(roles...).Save(ctx)
+		SetProfileImage(request.ProfileImage).SetActive(*request.Active).ClearRoles().AddRoles(roles...).Save(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) { return User{}, ErrNotFound }
 		if ent.IsConstraintError(err) { return User{}, ErrConflict }
 		return User{}, fmt.Errorf("update user: %w", err)
 	}
-	if !request.Active {
+	if !*request.Active {
 		if _, err := tx.Session.Delete().Where(session.HasUserWith(user.IDEQ(userID))).Exec(ctx); err != nil {
 			return User{}, fmt.Errorf("revoke deactivated user sessions: %w", err)
 		}

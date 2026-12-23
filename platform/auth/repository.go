@@ -8,7 +8,6 @@ import (
 
 	"github.com/incurl/nodra-desk/ent"
 	"github.com/incurl/nodra-desk/ent/session"
-	entrole "github.com/incurl/nodra-desk/ent/role"
 	"github.com/incurl/nodra-desk/ent/user"
 )
 

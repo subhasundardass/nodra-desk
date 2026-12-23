@@ -28,8 +28,9 @@ func TestAdminUserAndRoleRepositoryLifecycle(t *testing.T) {
 	for _, role := range roles { if role.Name == "Operator" && role.UserCount != 1 { t.Fatalf("Operator user count = %d", role.UserCount) } }
 
 	if err := repo.CreateSession(ctx, created.ID, "hashed-session", time.Now().Add(time.Hour)); err != nil { t.Fatalf("create session: %v", err) }
+	inactive := false
 	updated, err := repo.UpdateUser(ctx, created.ID, UpdateUserRequest{
-		Name: "Operator One", Email: "operator@example.com", Timezone: "UTC", Language: "en", Active: false, Roles: []string{"Operator"},
+		Name: "Operator One", Email: "operator@example.com", Timezone: "UTC", Language: "en", Active: &inactive, Roles: []string{"Operator"},
 	})
 	if err != nil { t.Fatalf("deactivate user: %v", err) }
 	if updated.Active { t.Fatal("user should be inactive") }
