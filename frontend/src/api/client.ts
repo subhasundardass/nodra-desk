@@ -31,7 +31,6 @@ export function isDesktop(): boolean {
   );
 }
 
-
 /**
  * Runs a platform operation through the active transport.
  *
@@ -143,6 +142,11 @@ export async function readJSON<T>(response: Response, fallback: string): Promise
 
 export async function readVoid(response: Response, fallback: string): Promise<void> {
   if (!response.ok) throw await errorFromResponse(response, fallback);
+}
+
+export async function readBlob(response: Response, fallback: string): Promise<Blob> {
+  if (!response.ok) throw await errorFromResponse(response, fallback);
+  return response.blob();
 }
 
 export function getApiErrorMessage(error: unknown, fallback: string): string {
