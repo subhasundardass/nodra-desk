@@ -22,6 +22,7 @@ type Handler func(ctx context.Context, call Call) (any, error)
 
 // Method represents a registered application method.
 type Method struct {
+	Public      bool
 	Name        string
 	Resource    string
 	Description string
