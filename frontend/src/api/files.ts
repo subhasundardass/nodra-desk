@@ -1,4 +1,4 @@
-import { apiRequest, desktopService, platformRequest, readJSON, readVoid, sessionToken } from "./client";
+import { apiRequest, desktopService, platformRequest, readBlob, readJSON, readVoid, sessionToken } from "./client";
 
 export type FileInfo = {
   name: string;
@@ -62,14 +62,10 @@ export async function downloadFile(name: string): Promise<Blob> {
       const result = await (await desktopService()).GetFile(sessionToken(), name);
       return new Blob([decodeBase64(result.content_base64).buffer as ArrayBuffer], { type: result.file.mime_type });
     },
-    async () => {
-      const response = await apiRequest("/api/v1/files/" + encodeURIComponent(name));
-      if (!response.ok) {
-        const body = await response.json().catch(() => null) as { error?: string } | null;
-        throw new Error(body?.error || "Could not download file.");
-      }
-      return response.blob();
-    },
+    async () => readBlob(
+      await apiRequest("/api/v1/files/" + encodeURIComponent(name)),
+      "Could not download file.",
+    ),
   );
 }
 
