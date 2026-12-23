@@ -30,7 +30,6 @@ export const Route = createRootRoute({
 function RootComponent() {
   const [isCompactWindow, setIsCompactWindow] = useState(false);
   const [authReady, setAuthReady] = useState(false);
-  const validatedSessionToken = useRef("");
   const sessionValidation = useRef<{
     token: string;
     promise: ReturnType<typeof getCurrentSession>;
@@ -77,13 +76,8 @@ function RootComponent() {
     }
     const { token } = readSession();
     if (!token) {
-      validatedSessionToken.current = "";
       sessionValidation.current = null;
       void navigate({ to: "/login", search: { redirect: pathname } });
-      return;
-    }
-    if (validatedSessionToken.current === token) {
-      setAuthReady(true);
       return;
     }
     setAuthReady(false);
@@ -98,12 +92,10 @@ function RootComponent() {
       .then((session) => {
         if (!active) return;
         saveSession(token, session.user, session.expires_at);
-        validatedSessionToken.current = token;
         setAuthReady(true);
       })
       .catch(() => {
         if (!active) return;
-        validatedSessionToken.current = "";
         clearSession();
         void navigate({ to: "/login", search: { redirect: pathname } });
       })
@@ -202,7 +194,6 @@ function RootComponent() {
       // Local sign-out still clears this browser session.
     }
     clearSession();
-    validatedSessionToken.current = "";
     sessionValidation.current = null;
     setAuthReady(false);
     await navigate({
