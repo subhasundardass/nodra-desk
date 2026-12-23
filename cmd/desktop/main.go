@@ -39,6 +39,10 @@ func main() {
 		log.Fatalf("runtime initialization failed: %v", err)
 	}
 
+	if err := runtimeService.JobEngine().Start(ctx); err != nil {
+		log.Fatalf("start background job engine: %v", err)
+	}
+
 	authService := platformauth.NewService(
 		platformauth.NewRepository(db.Client()),
 	)
