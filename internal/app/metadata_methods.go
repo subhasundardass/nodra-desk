@@ -7,6 +7,7 @@ import (
 	platformmetadata "github.com/incurl/nodra-desk/platform/metadata"
 	"github.com/incurl/nodra-desk/platform/methods"
 	"github.com/incurl/nodra-desk/platform/registry"
+	platformruntime "github.com/incurl/nodra-desk/platform/runtime"
 )
 
 func registerMetadataMethods(resources *registry.Registry, methodRegistry *methods.Registry, service *platformmetadata.Service) error {
@@ -73,6 +74,9 @@ func registerMetadataMethods(resources *registry.Registry, methodRegistry *metho
 		if err != nil {
 			return nil, err
 		}
+		if _, err := service.Validate(definition); err != nil {
+			return nil, fmt.Errorf("%w: %v", platformruntime.ErrValidation, err)
+		}
 		return service.Publish(ctx, definition)
 	}); err != nil {
 		return err
@@ -84,7 +88,7 @@ func registerMetadataMethods(resources *registry.Registry, methodRegistry *metho
 		}
 		validated, err := service.Validate(definition)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%w: %v", platformruntime.ErrValidation, err)
 		}
 		return map[string]any{"valid": true, "definition": validated}, nil
 	}); err != nil {
@@ -97,7 +101,10 @@ func registerMetadataMethods(resources *registry.Registry, methodRegistry *metho
 			return nil, err
 		}
 		if definition.Name != name {
-			return nil, fmt.Errorf("path name must match definition name")
+			return nil, fmt.Errorf("%w: path name must match definition name", platformruntime.ErrInvalidRequest)
+		}
+		if _, err := service.Validate(definition); err != nil {
+			return nil, fmt.Errorf("%w: %v", platformruntime.ErrValidation, err)
 		}
 		return service.Plan(ctx, definition)
 	}); err != nil {
