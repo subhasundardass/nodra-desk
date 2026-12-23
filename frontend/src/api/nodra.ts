@@ -62,7 +62,7 @@ async function listDocuments(
 
 export function createNodraClient(): NodraClient {
   return {
-    async call<T>(resource, method, args = {}) {
+    async call<T>(resource: string, method: string, args: MethodArguments = {}) {
       const resourceName = assertMethodPart(resource, "Resource");
       const methodName = assertMethodPart(method, "Method");
 
@@ -71,12 +71,17 @@ export function createNodraClient(): NodraClient {
         return listDocuments(resourceName, args as DocumentListOptions) as Promise<T>;
       }
 
-      const { document, ...values } = args;
+      const values: Record<string, unknown> = { ...args };
+      const document = values.document;
+      delete values.document;
       const request = {
-        resource: resourceName,
-        method: `${resourceName}.${methodName}`,
-        document: typeof document === "string" ? document : "",
-        values,
+        Resource: resourceName,
+        Method: `${resourceName}.${methodName}`,
+        Role: "",
+        Roles: [] as string[],
+        ActorID: 0,
+        Document: typeof document === "string" ? document : "",
+        Values: values,
       };
 
       return platformRequest(
