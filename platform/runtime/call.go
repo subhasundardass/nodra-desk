@@ -153,11 +153,14 @@ func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 	if authMethod && method.Name == "Auth.login" && !method.Public {
 		return nil, ErrInvalidRequest
 	}
-	if !authMethod && method.Public {
+	if method.Authenticated && !authMethod {
+		return nil, ErrInvalidRequest
+	}
+	if authMethod && method.Name != "Auth.login" && !method.Authenticated {
 		return nil, ErrInvalidRequest
 	}
 
-	if authMethod && method.Name != "Auth.login" {
+	if method.Authenticated {
 		if r.auth == nil {
 			return nil, errors.New("authentication service is not configured")
 		}
@@ -170,7 +173,7 @@ func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 		for _, role := range user.Roles {
 			request.Roles = append(request.Roles, role.Name)
 		}
-	} else if !authMethod {
+	} else if !method.Public {
 		if method.Action == "" {
 			return nil, errors.New("method action is required")
 		}
