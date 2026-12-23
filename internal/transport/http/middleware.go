@@ -106,7 +106,7 @@ func (s *Server) securityHeaders(next http.Handler) http.Handler {
 
 func (s *Server) authenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if isPublicRoute(r) || isMethodCallRoute(r) {
+		if isPublicRoute(r) {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -150,10 +150,6 @@ func (s *Server) requestLog(next http.Handler) http.Handler {
 		)
 		next.ServeHTTP(w, r)
 	})
-}
-
-func isMethodCallRoute(r *http.Request) bool {
-	return r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/api/v1/methods/")
 }
 
 func isPublicRoute(r *http.Request) bool {
