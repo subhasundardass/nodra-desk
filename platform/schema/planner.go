@@ -36,6 +36,9 @@ type MigrationOperation struct {
 // table with its desired schema. It is a preview and is not executable
 // until explicitly approved.
 type MigrationPlan struct {
+	// Tables lists every physical table covered by this approved migration.
+	// Table remains the root DocType table for backwards compatibility.
+	Tables     []TableSchema
 	DocType    string
 	Table      string
 	Breaking   bool
