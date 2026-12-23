@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/incurl/nodra-desk/platform/documents"
+	platformauth "github.com/incurl/nodra-desk/platform/auth"
 	platformruntime "github.com/incurl/nodra-desk/platform/runtime"
 )
 
@@ -241,6 +242,16 @@ func (s *Server) cancelDocument(w http.ResponseWriter, r *http.Request) {
 
 func writeDocumentError(w http.ResponseWriter, err error) {
 	switch {
+	case errors.Is(err, platformauth.ErrInvalidCredentials):
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid email or password"})
+	case errors.Is(err, platformauth.ErrInvalidSession):
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid or expired session"})
+	case errors.Is(err, platformauth.ErrInactiveUser):
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "user account is inactive"})
+	case errors.Is(err, platformauth.ErrInvalidProfile):
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+	case errors.Is(err, platformauth.ErrNotFound):
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "authentication resource not found"})
 	case errors.Is(err, platformruntime.ErrValidation):
 		writeJSON(w, http.StatusBadRequest, map[string]string{
 			"error": "document validation failed",
