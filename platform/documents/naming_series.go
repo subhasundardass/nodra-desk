@@ -107,11 +107,11 @@ func (r *Repository) CreateWithNameSeries(ctx context.Context, definition metada
 
 	err = insertDocument(ctx, tx, definition, doc, r)
 	if err != nil { return "", err }
-	var parentID int64
-	if err := tx.QueryRowContext(ctx, "SELECT id FROM "+quoteTable(definition.Name)+" WHERE name = "+r.placeholder(1), doc.Name).Scan(&parentID); err != nil {
-		return "", fmt.Errorf("resolve parent row id: %w", err)
-	}
 	if len(childDefinitions) > 0 {
+		var parentID int64
+		if err := tx.QueryRowContext(ctx, "SELECT id FROM "+quoteTable(definition.Name)+" WHERE name = "+r.placeholder(1), doc.Name).Scan(&parentID); err != nil {
+			return "", fmt.Errorf("resolve parent row id: %w", err)
+		}
 		if err := r.replaceChildRows(ctx, tx, definition, parentID, doc.Values, childDefinitions[0]); err != nil { return "", err }
 	}
 	if err := tx.Commit(); err != nil {

@@ -1,13 +1,12 @@
 package documents
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/incurl/nodra-desk/platform/metadata"
 )
 
-func TestDefinitionRejectsChildTableFields(t *testing.T) {
+func TestDefinitionAcceptsChildTableFields(t *testing.T) {
 	definition := metadata.Definition{
 		Name: "Order", Module: "Sales",
 		Fields: []metadata.Field{
@@ -15,8 +14,7 @@ func TestDefinitionRejectsChildTableFields(t *testing.T) {
 			{Fieldname: "items", Label: "Items", Fieldtype: "Table", Options: "OrderItem"},
 		},
 	}
-	err := validateDefinition(definition)
-	if err == nil || !strings.Contains(err.Error(), "physical child-row storage must be enabled") {
-		t.Fatalf("validateDefinition() error = %v, want explicit child-row rejection", err)
+	if err := validateDefinition(definition); err != nil {
+		t.Fatalf("validateDefinition() rejected a supported Table field: %v", err)
 	}
 }

@@ -53,11 +53,11 @@ func (r *Repository) Create(ctx context.Context, definition metadata.Definition,
 	if _, err := tx.ExecContext(ctx, statement, values...); err != nil {
 		return fmt.Errorf("create physical %s %q: %w", definition.Name, doc.Name, err)
 	}
-	var parentID int64
-	if err := tx.QueryRowContext(ctx, "SELECT id FROM "+quoteTable(definition.Name)+" WHERE name = "+r.placeholder(1), doc.Name).Scan(&parentID); err != nil {
-		return fmt.Errorf("resolve parent row id: %w", err)
-	}
 	if len(childDefinitions) > 0 {
+		var parentID int64
+		if err := tx.QueryRowContext(ctx, "SELECT id FROM "+quoteTable(definition.Name)+" WHERE name = "+r.placeholder(1), doc.Name).Scan(&parentID); err != nil {
+			return fmt.Errorf("resolve parent row id: %w", err)
+		}
 		if err := r.replaceChildRows(ctx, tx, definition, parentID, doc.Values, childDefinitions[0]); err != nil { return err }
 	}
 	if err := tx.Commit(); err != nil { return fmt.Errorf("commit create transaction: %w", err) }
@@ -93,7 +93,9 @@ func (r *Repository) Get(ctx context.Context, definition metadata.Definition, na
 	}
 	doc := Document{DocType: definition.Name, Name: asString(raw[0]), Owner: asString(raw[1]), CreatedAt: asTime(raw[2]), UpdatedAt: asTime(raw[3]), Revision: asInt(raw[4]), DocStatus: asInt(raw[5]), Values: make(map[string]any)}
 	var parentID int64
-	if err := r.sqlDB.QueryRowContext(ctx, "SELECT id FROM "+quoteTable(definition.Name)+" WHERE name = "+r.placeholder(1), name).Scan(&parentID); err != nil { return Document{}, fmt.Errorf("resolve parent row id: %w", err) }
+	if len(childDefinitions) > 0 {
+		if err := r.sqlDB.QueryRowContext(ctx, "SELECT id FROM "+quoteTable(definition.Name)+" WHERE name = "+r.placeholder(1), name).Scan(&parentID); err != nil { return Document{}, fmt.Errorf("resolve parent row id: %w", err) }
+	}
 	index := 6
 	for _, field := range definition.Fields {
 		if field.Fieldtype == "Table" {
@@ -162,9 +164,9 @@ func (r *Repository) Update(ctx context.Context, definition metadata.Definition,
 		}
 		return ErrRevisionConflict
 	}
-	var parentID int64
-	if err := tx.QueryRowContext(ctx, "SELECT id FROM "+quoteTable(definition.Name)+" WHERE name = "+r.placeholder(1), doc.Name).Scan(&parentID); err != nil { return fmt.Errorf("resolve parent row id: %w", err) }
 	if len(childDefinitions) > 0 {
+		var parentID int64
+		if err := tx.QueryRowContext(ctx, "SELECT id FROM "+quoteTable(definition.Name)+" WHERE name = "+r.placeholder(1), doc.Name).Scan(&parentID); err != nil { return fmt.Errorf("resolve parent row id: %w", err) }
 		if err := r.replaceChildRows(ctx, tx, definition, parentID, doc.Values, childDefinitions[0]); err != nil { return err }
 	}
 	if err := tx.Commit(); err != nil { return fmt.Errorf("commit update transaction: %w", err) }
@@ -183,12 +185,12 @@ func (r *Repository) Delete(ctx context.Context, definition metadata.Definition,
 	tx, err := r.sqlDB.BeginTx(ctx, nil)
 	if err != nil { return fmt.Errorf("begin delete transaction: %w", err) }
 	defer tx.Rollback()
-	var parentID int64
-	if err := tx.QueryRowContext(ctx, "SELECT id FROM "+quoteTable(definition.Name)+" WHERE name = "+r.placeholder(1), name).Scan(&parentID); err != nil {
-		if errors.Is(err, sql.ErrNoRows) { return ErrNotFound }
-		return err
-	}
 	if len(childDefinitions) > 0 {
+		var parentID int64
+		if err := tx.QueryRowContext(ctx, "SELECT id FROM "+quoteTable(definition.Name)+" WHERE name = "+r.placeholder(1), name).Scan(&parentID); err != nil {
+			if errors.Is(err, sql.ErrNoRows) { return ErrNotFound }
+			return err
+		}
 		if err := r.deleteChildRows(ctx, tx, definition, parentID, childDefinitions[0]); err != nil { return err }
 	}
 	result, err := tx.ExecContext(ctx, "DELETE FROM "+quoteTable(definition.Name)+" WHERE name = "+r.placeholder(1), name)
