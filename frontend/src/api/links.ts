@@ -6,5 +6,5 @@ export function searchLinkOptions(
   query: string,
   limit = 20,
 ): Promise<LinkOption[]> {
-  return nodra.call<LinkOption[]>(doctype, "search_link_options", { query, limit });
+  return nodra.call<LinkOption[]>("Link", "search_options", { doctype, query, limit });
 }
