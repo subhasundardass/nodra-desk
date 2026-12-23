@@ -303,6 +303,7 @@ func (s *Service) ListDocuments(
 	return s.runtime.List(ctx, platformruntime.Request{
 		Resource: doctype,
 		Roles:    roles,
+		RolePermissions: rolePermissionMap(user.Roles),
 		ActorID:  user.ID,
 	}, documents.ListOptions{
 		Search:    search,

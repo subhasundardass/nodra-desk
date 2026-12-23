@@ -1131,3 +1131,52 @@ func TestRuntimePassesActorIDToRegisteredMethod(t *testing.T) {
 		t.Fatalf("handler actor ID = %#v, want 42", result)
 	}
 }
+
+
+func TestRuntimeAuthorizationUsesPersistedRolePermissions(t *testing.T) {
+	runtime, _ := newTestRuntime(t)
+	request := Request{
+		Resource: "TestDocument",
+		Method:   "get",
+		Roles:    []string{"Operator"},
+		RolePermissions: map[string][]string{
+			"Operator": {"TestDocument:read"},
+		},
+	}
+	if err := runtime.Validate(request, "read"); err != nil {
+		t.Fatalf("persisted read grant should allow access: %v", err)
+	}
+	if err := runtime.Validate(request, "create"); !errors.Is(err, ErrPermissionDenied) {
+		t.Fatalf("ungranted create should be denied, got %v", err)
+	}
+	request.RolePermissions["Operator"] = []string{"OtherDocument:read"}
+	if err := runtime.Validate(request, "read"); !errors.Is(err, ErrPermissionDenied) {
+		t.Fatalf("grant for another resource should be denied, got %v", err)
+	}
+}
+
+func TestRuntimePassesPersistedRolePermissionsToMethodHandler(t *testing.T) {
+	runtime, _ := newTestRuntime(t)
+	if err := runtime.methods.Register(methods.Method{
+		Name: "TestDocument.permissions",
+		Resource: "TestDocument",
+		Action: "read",
+		Handler: func(_ context.Context, call methods.Call) (any, error) {
+			return call.RolePermissions["Operator"][0], nil
+		},
+	}); err != nil {
+		t.Fatalf("register permission handler: %v", err)
+	}
+	result, err := runtime.Call(context.Background(), Request{
+		Resource: "TestDocument",
+		Method: "TestDocument.permissions",
+		Roles: []string{"Operator"},
+		RolePermissions: map[string][]string{"Operator": {"TestDocument:read"}},
+	})
+	if err != nil {
+		t.Fatalf("call permission handler: %v", err)
+	}
+	if result != "TestDocument:read" {
+		t.Fatalf("handler permission grant = %#v", result)
+	}
+}
