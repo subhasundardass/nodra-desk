@@ -1,4 +1,4 @@
-import { apiRequest, desktopService, platformRequest, readBlob, readJSON, readVoid, sessionToken } from "./client";
+import { nodra } from "./nodra";
 
 export type FileInfo = {
   name: string;
@@ -16,6 +16,11 @@ export type FileUploadOptions = {
   public?: boolean;
   attachedToDocType?: string;
   attachedToName?: string;
+};
+
+type FileContent = {
+  file: FileInfo;
+  content_base64: string;
 };
 
 function encodeBase64(buffer: ArrayBuffer): string {
@@ -36,42 +41,22 @@ function decodeBase64(value: string): Uint8Array {
 }
 
 export async function uploadFile(file: File, options: FileUploadOptions = {}): Promise<FileInfo> {
-  return platformRequest(
-    async () => (await desktopService()).UploadFile(sessionToken(), {
-      file_name: file.name,
-      mime_type: file.type || "application/octet-stream",
-      content_base64: encodeBase64(await file.arrayBuffer()),
-      public: options.public ?? false,
-      attached_to_doctype: options.attachedToDocType ?? "",
-      attached_to_name: options.attachedToName ?? "",
-    }),
-    async () => {
-      const body = new FormData();
-      body.append("file", file);
-      if (options.public) body.append("public", "true");
-      if (options.attachedToDocType) body.append("attached_to_doctype", options.attachedToDocType);
-      if (options.attachedToName) body.append("attached_to_name", options.attachedToName);
-      return readJSON<FileInfo>(await apiRequest("/api/v1/files", { method: "POST", body }), "Could not upload file.");
-    },
-  );
+  return nodra.call<FileInfo>("File", "upload", {
+    file_name: file.name,
+    mime_type: file.type || "application/octet-stream",
+    content_base64: encodeBase64(await file.arrayBuffer()),
+    public: options.public ?? false,
+    attached_to_doctype: options.attachedToDocType ?? "",
+    attached_to_name: options.attachedToName ?? "",
+  });
 }
 
 export async function downloadFile(name: string): Promise<Blob> {
-  return platformRequest(
-    async () => {
-      const result = await (await desktopService()).GetFile(sessionToken(), name);
-      return new Blob([decodeBase64(result.content_base64).buffer as ArrayBuffer], { type: result.file.mime_type });
-    },
-    async () => readBlob(
-      await apiRequest("/api/v1/files/" + encodeURIComponent(name)),
-      "Could not download file.",
-    ),
-  );
+  const result = await nodra.call<FileContent>("File", "get", { name });
+  const bytes = decodeBase64(result.content_base64);
+  return new Blob([bytes], { type: result.file.mime_type });
 }
 
 export function deleteFile(name: string): Promise<void> {
-  return platformRequest(
-    async () => { await (await desktopService()).DeleteFile(sessionToken(), name); },
-    async () => readVoid(await apiRequest("/api/v1/files/" + encodeURIComponent(name), { method: "DELETE" }), "Could not delete file."),
-  );
+  return nodra.call<void>("File", "delete", { name });
 }
