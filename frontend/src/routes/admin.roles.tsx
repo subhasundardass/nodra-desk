@@ -106,7 +106,7 @@ function AdminRolesPage() {
           {selectedRole && <Button type="button" variant="ghost" size="sm" onClick={resetForm}>New role</Button>}
         </div>
 
-        <form className="grid grid-cols-1 gap-3 md:grid-cols-3" onSubmit={(event) => { event.preventDefault(); saveRole.mutate(); }}>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <label className="erp-form-field md:col-span-1">
             <span className="erp-form-field-label">Role name</span>
             <Input required maxLength={64} disabled={selectedRole !== null} value={roleName} onChange={(event) => setRoleName(event.target.value)} placeholder="e.g. Sales Manager" />
@@ -143,7 +143,7 @@ function AdminRolesPage() {
           {error && <p className="auth-error md:col-span-3" role="alert">{error}</p>}
           {success && <p className="account-profile-success md:col-span-3" role="status"><CheckCircle2 size={14} /> {success}</p>}
           <div className="flex gap-2 md:col-span-3">
-            <Button type="submit" disabled={saveRole.isPending || !roleName.trim()}>
+            <Button type="button" onClick={() => saveRole.mutate()} disabled={saveRole.isPending || !roleName.trim()}>
               {saveRole.isPending ? <LoaderCircle size={14} className="animate-spin" /> : selectedRole ? <Save size={14} /> : <Plus size={14} />}
               {saveRole.isPending ? "Saving…" : selectedRole ? "Save permissions" : "Create role"}
             </Button>
@@ -153,7 +153,7 @@ function AdminRolesPage() {
               </Button>
             )}
           </div>
-        </form>
+        </div>
       </WorkspaceSection>
 
       <WorkspaceSection className="workspace-form-panel">
