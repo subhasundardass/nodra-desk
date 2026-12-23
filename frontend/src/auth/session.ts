@@ -1,20 +1,20 @@
 import type { AuthUser } from "../api/auth";
-import { sessionToken, setSessionToken } from "../api/client";
+import { getSessionValue, setSessionToken, setSessionValue, sessionToken } from "../api/client";
 
 const USER_KEY = "session_user";
 const EXPIRY_KEY = "session_expires_at";
 
 export function saveSession(token: string, user: AuthUser, expiresAt: string) {
   setSessionToken(token);
-  sessionStorage.setItem(USER_KEY, JSON.stringify(user));
-  sessionStorage.setItem(EXPIRY_KEY, expiresAt);
+  setSessionValue(USER_KEY, JSON.stringify(user));
+  setSessionValue(EXPIRY_KEY, expiresAt);
   window.dispatchEvent(new Event("nodra:session-updated"));
 }
 
 export function clearSession() {
   setSessionToken(null);
-  sessionStorage.removeItem(USER_KEY);
-  sessionStorage.removeItem(EXPIRY_KEY);
+  setSessionValue(USER_KEY, null);
+  setSessionValue(EXPIRY_KEY, null);
 }
 
 export function readSession(): { token: string; user: AuthUser | null } {
@@ -25,7 +25,7 @@ export function readSession(): { token: string; user: AuthUser | null } {
   }
 
   try {
-    const value = sessionStorage.getItem(USER_KEY);
+    const value = getSessionValue(USER_KEY);
     return { token, user: value ? (JSON.parse(value) as AuthUser) : null };
   } catch {
     clearSession();
@@ -34,6 +34,6 @@ export function readSession(): { token: string; user: AuthUser | null } {
 }
 
 export function updateSessionUser(user: AuthUser): void {
-  sessionStorage.setItem(USER_KEY, JSON.stringify(user));
+  setSessionValue(USER_KEY, JSON.stringify(user));
   window.dispatchEvent(new Event("nodra:session-updated"));
 }
