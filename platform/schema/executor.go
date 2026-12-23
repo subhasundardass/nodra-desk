@@ -55,12 +55,18 @@ func (e *Executor) Execute(
 	// Validate every operation before opening the transaction. Older plans
 	// contain only the root table; multi-table plans explicitly declare all
 	// tables they are allowed to modify.
-	allowedTables := map[string]bool{plan.Table: true}
+	allowedTables := make(map[string]bool, len(plan.Tables)+1)
+	if len(plan.Tables) == 0 {
+		allowedTables[plan.Table] = true
+	}
 	for _, table := range plan.Tables {
 		if table.Name == "" || allowedTables[table.Name] {
 			return fmt.Errorf("migration contains an empty or duplicate table %q", table.Name)
 		}
 		allowedTables[table.Name] = true
+	}
+	if !allowedTables[plan.Table] {
+		return fmt.Errorf("root migration table %q is not declared", plan.Table)
 	}
 	for _, operation := range plan.Operations {
 		if !allowedTables[operation.Table] {
