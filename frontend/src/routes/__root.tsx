@@ -180,8 +180,16 @@ function RootComponent() {
 
   useEffect(() => {
     function handleGlobalShortcut(event: KeyboardEvent) {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+      if (
+        !event.defaultPrevented &&
+        !event.isComposing &&
+        !event.repeat &&
+        !event.altKey &&
+        (event.ctrlKey || event.metaKey) &&
+        event.key.toLowerCase() === "k"
+      ) {
         event.preventDefault();
+        event.stopPropagation();
         setCommandOpen((open) => !open);
         return;
       }
