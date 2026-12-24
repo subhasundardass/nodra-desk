@@ -36,7 +36,7 @@ func TestValidateEnforcesAuthenticatedMethodAction(t *testing.T) {
 		},
 	}
 
-	if err := runtime.Validate(request, "update"); err != nil {
+	if err := runtime.authorizeAuthenticatedMethod(request, methods.Method{Action: "update"}); err != nil {
 		t.Fatalf("Validate() with an update grant returned error: %v", err)
 	}
 
