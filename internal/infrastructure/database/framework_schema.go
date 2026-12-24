@@ -22,7 +22,7 @@ func MigrateFramework(ctx context.Context, db *sql.DB, dialect string) error {
 	stamp := "DATETIME"
 	jsonType := "TEXT"
 	if dialect == "postgres" {
-		id = "BIGSERIAL PRIMARY KEY"
+		id = "SERIAL PRIMARY KEY"
 		stamp = "TIMESTAMPTZ"
 		jsonType = "JSONB"
 	}
@@ -38,23 +38,23 @@ func MigrateFramework(ctx context.Context, db *sql.DB, dialect string) error {
 			id %s, name TEXT NOT NULL UNIQUE, permissions %s NOT NULL DEFAULT '[]'
 		)`, id, jsonType),
 		`CREATE TABLE IF NOT EXISTS user_roles (
-			user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-			role_id BIGINT NOT NULL REFERENCES roles(id) ON DELETE CASCADE,
+			user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+			role_id INTEGER NOT NULL REFERENCES roles(id) ON DELETE CASCADE,
 			PRIMARY KEY (user_id, role_id)
 		)`,
 		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS sessions (
 			id %s, token_hash TEXT NOT NULL UNIQUE, expires_at %s NOT NULL,
-			created_at %s NOT NULL, user_sessions BIGINT NOT NULL REFERENCES users(id)
+			created_at %s NOT NULL, user_sessions INTEGER NOT NULL REFERENCES users(id)
 		)`, id, stamp, stamp),
 		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS doc_types (
 			id %s, name TEXT NOT NULL UNIQUE, module TEXT NOT NULL,
-			description TEXT NOT NULL DEFAULT '', published_version BIGINT NOT NULL DEFAULT 0,
+			description TEXT NOT NULL DEFAULT '', published_version INTEGER NOT NULL DEFAULT 0,
 			created_at %s NOT NULL, updated_at %s NOT NULL
 		)`, id, stamp, stamp),
 		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS doc_type_revisions (
-			id %s, version BIGINT NOT NULL, state TEXT NOT NULL, checksum TEXT NOT NULL,
+			id %s, version INTEGER NOT NULL, state TEXT NOT NULL, checksum TEXT NOT NULL,
 			definition %s NOT NULL DEFAULT '{}', created_at %s NOT NULL, published_at %s NULL,
-			doc_type_revisions BIGINT NOT NULL REFERENCES doc_types(id),
+			doc_type_revisions INTEGER NOT NULL REFERENCES doc_types(id),
 			CONSTRAINT doctyperevision_version_doc_type_revisions UNIQUE (version, doc_type_revisions)
 		)`, id, jsonType, stamp, stamp),
 		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS migrations (
@@ -72,12 +72,12 @@ func MigrateFramework(ctx context.Context, db *sql.DB, dialect string) error {
 		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS artifacts (
 			id %s, name TEXT NOT NULL, media_type TEXT NOT NULL DEFAULT 'application/octet-stream',
 			storage_key TEXT NOT NULL UNIQUE, size BIGINT NOT NULL, checksum TEXT NULL,
-			created_at %s NOT NULL, job_artifacts BIGINT NULL REFERENCES jobs(id) ON DELETE SET NULL
+			created_at %s NOT NULL, job_artifacts INTEGER NULL REFERENCES jobs(id) ON DELETE SET NULL
 		)`, id, stamp),
 		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS documents (
 			id %s, name TEXT NOT NULL, doctype TEXT NOT NULL, owner TEXT NOT NULL DEFAULT '',
-			"values" %s NOT NULL, docstatus BIGINT NOT NULL DEFAULT 0, created_at %s NOT NULL,
-			updated_at %s NOT NULL, revision BIGINT NOT NULL DEFAULT 1,
+			"values" %s NOT NULL, docstatus INTEGER NOT NULL DEFAULT 0, created_at %s NOT NULL,
+			updated_at %s NOT NULL, revision INTEGER NOT NULL DEFAULT 1,
 			CONSTRAINT document_doctype_name UNIQUE (doctype, name)
 		)`, id, jsonType, stamp, stamp),
 		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS app_settings (
