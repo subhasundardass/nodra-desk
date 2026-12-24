@@ -45,6 +45,8 @@ export function GlobalCommandWindow({
   const [activeIndex, setActiveIndex] = useState(0);
   const [menuPath, setMenuPath] = useState<NavigationDefinition[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const normalizedQuery = query.trim().toLowerCase();
@@ -76,11 +78,16 @@ export function GlobalCommandWindow({
 
   useEffect(() => {
     if (!open) return;
+    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setQuery("");
     setActiveIndex(0);
     setMenuPath([]);
     const frame = window.requestAnimationFrame(() => inputRef.current?.focus());
-    return () => window.cancelAnimationFrame(frame);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      previousFocusRef.current?.focus();
+      previousFocusRef.current = null;
+    };
   }, [open]);
 
   useEffect(() => {
@@ -134,6 +141,33 @@ export function GlobalCommandWindow({
     if (entry) selectEntry(entry);
   }
 
+  function handleDialogKeyDown(event: ReactKeyboardEvent<HTMLElement>) {
+    if (event.key === "Escape" && event.target !== inputRef.current) {
+      event.preventDefault();
+      event.stopPropagation();
+      goBack();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+    );
+    if (!focusable?.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  function entryDomId(entry: MenuEntry): string {
+    return `global-command-${entry.path.map((part) => part.id).join("-")}`;
+  }
+
   function handleKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
     if (event.key === "ArrowDown") {
       event.preventDefault();
@@ -166,11 +200,13 @@ export function GlobalCommandWindow({
       }}
     >
       <section
+        ref={dialogRef}
         className="global-command-window"
         role="dialog"
         aria-modal="true"
         aria-label="Global command window"
         onMouseDown={(event) => event.stopPropagation()}
+        onKeyDown={handleDialogKeyDown}
       >
         <div className="global-command-search">
           <Search size={17} aria-hidden="true" />
@@ -185,7 +221,7 @@ export function GlobalCommandWindow({
             aria-autocomplete="list"
             aria-expanded={open}
             aria-controls="global-command-results"
-            aria-activedescendant={entries[activeIndex] ? `global-command-${entries[activeIndex].item.id}` : undefined}
+            aria-activedescendant={entries[activeIndex] ? entryDomId(entries[activeIndex]) : undefined}
             autoComplete="off"
             spellCheck={false}
           />
@@ -224,9 +260,9 @@ export function GlobalCommandWindow({
                 const pathLabel = entry.path.slice(0, -1).map((part) => part.label).join(" / ");
                 return (
                   <button
-                    key={`${entry.item.id}-${entry.path.length}`}
+                    key={entryDomId(entry)}
                     ref={(node) => { optionRefs.current[index] = node; }}
-                    id={`global-command-${entry.item.id}`}
+                    id={entryDomId(entry)}
                     type="button"
                     role="option"
                     aria-selected={index === activeIndex}
