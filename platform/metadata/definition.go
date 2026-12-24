@@ -33,7 +33,6 @@ type Definition struct {
 	SearchFields  []string     `json:"search_fields,omitempty"`
 	Fields        []Field      `json:"fields"`
 	Workflow      *Workflow    `json:"workflow,omitempty"`
-	Permissions   []Permission `json:"permissions,omitempty"`
 }
 
 // Field describes a DocType field.
@@ -77,16 +76,6 @@ type WorkflowTransition struct {
 	Roles  []string `json:"roles,omitempty"`
 }
 
-// Permission defines DocType permissions for a role.
-type Permission struct {
-	Role   string `json:"role"`
-	Read   bool   `json:"read,omitempty"`
-	Write  bool   `json:"write,omitempty"`
-	Create bool   `json:"create,omitempty"`
-	Delete bool   `json:"delete,omitempty"`
-	Submit bool   `json:"submit,omitempty"`
-	Cancel bool   `json:"cancel,omitempty"`
-}
 
 // VersionedDefinition is an immutable published snapshot.
 type VersionedDefinition struct {
@@ -127,10 +116,6 @@ func Normalize(def Definition) Definition {
 	}
 
 	def.SearchFields = append([]string(nil), def.SearchFields...)
-	def.Permissions = append([]Permission(nil), def.Permissions...)
-	for i := range def.Permissions {
-		def.Permissions[i].Role = strings.TrimSpace(def.Permissions[i].Role)
-	}
 
 	if def.Workflow != nil {
 		workflow := *def.Workflow
@@ -392,18 +377,6 @@ func (d Definition) Validate() error {
 		}
 	}
 
-	roles := make(map[string]bool)
-
-	for i, permission := range d.Permissions {
-		if strings.TrimSpace(permission.Role) == "" {
-			add(fmt.Sprintf("permissions[%d].role", i), "is required")
-		}
-
-		if roles[permission.Role] {
-			add(fmt.Sprintf("permissions[%d].role", i), "must be unique")
-		}
-		roles[permission.Role] = true
-	}
 
 	if len(problems) > 0 {
 		sort.Strings(problems)
