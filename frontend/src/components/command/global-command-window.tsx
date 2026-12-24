@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { ArrowUp, CornerDownLeft, Search, X, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowUp, CornerDownLeft, ChevronRight, Search, X, type LucideIcon } from "lucide-react";
 import { navigationDefinition, type AppRoute, type NavigationDefinition } from "../../navigation";
 import "./global-command-window.css";
 
@@ -12,16 +12,56 @@ export interface GlobalCommandItem {
   section: string;
 }
 
-function getItems(items: NavigationDefinition[], section: string): GlobalCommandItem[] {
+interface MenuEntry {
+  item: NavigationDefinition;
+  path: NavigationDefinition[];
+}
+
+function getLeafItems(items: NavigationDefinition[], parents: NavigationDefinition[] = []): GlobalCommandItem[] {
   return items.flatMap((item) => {
+    const path = [...parents, item];
     if (item.to) {
-      return [{ id: item.id, label: item.label, to: item.to, icon: item.icon, section, keywords: item.label.toLowerCase() }];
+      return [{
+        id: item.id,
+        label: item.label,
+        to: item.to,
+        icon: item.icon,
+        section: parents.map((parent) => parent.label).join(" / ") || "SCREENS",
+        keywords: path.map((part) => part.label).join(" ").toLowerCase(),
+      }];
     }
-    return item.children ? getItems(item.children, item.label) : [];
+    return item.children ? getLeafItems(item.children, path) : [];
   });
 }
 
-const commandItems = getItems(navigationDefinition, "SCREENS");
+const commandItems = getLeafItems(navigationDefinition);
+
+function getItemsAtPath(path: NavigationDefinition[]): NavigationDefinition[] {
+  if (path.length === 0) return navigationDefinition;
+  let items = navigationDefinition;
+  for (const part of path) {
+    const match = items.find((item) => item.id === part.id);
+    if (!match?.children) return [];
+    items = match.children;
+  }
+  return items;
+}
+
+function getPathToItem(
+  items: NavigationDefinition[],
+  id: string,
+  parents: NavigationDefinition[] = [],
+): NavigationDefinition[] | undefined {
+  for (const item of items) {
+    const path = [...parents, item];
+    if (item.id === id) return path;
+    if (item.children) {
+      const found = getPathToItem(item.children, id, path);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
 
 export function GlobalCommandWindow({
   open,
@@ -34,21 +74,42 @@ export function GlobalCommandWindow({
 }) {
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
+  const [menuPath, setMenuPath] = useState<NavigationDefinition[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  const filteredItems = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
-    if (!normalized) return commandItems;
-    return commandItems.filter((item) =>
-      `${item.label} ${item.section} ${item.keywords ?? ""}`.toLowerCase().includes(normalized),
-    );
-  }, [query]);
+  const normalizedQuery = query.trim().toLowerCase();
+  const isSearching = normalizedQuery.length > 0;
+
+  const currentEntries = useMemo<MenuEntry[]>(
+    () => getItemsAtPath(menuPath).map((item) => ({ item, path: [...menuPath, item] })),
+    [menuPath],
+  );
+
+  const searchEntries = useMemo<MenuEntry[]>(() => {
+    if (!isSearching) return [];
+    const matches: MenuEntry[] = [];
+    function visit(items: NavigationDefinition[], parents: NavigationDefinition[] = []) {
+      for (const item of items) {
+        const path = [...parents, item];
+        const fullPath = path.map((part) => part.label).join(" / ");
+        if (item.label.toLowerCase().includes(normalizedQuery) || fullPath.toLowerCase().includes(normalizedQuery)) {
+          matches.push({ item, path });
+        }
+        if (item.children) visit(item.children, path);
+      }
+    }
+    visit(navigationDefinition);
+    return matches;
+  }, [isSearching, normalizedQuery]);
+
+  const entries = isSearching ? searchEntries : currentEntries;
 
   useEffect(() => {
     if (!open) return;
     setQuery("");
     setActiveIndex(0);
+    setMenuPath([]);
     const frame = window.requestAnimationFrame(() => inputRef.current?.focus());
     return () => window.cancelAnimationFrame(frame);
   }, [open]);
@@ -56,7 +117,7 @@ export function GlobalCommandWindow({
   useEffect(() => {
     setActiveIndex(0);
     optionRefs.current = [];
-  }, [query]);
+  }, [query, menuPath]);
 
   useEffect(() => {
     optionRefs.current[activeIndex]?.scrollIntoView({ block: "nearest" });
@@ -64,25 +125,66 @@ export function GlobalCommandWindow({
 
   if (!open) return null;
 
+  function goBack() {
+    if (isSearching) {
+      setQuery("");
+      setActiveIndex(0);
+      return;
+    }
+    if (menuPath.length > 0) {
+      setMenuPath((path) => path.slice(0, -1));
+      setActiveIndex(0);
+      return;
+    }
+    onClose();
+  }
+
+  function selectEntry(entry: MenuEntry) {
+    const { item, path } = entry;
+    if (item.children?.length) {
+      setMenuPath(path);
+      setQuery("");
+      setActiveIndex(0);
+      inputRef.current?.focus();
+      return;
+    }
+    if (item.to) {
+      onSelect({
+        id: item.id,
+        label: item.label,
+        to: item.to,
+        icon: item.icon,
+        section: path.slice(0, -1).map((part) => part.label).join(" / ") || "SCREENS",
+        keywords: path.map((part) => part.label).join(" ").toLowerCase(),
+      });
+    }
+  }
+
   function selectActive() {
-    const item = filteredItems[activeIndex];
-    if (item) onSelect(item);
+    const entry = entries[activeIndex];
+    if (entry) selectEntry(entry);
   }
 
   function handleKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      setActiveIndex((index) => Math.min(index + 1, filteredItems.length - 1));
+      setActiveIndex((index) => Math.min(index + 1, entries.length - 1));
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
       setActiveIndex((index) => Math.max(index - 1, 0));
+    } else if (event.key === "ArrowLeft" && !query) {
+      event.preventDefault();
+      goBack();
+    } else if (event.key === "Backspace" && !query && menuPath.length > 0) {
+      event.preventDefault();
+      goBack();
     } else if (event.key === "Enter") {
       event.preventDefault();
       selectActive();
     } else if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
-      onClose();
+      goBack();
     }
   }
 
@@ -108,13 +210,13 @@ export function GlobalCommandWindow({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Search screens..."
-            aria-label="Search screens and commands"
+            placeholder="Search menus and screens..."
+            aria-label="Search menus and screens"
             role="combobox"
             aria-autocomplete="list"
             aria-expanded={open}
             aria-controls="global-command-results"
-            aria-activedescendant={filteredItems[activeIndex] ? `global-command-${filteredItems[activeIndex].id}` : undefined}
+            aria-activedescendant={entries[activeIndex] ? `global-command-${entries[activeIndex].item.id}` : undefined}
             autoComplete="off"
             spellCheck={false}
           />
@@ -123,27 +225,55 @@ export function GlobalCommandWindow({
           </button>
         </div>
 
-        <div className="global-command-results" id="global-command-results" role="listbox" aria-label="Screens">
-          {filteredItems.length > 0 ? (
+        {menuPath.length > 0 && !isSearching && (
+          <nav className="global-command-breadcrumbs" aria-label="Menu path">
+            <button type="button" onClick={() => setMenuPath([])}>All menus</button>
+            {menuPath.map((part, index) => (
+              <span className="global-command-breadcrumb" key={part.id}>
+                <ChevronRight size={13} aria-hidden="true" />
+                <button
+                  type="button"
+                  aria-current={index === menuPath.length - 1 ? "page" : undefined}
+                  onClick={() => setMenuPath(menuPath.slice(0, index + 1))}
+                >
+                  {part.label}
+                </button>
+              </span>
+            ))}
+          </nav>
+        )}
+
+        <div className="global-command-results" id="global-command-results" role="listbox" aria-label={isSearching ? "Search results" : "Menu items"}>
+          {entries.length > 0 ? (
             <>
-              <p className="global-command-section-label">SCREENS</p>
-              {filteredItems.map((item, index) => {
-                const Icon = item.icon;
+              <p className="global-command-section-label">
+                {isSearching ? "SEARCH RESULTS" : menuPath.length > 0 ? menuPath[menuPath.length - 1].label.toUpperCase() : "MENUS"}
+              </p>
+              {entries.map((entry, index) => {
+                const Icon = entry.item.icon;
+                const hasChildren = Boolean(entry.item.children?.length);
+                const pathLabel = entry.path.slice(0, -1).map((part) => part.label).join(" / ");
                 return (
                   <button
-                    key={item.id}
+                    key={`${entry.item.id}-${entry.path.length}`}
                     ref={(node) => { optionRefs.current[index] = node; }}
-                    id={`global-command-${item.id}`}
+                    id={`global-command-${entry.item.id}`}
                     type="button"
                     role="option"
                     aria-selected={index === activeIndex}
                     className={`global-command-option${index === activeIndex ? " is-active" : ""}`}
                     onMouseEnter={() => setActiveIndex(index)}
-                    onClick={() => onSelect(item)}
+                    onClick={() => selectEntry(entry)}
                   >
                     <Icon size={16} aria-hidden="true" />
-                    <span>{item.label}</span>
-                    <span className="global-command-option-hint">Open</span>
+                    <span className="global-command-option-label">
+                      <span>{entry.item.label}</span>
+                      {isSearching && pathLabel && <small>{pathLabel}</small>}
+                    </span>
+                    <span className="global-command-option-hint">
+                      {hasChildren ? "Browse" : "Open"}
+                    </span>
+                    {hasChildren && <ChevronRight className="global-command-chevron" size={15} aria-hidden="true" />}
                   </button>
                 );
               })}
@@ -151,16 +281,17 @@ export function GlobalCommandWindow({
           ) : (
             <div className="global-command-empty">
               <Search size={19} aria-hidden="true" />
-              <span>No screens found for “{query}”</span>
-              <small>Try another search term.</small>
+              <span>{isSearching ? `No menus or screens found for “${query}”` : "No items in this menu."}</span>
+              <small>{isSearching ? "Try another search term." : "Use the breadcrumb or Backspace to return."}</small>
             </div>
           )}
         </div>
 
         <footer className="global-command-footer">
-          <span><kbd><ArrowUp size={10} /></kbd><kbd>↓</kbd> Navigate</span>
-          <span><kbd><CornerDownLeft size={10} /></kbd> Open</span>
-          <span><kbd>Esc</kbd> Close</span>
+          {menuPath.length > 0 && <span><kbd><ArrowLeft size={10} /></kbd> Back</span>}
+          <span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
+          <span><kbd><CornerDownLeft size={10} /></kbd> Select</span>
+          <span><kbd>Esc</kbd> {menuPath.length > 0 || isSearching ? "Back" : "Close"}</span>
         </footer>
       </section>
     </div>
