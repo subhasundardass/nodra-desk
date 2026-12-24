@@ -30,7 +30,7 @@ Dependency direction should keep business rules out of transport adapters. Both 
 
 ### Runtime and modules
 
-The shared runtime coordinates published metadata, document operations, resource and method registries, permission checks, hooks and the background job engine.
+The shared runtime coordinates published metadata, document operations, resource and method registries, Role.Permissions checks, hooks and the background job engine.
 
 Application modules implement the module contract in `internal/app/module.go`. Registration happens before optional initialization. Modules should register resources, methods and hooks; they should not create duplicate platform services. The current ModuleContext exposes Metadata, Documents, Resources, Methods and Hooks. Do not assume it exposes the job engine.
 
@@ -38,7 +38,7 @@ The Jobs demo module and the platform background job engine are separate: `inter
 
 ## 3. DocType and persistence rules
 
-- DocType metadata is the source of truth for application resources, fields, permissions and schema planning.
+- DocType metadata is the source of truth for DocType structure, fields, workflow hints and schema planning. Role.Permissions is the only source of access grants.
 - Normalize and validate metadata before publication or schema planning.
 - Metadata publication and physical schema synchronization are separate steps.
 - Use the CLI workflow: generate/validate/publish the DocType, then run `nodra db migrate` when the physical schema must change.
@@ -79,7 +79,7 @@ For SQL:
 - Logout and explicit session revocation must invalidate the corresponding persisted session.
 - Password changes revoke the user's sessions.
 - Authorization uses the authenticated user's roles loaded by the server. Never trust roles supplied by the frontend.
-- DocType permissions must be checked by the runtime. Hiding a UI action is not security.
+- Role.Permissions must be checked by the runtime. DocType metadata does not define access grants. Hiding a UI action is not security.
 - When changing authentication, sessions, permissions, or middleware, add tests for both permitted and denied cases and for expired/revoked sessions.
 
 ## 6. Frontend and UI rules
