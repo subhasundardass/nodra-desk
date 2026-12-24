@@ -5780,3 +5780,7 @@ textarea::placeholder,
 .document-list-search .document-list-search-input {
   padding-left: 34px !important;
 }
+
+/* Keep command search beside the account dropdown in the top bar. */
+.topbar .global-command-trigger { margin-left: auto; }
+.topbar .topbar-account { margin-left: 0; }
