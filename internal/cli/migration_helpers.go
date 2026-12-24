@@ -11,7 +11,7 @@ import (
 )
 
 func newMetadataRepository(db *database.Database) *metadata.Repository {
-	return metadata.NewRepository(db.Client())
+	return metadata.NewRepository(db.SQLDB(), db.Dialect())
 }
 
 func newMigrationService(cfg config.Config, db *database.Database) (*migrations.Service, error) {
@@ -24,6 +24,6 @@ func newMigrationService(cfg config.Config, db *database.Database) (*migrations.
 		return nil, fmt.Errorf("create schema introspector: %w", err)
 	}
 	executor := schema.NewExecutor(db.SQLDB(), dialect)
-	repository := migrations.NewRepository(db.Client())
+	repository := migrations.NewRepository(db.SQLDB(), db.Dialect())
 	return migrations.NewService(introspector, executor, repository, newMetadataRepository(db)), nil
 }
