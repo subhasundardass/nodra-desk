@@ -48,10 +48,11 @@ func newTestDesktopService(
 		_ = sqlDB.Close()
 	})
 
-	role, err := client.Role.
-		Create().
-		SetName(roleName).
-		Save(ctx)
+	roleCreate := client.Role.Create().SetName(roleName)
+	if roleName == "Administrator" {
+		roleCreate.SetPermissions([]string{"TestDocument:read"})
+	}
+	role, err := roleCreate.Save(ctx)
 	if err != nil {
 		t.Fatalf("create role: %v", err)
 	}
