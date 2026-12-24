@@ -30,38 +30,6 @@ function getItemsAtPath(
   return items;
 }
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { ArrowLeft, ArrowUp, CornerDownLeft, ChevronRight, Search, X, type LucideIcon } from "lucide-react";
-import type { AppRoute, NavigationDefinition } from "../../navigation";
-import "./global-command-window.css";
-
-export interface GlobalCommandItem {
-  id: string;
-  label: string;
-  to: AppRoute;
-  icon: LucideIcon;
-  keywords?: string;
-  section: string;
-}
-
-interface MenuEntry {
-  item: NavigationDefinition;
-  path: NavigationDefinition[];
-}
-
-function getItemsAtPath(
-  items: NavigationDefinition[],
-  path: NavigationDefinition[],
-): NavigationDefinition[] {
-  if (path.length === 0) return items;
-  for (const part of path) {
-    const match = items.find((item) => item.id === part.id);
-    if (!match?.children) return [];
-    items = match.children;
-  }
-  return items;
-}
-
 export function GlobalCommandWindow({
   open,
   items,
