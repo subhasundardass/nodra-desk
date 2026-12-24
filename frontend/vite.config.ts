@@ -1,20 +1,16 @@
 import { defineConfig } from "vite";
-import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import tailwindcss from "@tailwindcss/vite";
 import viteReact from "@vitejs/plugin-react";
+import { tanstackRouter } from "@tanstack/router-plugin/vite";
 
 export default defineConfig({
   plugins: [
-    tanstackStart({
-      // Nodra's Go API is the backend in both desktop and browser deployments.
-      // Build a static shell so Wails does not need a Node.js SSR server.
-      spa: {
-        enabled: true,
-        prerender: {
-          outputPath: "/index.html",
-        },
-      },
+    tanstackRouter({
+      target: "react",
+      autoCodeSplitting: true,
     }),
     viteReact(),
+    tailwindcss(),
   ],
 
   server: {

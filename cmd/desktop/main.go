@@ -11,10 +11,8 @@ import (
 	"github.com/incurl/nodra-desk/internal/app"
 	"github.com/incurl/nodra-desk/internal/config"
 	"github.com/incurl/nodra-desk/internal/infrastructure/database"
-	"github.com/incurl/nodra-desk/internal/infrastructure/database/entjobs"
-	"github.com/incurl/nodra-desk/internal/modules/jobs"
-	platformauth "github.com/incurl/nodra-desk/internal/platform/auth"
 	"github.com/incurl/nodra-desk/internal/transport/desktop"
+	platformauth "github.com/incurl/nodra-desk/platform/auth"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
@@ -41,23 +39,25 @@ func main() {
 		log.Fatalf("runtime initialization failed: %v", err)
 	}
 
+	if err := runtimeService.JobEngine().Start(ctx); err != nil {
+		log.Fatalf("start background job engine: %v", err)
+	}
+
 	authService := platformauth.NewService(
-		platformauth.NewRepository(db.Client()),
+		platformauth.NewRepository(db.SQLDB(), db.Dialect()),
 	)
 
-	// Jobs is retained temporarily as a demo module.
-	jobService := jobs.NewService(entjobs.New(db.Client()))
-
 	desktopService := desktop.NewService(
-		jobService,
 		authService,
 		runtimeService,
+		runtimeService.MetadataService(),
 	)
 
 	wailsApp := application.New(application.Options{
-		Name: cfg.App.Name,
+		Name:   cfg.App.Name,
 		Assets: application.AssetOptions{
-			Handler: frontendassets.Handler(),
+			Handler:    frontendassets.Handler(),
+			Middleware: desktop.AssetSecurityHeaders,
 		},
 		Services: []application.Service{
 			application.NewService(desktopService),
@@ -68,5 +68,9 @@ func main() {
 
 	if err := wailsApp.Run(); err != nil {
 		log.Printf("desktop application failed: %v", err)
+	}
+
+	if err := runtimeService.Shutdown(context.Background()); err != nil {
+		log.Printf("application shutdown failed: %v", err)
 	}
 }

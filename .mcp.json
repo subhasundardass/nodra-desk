@@ -1,0 +1,8 @@
+{
+	"mcpServers": {
+		"nodraGitMCP": {
+			"url": "https://gitmcp.io/subhasundardass/nodra-desk",
+			"type": "http"
+		}
+	}
+}

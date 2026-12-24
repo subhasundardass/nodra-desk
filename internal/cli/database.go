@@ -9,7 +9,7 @@ import (
 )
 
 // openConfiguredDatabase loads application configuration and opens the
-// configured database without running Ent schema auto-migration.
+// configured database without running framework SQL schema migration.
 func openConfiguredDatabase(ctx context.Context, configPath string) (config.Config, *database.Database, error) {
 	cfg, err := config.Load(configPath)
 	if err != nil {

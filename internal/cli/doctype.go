@@ -6,9 +6,9 @@ import (
 	"io"
 	"os"
 
-	"github.com/incurl/nodra-desk/internal/platform/metadata"
 	"github.com/incurl/nodra-desk/internal/config"
 	"github.com/incurl/nodra-desk/internal/infrastructure/database"
+	"github.com/incurl/nodra-desk/platform/metadata"
 	"github.com/spf13/cobra"
 )
 
@@ -69,7 +69,6 @@ func newDocTypeValidateCommand() *cobra.Command {
 	}
 }
 
-
 // newDocTypePublishCommand validates and publishes a DocType definition file.
 func newDocTypePublishCommand() *cobra.Command {
 	var configPath string
@@ -115,11 +114,11 @@ func newDocTypePublishCommand() *cobra.Command {
 			defer db.Close()
 
 			// Ensure the framework metadata tables exist before publishing.
-			if err := db.Client().Schema.Create(cmd.Context()); err != nil {
+			if err := db.MigrateFramework(cmd.Context()); err != nil {
 				return fmt.Errorf("synchronize framework database schema: %w", err)
 			}
 
-			published, err := metadata.NewRepository(db.Client()).Publish(cmd.Context(), definition)
+			published, err := metadata.NewRepository(db.SQLDB(), db.Dialect()).Publish(cmd.Context(), definition)
 			if err != nil {
 				return fmt.Errorf("publish DocType %q: %w", definition.Name, err)
 			}
