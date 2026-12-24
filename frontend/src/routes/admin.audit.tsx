@@ -7,6 +7,7 @@ import { listAuditEntries, type AuditFilters } from "../api/audit";
 import { getApiErrorMessage } from "../api/client";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
+import { InlineFormField } from "../components/ui/inline-form-field";
 import { WorkspaceHeader, WorkspaceSection } from "../components/ui/workspace";
 
 export const Route = createFileRoute("/admin/audit")({
@@ -68,32 +69,26 @@ function AuditLogPage() {
             <p>Search by actor, action, resource, document, or date range.</p>
           </div>
         </div>
-        <form onSubmit={applyFilters} className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <label className="erp-form-field">
-            <span className="erp-form-field-label">Actor</span>
-            <Input value={draft.actor} onChange={(event) => setDraft({ ...draft, actor: event.target.value })} placeholder="user:12" maxLength={120} />
-          </label>
-          <label className="erp-form-field">
-            <span className="erp-form-field-label">Action</span>
-            <Input value={draft.action} onChange={(event) => setDraft({ ...draft, action: event.target.value })} placeholder="create, update, submit…" maxLength={64} />
-          </label>
-          <label className="erp-form-field">
-            <span className="erp-form-field-label">Resource</span>
-            <Input value={draft.resource} onChange={(event) => setDraft({ ...draft, resource: event.target.value })} placeholder="SalesInvoice" maxLength={128} />
-          </label>
-          <label className="erp-form-field">
-            <span className="erp-form-field-label">Document</span>
-            <Input value={draft.document} onChange={(event) => setDraft({ ...draft, document: event.target.value })} placeholder="Document name" maxLength={160} />
-          </label>
-          <label className="erp-form-field">
-            <span className="erp-form-field-label">From date</span>
-            <Input type="date" value={draft.from} onChange={(event) => setDraft({ ...draft, from: event.target.value })} />
-          </label>
-          <label className="erp-form-field">
-            <span className="erp-form-field-label">To date</span>
-            <Input type="date" value={draft.to} onChange={(event) => setDraft({ ...draft, to: event.target.value })} min={draft.from || undefined} />
-          </label>
-          <div className="flex items-end gap-2 md:col-span-2">
+        <form onSubmit={applyFilters} className="inline-document-grid admin-audit-filters">
+          <InlineFormField label="Actor" htmlFor="audit-actor">
+            <Input id="audit-actor" value={draft.actor} onChange={(event) => setDraft({ ...draft, actor: event.target.value })} placeholder="user:12" maxLength={120} />
+          </InlineFormField>
+          <InlineFormField label="Action" htmlFor="audit-action">
+            <Input id="audit-action" value={draft.action} onChange={(event) => setDraft({ ...draft, action: event.target.value })} placeholder="create, update, submit…" maxLength={64} />
+          </InlineFormField>
+          <InlineFormField label="Resource" htmlFor="audit-resource">
+            <Input id="audit-resource" value={draft.resource} onChange={(event) => setDraft({ ...draft, resource: event.target.value })} placeholder="SalesInvoice" maxLength={128} />
+          </InlineFormField>
+          <InlineFormField label="Document" htmlFor="audit-document">
+            <Input id="audit-document" value={draft.document} onChange={(event) => setDraft({ ...draft, document: event.target.value })} placeholder="Document name" maxLength={160} />
+          </InlineFormField>
+          <InlineFormField label="From date" htmlFor="audit-from-date">
+            <Input id="audit-from-date" type="date" value={draft.from} onChange={(event) => setDraft({ ...draft, from: event.target.value })} />
+          </InlineFormField>
+          <InlineFormField label="To date" htmlFor="audit-to-date">
+            <Input id="audit-to-date" type="date" value={draft.to} onChange={(event) => setDraft({ ...draft, to: event.target.value })} min={draft.from || undefined} />
+          </InlineFormField>
+          <div className="flex items-center gap-2 inline-document-wide">
             <Button type="submit"><Search size={13} /> Apply filters</Button>
             <Button type="button" variant="secondary" onClick={clearFilters}>Clear</Button>
           </div>
