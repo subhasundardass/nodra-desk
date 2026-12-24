@@ -7,8 +7,14 @@ http:
 database:
   driver: sqlite
   dsn: ./data/nodra-desk.db
+  # SQLite defaults: 1 open / 1 idle connection.
+  # PostgreSQL defaults (when omitted): 15 open / 5 idle connections.
   max_open_connections: 1
   max_idle_connections: 1
+  # PostgreSQL defaults (when omitted): 30m lifetime / 5m idle time.
+  # Zero disables the corresponding connection age limit.
+  max_connection_lifetime: 0s
+  max_connection_idle_time: 0s
   auto_migrate: true
 storage:
   driver: local
