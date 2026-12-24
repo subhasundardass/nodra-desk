@@ -10,126 +10,134 @@ import (
 	platformruntime "github.com/incurl/nodra-desk/platform/runtime"
 )
 
-// AccountingInventory creates repeatable starter master data for the Accounting
-// and Inventory modules. It deliberately does not create posted transactions,
-// company registrations, or statutory tax rates.
-func AccountingInventory(ctx context.Context, runtime DocumentRuntime) (Summary, error) {
+// AccountingInventoryRuntime exposes only the runtime operations required by
+// the starter master-data seeder.
+type AccountingInventoryRuntime interface {
+	List(context.Context, platformruntime.Request, documents.ListOptions) (documents.ListResult, error)
+	CreateWithResult(context.Context, platformruntime.Request) (string, error)
+}
+
+// AccountingInventory creates repeatable starter master data for Accounting
+// and Inventory. It does not fabricate company registrations, statutory rates,
+// opening balances, or posted transactions.
+func AccountingInventory(ctx context.Context, runtime AccountingInventoryRuntime) (Summary, error) {
 	if runtime == nil {
-		return Summary{}, errors.New("document runtime is required")
+		return Summary{}, errors.New("accounting and inventory runtime is required")
 	}
 
 	summary := Summary{}
-	create := func(doctype, name string, values map[string]any) error {
+	create := func(doctype string, filters map[string]string, values map[string]any) (string, error) {
 		request := platformruntime.Request{
 			Resource: doctype,
 			Method:   doctype + ".get",
 			Role:     "Administrator",
-			Document: name,
 		}
-		_, err := runtime.Get(ctx, request)
-		if err == nil {
+		found, err := runtime.List(ctx, request, documents.ListOptions{Filters: filters, Limit: 2})
+		if err != nil {
+			return "", fmt.Errorf("check existing %s seed: %w", doctype, err)
+		}
+		if found.Total > 1 {
+			return "", fmt.Errorf("seed key for %s is not unique: %v", doctype, filters)
+		}
+		if len(found.Items) == 1 {
 			summary.Skipped++
-			return nil
-		}
-		if !errors.Is(err, documents.ErrNotFound) {
-			return fmt.Errorf("check %s %s: %w", doctype, name, err)
+			return found.Items[0].Name, nil
 		}
 		request.Method = doctype + ".create"
 		request.Values = values
-		if err := runtime.Create(ctx, request); err != nil {
-			return fmt.Errorf("create %s %s: %w", doctype, name, err)
+		name, err := runtime.CreateWithResult(ctx, request)
+		if err != nil {
+			return "", fmt.Errorf("create %s seed: %w", doctype, err)
 		}
 		summary.Created++
-		return nil
+		return name, nil
 	}
 
-	// Chart of accounts: parent groups are created before their children.
 	groups := []struct {
-		name, title, root, parent string
+		key, title, root, parent string
 	}{
-		{"AG-ASSETS", "Assets", "Asset", ""},
-		{"AG-CURRENT-ASSETS", "Current Assets", "Asset", "AG-ASSETS"},
-		{"AG-CASH-BANK", "Cash and Bank", "Asset", "AG-CURRENT-ASSETS"},
-		{"AG-RECEIVABLES", "Accounts Receivable", "Asset", "AG-CURRENT-ASSETS"},
-		{"AG-STOCK", "Stock in Hand", "Asset", "AG-CURRENT-ASSETS"},
-		{"AG-FIXED-ASSETS", "Fixed Assets", "Asset", "AG-ASSETS"},
-		{"AG-LIABILITIES", "Liabilities", "Liability", ""},
-		{"AG-CURRENT-LIABILITIES", "Current Liabilities", "Liability", "AG-LIABILITIES"},
-		{"AG-PAYABLES", "Accounts Payable", "Liability", "AG-CURRENT-LIABILITIES"},
-		{"AG-STATUTORY", "Duties and Taxes", "Liability", "AG-CURRENT-LIABILITIES"},
-		{"AG-EQUITY", "Equity", "Equity", ""},
-		{"AG-INCOME", "Income", "Income", ""},
-		{"AG-SALES", "Sales Accounts", "Income", "AG-INCOME"},
-		{"AG-OTHER-INCOME", "Other Income", "Income", "AG-INCOME"},
-		{"AG-EXPENSES", "Expenses", "Expense", ""},
-		{"AG-DIRECT-EXPENSES", "Direct Expenses", "Expense", "AG-EXPENSES"},
-		{"AG-PURCHASES", "Purchase Accounts", "Expense", "AG-DIRECT-EXPENSES"},
-		{"AG-INDIRECT-EXPENSES", "Indirect Expenses", "Expense", "AG-EXPENSES"},
+		{"assets", "Assets", "Asset", ""},
+		{"current_assets", "Current Assets", "Asset", "assets"},
+		{"cash_bank", "Cash and Bank", "Asset", "current_assets"},
+		{"receivables", "Accounts Receivable", "Asset", "current_assets"},
+		{"stock", "Stock in Hand", "Asset", "current_assets"},
+		{"fixed_assets", "Fixed Assets", "Asset", "assets"},
+		{"liabilities", "Liabilities", "Liability", ""},
+		{"current_liabilities", "Current Liabilities", "Liability", "liabilities"},
+		{"payables", "Accounts Payable", "Liability", "current_liabilities"},
+		{"statutory", "Duties and Taxes", "Liability", "current_liabilities"},
+		{"equity", "Equity", "Equity", ""},
+		{"income", "Income", "Income", ""},
+		{"sales", "Sales Accounts", "Income", "income"},
+		{"other_income", "Other Income", "Income", "income"},
+		{"expenses", "Expenses", "Expense", ""},
+		{"direct_expenses", "Direct Expenses", "Expense", "expenses"},
+		{"purchases", "Purchase Accounts", "Expense", "direct_expenses"},
+		{"indirect_expenses", "Indirect Expenses", "Expense", "expenses"},
 	}
+	groupNames := make(map[string]string, len(groups))
 	for _, group := range groups {
-		values := map[string]any{
-			"group_name": group.title, "root_type": group.root,
-			"is_group": true, "affects_gross_profit": false,
-		}
+		values := map[string]any{"group_name": group.title, "root_type": group.root, "is_group": true}
 		if group.parent != "" {
-			values["parent_group"] = group.parent
+			values["parent_group"] = groupNames[group.parent]
 		}
-		if err := create("AccountGroup", group.name, values); err != nil {
+		name, err := create("AccountGroup", map[string]string{"group_name": group.title}, values)
+		if err != nil {
 			return summary, err
 		}
+		groupNames[group.key] = name
 	}
 
 	ledgers := []struct {
-		name, title, group, accountType, normal string
+		key, title, group, accountType, normal string
 	}{
-		{"LED-CASH", "Cash", "AG-CASH-BANK", "Asset", "Debit"},
-		{"LED-BANK", "Main Bank", "AG-CASH-BANK", "Asset", "Debit"},
-		{"LED-DEBTORS", "Sundry Debtors", "AG-RECEIVABLES", "Asset", "Debit"},
-		{"LED-STOCK", "Stock in Hand", "AG-STOCK", "Asset", "Debit"},
-		{"LED-FIXED-ASSETS", "Fixed Assets", "AG-FIXED-ASSETS", "Asset", "Debit"},
-		{"LED-CREDITORS", "Sundry Creditors", "AG-PAYABLES", "Liability", "Credit"},
-		{"LED-OUTPUT-TAX", "Output GST Payable", "AG-STATUTORY", "Liability", "Credit"},
-		{"LED-INPUT-TAX", "Input GST Credit", "AG-CURRENT-ASSETS", "Asset", "Debit"},
-		{"LED-TDS-PAYABLE", "TDS Payable", "AG-STATUTORY", "Liability", "Credit"},
-		{"LED-TCS-PAYABLE", "TCS Payable", "AG-STATUTORY", "Liability", "Credit"},
-		{"LED-CAPITAL", "Owner Capital", "AG-EQUITY", "Equity", "Credit"},
-		{"LED-SALES", "Sales", "AG-SALES", "Income", "Credit"},
-		{"LED-OTHER-INCOME", "Other Income", "AG-OTHER-INCOME", "Income", "Credit"},
-		{"LED-PURCHASES", "Purchases", "AG-PURCHASES", "Expense", "Debit"},
-		{"LED-COGS", "Cost of Goods Sold", "AG-DIRECT-EXPENSES", "Expense", "Debit"},
-		{"LED-FREIGHT", "Freight and Carriage", "AG-DIRECT-EXPENSES", "Expense", "Debit"},
-		{"LED-OFFICE-EXP", "Office Expenses", "AG-INDIRECT-EXPENSES", "Expense", "Debit"},
+		{"cash", "Cash", "cash_bank", "Asset", "Debit"},
+		{"bank", "Main Bank", "cash_bank", "Asset", "Debit"},
+		{"debtors", "Sundry Debtors", "receivables", "Asset", "Debit"},
+		{"stock", "Stock in Hand", "stock", "Asset", "Debit"},
+		{"fixed_assets", "Fixed Assets", "fixed_assets", "Asset", "Debit"},
+		{"creditors", "Sundry Creditors", "payables", "Liability", "Credit"},
+		{"output_gst", "Output GST Payable", "statutory", "Liability", "Credit"},
+		{"input_gst", "Input GST Credit", "current_assets", "Asset", "Debit"},
+		{"tds", "TDS Payable", "statutory", "Liability", "Credit"},
+		{"tcs", "TCS Payable", "statutory", "Liability", "Credit"},
+		{"capital", "Owner Capital", "equity", "Equity", "Credit"},
+		{"sales", "Sales", "sales", "Income", "Credit"},
+		{"other_income", "Other Income", "other_income", "Income", "Credit"},
+		{"purchases", "Purchases", "purchases", "Expense", "Debit"},
+		{"cogs", "Cost of Goods Sold", "direct_expenses", "Expense", "Debit"},
+		{"freight", "Freight and Carriage", "direct_expenses", "Expense", "Debit"},
+		{"office_expenses", "Office Expenses", "indirect_expenses", "Expense", "Debit"},
 	}
+	ledgerNames := make(map[string]string, len(ledgers))
 	for _, ledger := range ledgers {
-		if err := create("AccountLedger", ledger.name, map[string]any{
-			"ledger_name": ledger.title, "account_group": ledger.group,
+		name, err := create("AccountLedger", map[string]string{"ledger_name": ledger.title}, map[string]any{
+			"ledger_name": ledger.title, "account_group": groupNames[ledger.group],
 			"account_type": ledger.accountType, "normal_balance": ledger.normal,
 			"opening_balance": 0, "opening_balance_side": ledger.normal,
 			"party_type": "None", "is_bill_wise": false,
 			"is_reconciliation_enabled": false, "is_active": true,
-		}); err != nil {
+		})
+		if err != nil {
 			return summary, err
 		}
+		ledgerNames[ledger.key] = name
 	}
 
-	if err := create("CostCenter", "CC-MAIN", map[string]any{
+	if _, err := create("CostCenter", map[string]string{"cost_center_name": "Main Cost Center"}, map[string]any{
 		"cost_center_name": "Main Cost Center", "is_group": false, "is_active": true,
 	}); err != nil {
 		return summary, err
 	}
 
-	voucherTypes := []struct{ name, title, category, prefix string }{
-		{"VT-JOURNAL", "Journal", "Journal", "JV"},
-		{"VT-PAYMENT", "Payment", "Payment", "PAY"},
-		{"VT-RECEIPT", "Receipt", "Receipt", "REC"},
-		{"VT-CONTRA", "Contra", "Contra", "CON"},
-		{"VT-SALES", "Sales", "Sales", "SAL"},
-		{"VT-PURCHASE", "Purchase", "Purchase", "PUR"},
-		{"VT-DEBIT-NOTE", "Debit Note", "Debit Note", "DN"},
-		{"VT-CREDIT-NOTE", "Credit Note", "Credit Note", "CN"},
+	voucherTypes := []struct{ title, category, prefix string }{
+		{"Journal", "Journal", "JV"}, {"Payment", "Payment", "PAY"},
+		{"Receipt", "Receipt", "REC"}, {"Contra", "Contra", "CON"},
+		{"Sales", "Sales", "SAL"}, {"Purchase", "Purchase", "PUR"},
+		{"Debit Note", "Debit Note", "DN"}, {"Credit Note", "Credit Note", "CN"},
 	}
 	for _, voucher := range voucherTypes {
-		if err := create("VoucherType", voucher.name, map[string]any{
+		if _, err := create("VoucherType", map[string]string{"voucher_type_name": voucher.title}, map[string]any{
 			"voucher_type_name": voucher.title, "category": voucher.category,
 			"prefix": voucher.prefix, "next_number": 1, "number_width": 5, "is_active": true,
 		}); err != nil {
@@ -137,7 +145,6 @@ func AccountingInventory(ctx context.Context, runtime DocumentRuntime) (Summary,
 		}
 	}
 
-	// India financial year (April-March) and its twelve posting periods.
 	now := time.Now()
 	startYear := now.Year()
 	if now.Month() < time.April {
@@ -146,19 +153,21 @@ func AccountingInventory(ctx context.Context, runtime DocumentRuntime) (Summary,
 	start := time.Date(startYear, time.April, 1, 0, 0, 0, 0, time.UTC)
 	end := time.Date(startYear+1, time.March, 31, 0, 0, 0, 0, time.UTC)
 	fyName := fmt.Sprintf("%d-%02d", startYear, (startYear+1)%100)
-	fyID := "FY-" + fmt.Sprintf("%04d", startYear)
-	if err := create("FiscalYear", fyID, map[string]any{
+	fyID, err := create("FiscalYear", map[string]string{"year_name": fyName}, map[string]any{
 		"year_name": fyName, "start_date": start.Format("2006-01-02"),
 		"end_date": end.Format("2006-01-02"), "status": "Open", "is_current": true,
-	}); err != nil {
+	})
+	if err != nil {
 		return summary, err
 	}
 	for month := 0; month < 12; month++ {
 		periodStart := start.AddDate(0, month, 0)
 		periodEnd := periodStart.AddDate(0, 1, -1)
-		periodID := fmt.Sprintf("AP-%04d-%02d", startYear, month+1)
-		if err := create("AccountingPeriod", periodID, map[string]any{
-			"period_name": periodStart.Format("January 2006"), "fiscal_year": fyID,
+		periodName := periodStart.Format("January 2006")
+		if _, err := create("AccountingPeriod", map[string]string{
+			"period_name": periodName, "fiscal_year": fyID,
+		}, map[string]any{
+			"period_name": periodName, "fiscal_year": fyID,
 			"start_date": periodStart.Format("2006-01-02"),
 			"end_date": periodEnd.Format("2006-01-02"), "status": "Open",
 		}); err != nil {
@@ -167,82 +176,84 @@ func AccountingInventory(ctx context.Context, runtime DocumentRuntime) (Summary,
 	}
 
 	units := []struct {
-		name, title, symbol string
+		title, symbol string
 		places int
 	}{
-		{"UOM-NOS", "Numbers", "Nos", 0},
-		{"UOM-KG", "Kilogram", "kg", 3},
-		{"UOM-GRAM", "Gram", "g", 3},
-		{"UOM-TON", "Metric Tonne", "MT", 3},
-		{"UOM-LTR", "Litre", "L", 3},
-		{"UOM-MTR", "Metre", "m", 3},
-		{"UOM-BOX", "Box", "Box", 0},
-		{"UOM-BAG", "Bag", "Bag", 0},
+		{"Numbers", "Nos", 0}, {"Kilogram", "kg", 3}, {"Gram", "g", 3},
+		{"Metric Tonne", "MT", 3}, {"Litre", "L", 3}, {"Metre", "m", 3},
+		{"Box", "Box", 0}, {"Bag", "Bag", 0},
 	}
+	unitNames := make(map[string]string, len(units))
 	for _, unit := range units {
-		if err := create("UnitOfMeasure", unit.name, map[string]any{
+		name, err := create("UnitOfMeasure", map[string]string{"symbol": unit.symbol}, map[string]any{
 			"unit_name": unit.title, "symbol": unit.symbol,
 			"decimal_places": unit.places, "is_active": true,
-		}); err != nil {
+		})
+		if err != nil {
 			return summary, err
 		}
+		unitNames[unit.symbol] = name
 	}
-
 	conversions := []struct {
-		name, from, to string
+		from, to string
 		factor float64
 	}{
-		{"UOMC-GRAM-KG", "UOM-GRAM", "UOM-KG", 0.001},
-		{"UOMC-KG-GRAM", "UOM-KG", "UOM-GRAM", 1000},
-		{"UOMC-TON-KG", "UOM-TON", "UOM-KG", 1000},
-		{"UOMC-KG-TON", "UOM-KG", "UOM-TON", 0.001},
+		{"g", "kg", 0.001}, {"kg", "g", 1000},
+		{"MT", "kg", 1000}, {"kg", "MT", 0.001},
 	}
 	for _, conversion := range conversions {
-		if err := create("UnitOfMeasureConversion", conversion.name, map[string]any{
-			"from_unit": conversion.from, "to_unit": conversion.to,
+		if _, err := create("UnitOfMeasureConversion", map[string]string{
+			"from_unit": unitNames[conversion.from], "to_unit": unitNames[conversion.to],
+		}, map[string]any{
+			"from_unit": unitNames[conversion.from], "to_unit": unitNames[conversion.to],
 			"conversion_factor": conversion.factor, "is_active": true,
 		}); err != nil {
 			return summary, err
 		}
 	}
 
-	itemGroups := []struct{ name, title, parent string; group bool }{
-		{"IG-STOCK", "Stock Items", "", true},
-		{"IG-RAW", "Raw Materials", "IG-STOCK", false},
-		{"IG-FINISHED", "Finished Goods", "IG-STOCK", false},
-		{"IG-CONSUMABLES", "Consumables", "IG-STOCK", false},
+	itemGroups := []struct {
+		title, parent string
+		group bool
+	}{
+		{"Stock Items", "", true}, {"Raw Materials", "Stock Items", false},
+		{"Finished Goods", "Stock Items", false}, {"Consumables", "Stock Items", false},
 	}
 	for _, itemGroup := range itemGroups {
 		values := map[string]any{"item_group_name": itemGroup.title, "is_group": itemGroup.group, "is_active": true}
 		if itemGroup.parent != "" {
 			values["parent_item_group"] = itemGroup.parent
 		}
-		if err := create("ItemGroup", itemGroup.name, values); err != nil {
+		if _, err := create("ItemGroup", map[string]string{"item_group_name": itemGroup.title}, values); err != nil {
 			return summary, err
 		}
 	}
 
-	if err := create("Warehouse", "WH-ALL", map[string]any{
+	allWarehouses, err := create("Warehouse", map[string]string{"warehouse_name": "All Warehouses"}, map[string]any{
 		"warehouse_name": "All Warehouses", "is_group": true, "is_active": true,
-	}); err != nil {
+	})
+	if err != nil {
 		return summary, err
 	}
-	if err := create("Warehouse", "WH-MAIN", map[string]any{
-		"warehouse_name": "Main Warehouse", "parent_warehouse": "WH-ALL",
+	if _, err := create("Warehouse", map[string]string{"warehouse_name": "Main Warehouse"}, map[string]any{
+		"warehouse_name": "Main Warehouse", "parent_warehouse": allWarehouses,
 		"is_group": false, "is_active": true,
 	}); err != nil {
 		return summary, err
 	}
 
-	gstCategories := []struct{ name, title, code, treatment string; credit bool }{
-		{"GSTCAT-TAXABLE", "Taxable", "TAXABLE", "Taxable", true},
-		{"GSTCAT-EXEMPT", "Exempt", "EXEMPT", "Exempt", false},
-		{"GSTCAT-NIL", "Nil Rated", "NIL", "Nil Rated", false},
-		{"GSTCAT-ZERO", "Zero Rated", "ZERO", "Zero Rated", true},
-		{"GSTCAT-NON-GST", "Non GST", "NON-GST", "Non GST", false},
+	gstCategories := []struct {
+		title, code, treatment string
+		credit bool
+	}{
+		{"Taxable", "TAXABLE", "Taxable", true},
+		{"Exempt", "EXEMPT", "Exempt", false},
+		{"Nil Rated", "NIL", "Nil Rated", false},
+		{"Zero Rated", "ZERO", "Zero Rated", true},
+		{"Non GST", "NON-GST", "Non GST", false},
 	}
 	for _, category := range gstCategories {
-		if err := create("GSTTaxCategory", category.name, map[string]any{
+		if _, err := create("GSTTaxCategory", map[string]string{"category_code": category.code}, map[string]any{
 			"category_name": category.title, "category_code": category.code,
 			"treatment": category.treatment, "input_tax_credit_eligible": category.credit,
 			"is_active": true,
@@ -251,14 +262,14 @@ func AccountingInventory(ctx context.Context, runtime DocumentRuntime) (Summary,
 		}
 	}
 
-	taxTypes := []struct{ name, title, code, family string }{
-		{"TAX-GST", "Goods and Services Tax", "GST", "GST"},
-		{"TAX-TDS", "Tax Deducted at Source", "TDS", "TDS"},
-		{"TAX-TCS", "Tax Collected at Source", "TCS", "TCS"},
-		{"TAX-CUSTOM", "Other / Custom Tax", "CUSTOM", "Custom"},
+	taxTypes := []struct{ title, code, family string }{
+		{"Goods and Services Tax", "GST", "GST"},
+		{"Tax Deducted at Source", "TDS", "TDS"},
+		{"Tax Collected at Source", "TCS", "TCS"},
+		{"Other / Custom Tax", "CUSTOM", "Custom"},
 	}
 	for _, taxType := range taxTypes {
-		if err := create("TaxType", taxType.name, map[string]any{
+		if _, err := create("TaxType", map[string]string{"tax_code": taxType.code}, map[string]any{
 			"tax_name": taxType.title, "tax_code": taxType.code,
 			"tax_family": taxType.family, "calculation_method": "Percentage",
 			"default_rate": 0, "recoverable": false, "is_active": true,
@@ -267,5 +278,6 @@ func AccountingInventory(ctx context.Context, runtime DocumentRuntime) (Summary,
 		}
 	}
 
+	_ = ledgerNames // Keep the generated ledger references available for future seed extensions.
 	return summary, nil
 }
