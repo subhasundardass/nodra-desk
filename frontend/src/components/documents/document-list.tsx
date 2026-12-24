@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, ChevronDown, Filter, LoaderCircle, Search, X } from "lucide-react";
@@ -77,6 +77,8 @@ function statusTone(status: number): string {
 
 export function DocumentList({ doctype, fields, onOpen }: Props) {
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const filterTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [columnDrafts, setColumnDrafts] = useState<Record<string, { operator: string; value: string }>>({});
   const [openFilterColumn, setOpenFilterColumn] = useState<string | null>(null);
   const [filterMenuPosition, setFilterMenuPosition] = useState<{ top: number; left: number } | null>(null);
@@ -85,6 +87,11 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
   const [page, setPage] = useState(0);
   const pageSize = 20;
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => window.clearTimeout(timeout);
+  }, [search]);
 
   useEffect(() => {
     if (!openFilterColumn) return;
@@ -97,6 +104,13 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
       setFilterMenuPosition(null);
     }
 
+    function updatePosition() {
+      const trigger = filterTriggerRef.current;
+      if (!trigger) return;
+      const rect = trigger.getBoundingClientRect();
+      setFilterMenuPosition({ top: Math.min(rect.bottom + 4, window.innerHeight - 340), left: Math.max(8, Math.min(rect.left, window.innerWidth - 286)) });
+    }
+
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setOpenFilterColumn(null);
@@ -104,9 +118,13 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
       }
     }
 
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
     document.addEventListener("pointerdown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);
     return () => {
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
@@ -185,6 +203,7 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
           aria-expanded={openFilterColumn === fieldname}
           title={active ? `${label} is filtered` : `Sort or filter ${label}`}
           onClick={(event) => {
+            filterTriggerRef.current = event.currentTarget;
             if (openFilterColumn === fieldname) {
               setOpenFilterColumn(null);
               setFilterMenuPosition(null);
@@ -253,9 +272,9 @@ export function DocumentList({ doctype, fields, onOpen }: Props) {
   }
 
   const query = useQuery({
-    queryKey: ["documents", doctype, search, appliedFilters, sortBy, sortOrder, page],
+    queryKey: ["documents", doctype, debouncedSearch, appliedFilters, sortBy, sortOrder, page],
     queryFn: () => listDocuments(doctype, {
-      search,
+      search: debouncedSearch,
       filters: appliedFilters,
       sortBy,
       sortOrder,
