@@ -3,9 +3,22 @@ package seed
 import (
 	"context"
 	"fmt"
+
+	"github.com/incurl/nodra-desk/platform/documents"
 	"testing"
 	"time"
 )
+
+func findSeedRecord(t *testing.T, runtime *fakeRuntime, doctype, field, value string) documents.Document {
+	t.Helper()
+	for _, document := range runtime.records {
+		if document.DocType == doctype && document.Values[field] == value {
+			return document
+		}
+	}
+	t.Fatalf("missing %s seed with %s=%q", doctype, field, value)
+	return documents.Document{}
+}
 
 func TestAccountingInventoryCreatesStarterMastersAndIsIdempotent(t *testing.T) {
 	runtime := newFakeRuntime()
@@ -16,21 +29,35 @@ func TestAccountingInventoryCreatesStarterMastersAndIsIdempotent(t *testing.T) {
 	if first.Created == 0 || first.Skipped != 0 {
 		t.Fatalf("unexpected first summary: %#v", first)
 	}
-	if got := runtime.records["LED-CASH"].Values["account_group"]; got != "AG-CASH-BANK" {
-		t.Fatalf("cash ledger group = %#v", got)
+	cash := findSeedRecord(t, runtime, "AccountLedger", "ledger_name", "Cash")
+	cashGroup := findSeedRecord(t, runtime, "AccountGroup", "group_name", "Cash and Bank")
+	if cash.Values["account_group"] != cashGroup.Name {
+		t.Fatalf("cash ledger group = %#v, want %q", cash.Values["account_group"], cashGroup.Name)
 	}
+
 	now := time.Now()
 	startYear := now.Year()
-	if now.Month() < time.April { startYear-- }
-	periodID := fmt.Sprintf("AP-%04d-01", startYear)
-	if got := runtime.records[periodID].Values["fiscal_year"]; got == nil {
-		t.Fatal("accounting period should link to a fiscal year")
+	if now.Month() < time.April {
+		startYear--
 	}
-	if got := runtime.records["UOMC-KG-GRAM"].Values["conversion_factor"]; got != float64(1000) {
-		t.Fatalf("kg-to-gram conversion = %#v", got)
+	fyName := fmt.Sprintf("%d-%02d", startYear, (startYear+1)%100)
+	fiscalYear := findSeedRecord(t, runtime, "FiscalYear", "year_name", fyName)
+	period := findSeedRecord(t, runtime, "AccountingPeriod", "period_name", time.Date(startYear, time.April, 1, 0, 0, 0, 0, time.UTC).Format("January 2006"))
+	if period.Values["fiscal_year"] != fiscalYear.Name {
+		t.Fatalf("period fiscal year = %#v, want %q", period.Values["fiscal_year"], fiscalYear.Name)
 	}
-	if got := runtime.records["WH-MAIN"].Values["parent_warehouse"]; got != "WH-ALL" {
-		t.Fatalf("main warehouse parent = %#v", got)
+
+	kg := findSeedRecord(t, runtime, "UnitOfMeasure", "symbol", "kg")
+	gram := findSeedRecord(t, runtime, "UnitOfMeasure", "symbol", "g")
+	conversion := findSeedRecord(t, runtime, "UnitOfMeasureConversion", "from_unit", kg.Name)
+	if conversion.Values["to_unit"] != gram.Name || conversion.Values["conversion_factor"] != float64(1000) {
+		t.Fatalf("kg-to-gram conversion = %#v", conversion.Values)
+	}
+
+	mainWarehouse := findSeedRecord(t, runtime, "Warehouse", "warehouse_name", "Main Warehouse")
+	allWarehouses := findSeedRecord(t, runtime, "Warehouse", "warehouse_name", "All Warehouses")
+	if mainWarehouse.Values["parent_warehouse"] != allWarehouses.Name {
+		t.Fatalf("main warehouse parent = %#v", mainWarehouse.Values["parent_warehouse"])
 	}
 
 	second, err := AccountingInventory(context.Background(), runtime)
