@@ -1,0 +1,77 @@
+{
+  "name": "GSTTaxTemplate",
+  "module": "Accounting",
+  "description": "Reusable GST treatment and component calculation setup.",
+  "naming_rule": "series",
+  "naming_series": "GST-#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "template_name",
+  "search_fields": [
+    "name",
+    "template_name"
+  ],
+  "fields": [
+    {
+      "fieldname": "template_name",
+      "label": "Template Name",
+      "fieldtype": "Data",
+      "options": null,
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "tax_category",
+      "label": "GST Tax Category",
+      "fieldtype": "Link",
+      "options": "GSTTaxCategory",
+      "reqd": true
+    },
+    {
+      "fieldname": "calculation_type",
+      "label": "Calculation Type",
+      "fieldtype": "Select",
+      "options": [
+        "On Net Amount",
+        "On Quantity",
+        "Inclusive of Tax"
+      ],
+      "reqd": true,
+      "default": "On Net Amount"
+    },
+    {
+      "fieldname": "supply_type",
+      "label": "Supply Type",
+      "fieldtype": "Select",
+      "options": [
+        "Goods",
+        "Services",
+        "Both"
+      ],
+      "default": "Both"
+    },
+    {
+      "fieldname": "is_reverse_charge",
+      "label": "Reverse Charge",
+      "fieldtype": "Check",
+      "options": null,
+      "default": false
+    },
+    {
+      "fieldname": "is_active",
+      "label": "Active",
+      "fieldtype": "Check",
+      "options": null,
+      "default": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "description",
+      "label": "Description",
+      "fieldtype": "SmallText"
+    }
+  ]
+}
