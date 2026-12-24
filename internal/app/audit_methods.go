@@ -15,7 +15,7 @@ func registerAuditMethods(resources *registry.Registry, methodRegistry *methods.
 	if resources == nil || methodRegistry == nil || service == nil { return fmt.Errorf("audit method dependencies are required") }
 	if err := resources.Register(registry.Resource{Name: "Audit", Description: "Administrator audit log", Methods: []string{"Audit.list"}}); err != nil { return fmt.Errorf("register Audit resource: %w", err) }
 	return methodRegistry.Register(methods.Method{
-		Name: "Audit.list", Resource: "Audit", Description: "List audit log entries", Authenticated: true, RequiredRole: "Administrator", Action: "read",
+		Name: "Audit.list", Resource: "Audit", Description: "List audit log entries", Authenticated: true, RequiredRole: "Administrator",
 		Handler: func(ctx context.Context, call methods.Call) (any, error) {
 			values := call.Values
 			filter := platformaudit.Filter{Actor: auditString(values, "actor"), Action: auditString(values, "action"), Resource: auditString(values, "resource"), Document: auditString(values, "document"), Limit: auditIntValue(values, "limit"), Offset: auditIntValue(values, "offset")}
