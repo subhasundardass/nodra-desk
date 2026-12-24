@@ -129,5 +129,48 @@
       "reqd": true,
       "in_list_view": true
     }
-  ]
+  ],
+  "workflow": {
+    "state_field": "status",
+    "states": [
+      {
+        "state": "Draft",
+        "doc_status": 0,
+        "is_initial": true,
+        "is_final": false
+      },
+      {
+        "state": "Paid",
+        "doc_status": 51,
+        "is_initial": false,
+        "is_final": false
+      },
+      {
+        "state": "Reconciled",
+        "doc_status": 52,
+        "is_initial": false,
+        "is_final": true
+      }
+    ],
+    "transitions": [
+      {
+        "from": "Draft",
+        "action": "Record Payment",
+        "to": "Paid",
+        "roles": [
+          "System Manager",
+          "Administrator"
+        ]
+      },
+      {
+        "from": "Paid",
+        "action": "Reconcile",
+        "to": "Reconciled",
+        "roles": [
+          "System Manager",
+          "Administrator"
+        ]
+      }
+    ]
+  }
 }
