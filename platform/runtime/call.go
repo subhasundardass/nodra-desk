@@ -209,6 +209,13 @@ func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 			request.Roles = append(request.Roles, role.Name)
 			request.rolePermissions[role.Name] = append([]string(nil), role.Permissions...)
 		}
+		// Authentication establishes identity; Action additionally enforces
+		// the resource permission declared by an authenticated method.
+		if method.Action != "" {
+			if err := r.Validate(request, method.Action); err != nil {
+				return nil, err
+			}
+		}
 	} else if !method.Public {
 		if method.Action == "" {
 			return nil, errors.New("method action is required")
