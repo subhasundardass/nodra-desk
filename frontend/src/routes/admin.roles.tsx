@@ -22,8 +22,6 @@ const actions = [
   { key: "cancel", label: "Cancel" },
 ] as const;
 
-type DocTypeItem = { name: string; module: string; is_child?: boolean };
-
 function AdminRolesPage() {
   const queryClient = useQueryClient();
   const [selectedRole, setSelectedRole] = useState<string | null>(null);
@@ -191,7 +189,7 @@ function AdminRolesPage() {
                             return <tr className="erp-data-table-row" key={doctype.name}>
                               <td className="erp-data-table-cell"><span className="font-medium">{doctype.name}</span>{doctype.is_child && <span className="ml-2 text-[10px] text-muted-foreground">Child</span>}</td>
                               {actions.map((action) => <td className="erp-data-table-cell text-center" key={action.key}><input className="accent-primary" type="checkbox" aria-label={`${doctype.name} ${action.label}`} checked={permissions.includes(`${doctype.name}:${action.key}`)} onChange={(event) => toggleGrant(doctype.name, action.key, event.target.checked)} /></td>)}
-                              <td className="erp-data-table-cell text-right"><Button type="button" size="xs" variant="ghost" onClick={() => setGrants(rowGrants, rowSelected !== rowGrants.length)}>{rowSelected === rowGrants.length ? "Clear" : "All"}</Button></td>
+                              <td className="erp-data-table-cell text-right"><Button type="button" size="sm" variant="ghost" onClick={() => setGrants(rowGrants, rowSelected !== rowGrants.length)}>{rowSelected === rowGrants.length ? "Clear" : "All"}</Button></td>
                             </tr>;
                           })}</tbody>
                         </table>
