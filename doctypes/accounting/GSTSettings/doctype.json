@@ -4,15 +4,25 @@
   "description": "Company GST registration and default GST configuration.",
   "is_submittable": false,
   "is_child": false,
-  "is_single": true,
+  "is_single": false,
   "is_tree": false,
   "is_virtual": false,
   "title_field": "legal_name",
   "search_fields": [
+    "name",
+    "registration_code",
     "legal_name",
-    "gstin"
+    "gstin",
+    "state_name"
   ],
   "fields": [
+    {
+      "fieldname": "registration_code",
+      "label": "Registration Code",
+      "fieldtype": "Data",
+      "reqd": true,
+      "in_list_view": true
+    },
     {
       "fieldname": "legal_name",
       "label": "Legal Name",
@@ -91,6 +101,21 @@
       "fieldtype": "Check",
       "options": null,
       "default": true
+    },
+    {
+      "fieldname": "state_name",
+      "label": "State",
+      "fieldtype": "Data",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "warehouse",
+      "label": "Default Warehouse",
+      "fieldtype": "Link",
+      "options": "Warehouse"
     }
-  ]
+  ],
+  "naming_rule": "series",
+  "naming_series": "GST-#####"
 }
