@@ -12,10 +12,19 @@
   "title_field": "name",
   "search_fields": [
     "name",
+    "gst_registration",
     "return_type",
     "acknowledgement_number"
   ],
   "fields": [
+    {
+      "fieldname": "gst_registration",
+      "label": "GST Registration",
+      "fieldtype": "Link",
+      "options": "GSTSettings",
+      "reqd": true,
+      "in_list_view": true
+    },
     {
       "fieldname": "return_type",
       "label": "Return Type",
