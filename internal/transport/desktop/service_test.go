@@ -6,9 +6,7 @@ import (
 	"errors"
 	"testing"
 
-	"entgo.io/ent/dialect"
-	entsql "entgo.io/ent/dialect/sql"
-	"github.com/incurl/nodra-desk/ent"
+	"github.com/incurl/nodra-desk/internal/infrastructure/database"
 	platformauth "github.com/incurl/nodra-desk/platform/auth"
 	"github.com/incurl/nodra-desk/platform/metadata"
 	"github.com/incurl/nodra-desk/platform/methods"
@@ -33,48 +31,34 @@ func newTestDesktopService(
 		t.Fatalf("open test database: %v", err)
 	}
 
-	client := ent.NewClient(
-		ent.Driver(entsql.OpenDB(dialect.SQLite, sqlDB)),
-	)
-
-	if err := client.Schema.Create(ctx); err != nil {
-		_ = client.Close()
+	if err := database.MigrateFramework(ctx, sqlDB, "sqlite"); err != nil {
 		_ = sqlDB.Close()
-		t.Fatalf("create test schema: %v", err)
+		t.Fatalf("migrate test schema: %v", err)
 	}
+	t.Cleanup(func() { _ = sqlDB.Close() })
 
-	t.Cleanup(func() {
-		_ = client.Close()
-		_ = sqlDB.Close()
-	})
-
-	roleCreate := client.Role.Create().SetName(roleName)
-	if roleName == "Administrator" {
-		roleCreate.SetPermissions([]string{"TestDocument:read"})
-	}
-	role, err := roleCreate.Save(ctx)
-	if err != nil {
-		t.Fatalf("create role: %v", err)
-	}
+	permissions := "[]"
+	if roleName == "Administrator" { permissions = `["TestDocument:read"]` }
+	roleResult, err := sqlDB.ExecContext(ctx, "INSERT INTO roles (name,permissions) VALUES (?,?)", roleName, permissions)
+	if err != nil { t.Fatalf("create role: %v", err) }
+	roleID, err := roleResult.LastInsertId()
+	if err != nil { t.Fatal(err) }
 
 	password := "test-password-123"
 	passwordHash, err := platformauth.HashPassword(password)
-	if err != nil {
-		t.Fatalf("hash password: %v", err)
-	}
-
-	_, err = client.User.
-		Create().
-		SetEmail("desktop-test@example.com").
-		SetPasswordHash(passwordHash).
-		AddRoles(role).
-		Save(ctx)
-	if err != nil {
-		t.Fatalf("create user: %v", err)
+	if err != nil { t.Fatalf("hash password: %v", err) }
+	userResult, err := sqlDB.ExecContext(ctx, `INSERT INTO users
+		(name,email,phone,timezone,language,profile_image,password_hash,active,created_at)
+		VALUES ('Desktop Test','desktop-test@example.com','','UTC','en','',?,TRUE,CURRENT_TIMESTAMP)`, passwordHash)
+	if err != nil { t.Fatalf("create user: %v", err) }
+	userID, err := userResult.LastInsertId()
+	if err != nil { t.Fatal(err) }
+	if _, err := sqlDB.ExecContext(ctx, "INSERT INTO user_roles (user_id,role_id) VALUES (?,?)", userID, roleID); err != nil {
+		t.Fatalf("assign role: %v", err)
 	}
 
 	authService := platformauth.NewService(
-		platformauth.NewRepository(client),
+		platformauth.NewRepository(sqlDB, "sqlite"),
 	)
 
 	login, err := authService.Login(ctx, platformauth.LoginRequest{
@@ -90,7 +74,7 @@ func newTestDesktopService(
 		Module: "Testing",
 	})
 
-	metadataRepository := metadata.NewRepository(client)
+	metadataRepository := metadata.NewRepository(sqlDB, "sqlite")
 
 	if _, err := metadataRepository.EnsurePublished(ctx, definition); err != nil {
 		t.Fatalf("publish test DocType: %v", err)
