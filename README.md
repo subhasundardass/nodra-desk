@@ -17,14 +17,14 @@ The repository currently provides:
 | Area                         | Technology                              |
 | ---------------------------- | --------------------------------------- |
 | Backend                      | Go 1.26+                                |
-| ORM                          | Ent                                     |
+| Persistence                  | Go structs and database/sql             |
 | Databases                    | SQLite and PostgreSQL                   |
 | Desktop                      | Wails v3                                |
 | Frontend                     | React, TypeScript, Vite                 |
 | Frontend libraries           | TanStack Router, Query, Form, and Table |
 | Styling                      | Tailwind CSS and shared UI components   |
 | CLI                          | Cobra                                   |
-| Production schema migrations | Atlas SQL migrations                    |
+| Framework schema migrations  | SQL framework schema                    |
 
 The frontend is built as static assets and embedded into the desktop application. Desktop calls are exposed through generated Wails bindings; browser deployments use the Go HTTP API. Neither client contains a separate copy of the business runtime.
 
@@ -59,7 +59,7 @@ flowchart TD
     Modules --> Methods
     Modules --> Hooks
 
-    Metadata --> DB[(Ent / SQL database)]
+    Metadata --> DB[(SQL database)]
     Documents --> DB
     Jobs --> DB
 ```
@@ -72,8 +72,6 @@ flowchart TD
 │   ├── desktop/                 # Wails desktop entry point
 │   ├── server/                  # Standalone HTTP server
 │   └── nodra/                   # Nodra CLI
-├── ent/
-│   └── schema/                  # Ent system/application schemas
 ├── frontend/
 │   ├── src/
 │   │   ├── api/                 # Shared API client and resource APIs
@@ -84,7 +82,7 @@ flowchart TD
 │   ├── app/                     # Composition, runtime and module lifecycle
 │   ├── config/                  # Application configuration
 │   ├── infrastructure/
-│   │   └── database/            # Database setup and Ent repositories
+│   │   └── database/            # Database setup and SQL repositories
 │   ├── modules/                 # Application-specific modules (e.g. Jobs)
 │   └── transport/
 │       ├── desktop/             # Wails-facing adapter
@@ -474,7 +472,7 @@ Useful Make targets:
 
 | Target                  | Purpose                                             |
 | ----------------------- | --------------------------------------------------- |
-| `make generate`         | Regenerate Ent code and Wails TypeScript bindings   |
+| `make generate`         | Regenerate Wails TypeScript bindings   |
 | `make bindings`         | Regenerate Wails TypeScript bindings                |
 | `make frontend-install` | Install frontend dependencies                       |
 | `make frontend-build`   | Generate bindings and build/type-check the frontend |
