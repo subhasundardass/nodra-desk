@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { ArrowUp, CornerDownLeft, Search, X, type LucideIcon } from "lucide-react";
 import { navigationDefinition, type AppRoute, type NavigationDefinition } from "../../navigation";
 import "./global-command-window.css";
@@ -69,7 +69,7 @@ export function GlobalCommandWindow({
     if (item) onSelect(item);
   }
 
-  function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+  function handleKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
     if (event.key === "ArrowDown") {
       event.preventDefault();
       setActiveIndex((index) => Math.min(index + 1, filteredItems.length - 1));
