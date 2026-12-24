@@ -1,18 +1,34 @@
-# Database migrations
+# Database schema management
 
-Ent's `client.Schema.Create` is enabled only when `database.auto_migrate` is true. Use that setting for local development and fresh desktop databases. Production configuration must set `app.environment: production` and `database.auto_migrate: false`; startup now rejects production configuration that enables automatic schema creation.
+Nodra uses plain SQL for framework tables and its metadata-driven schema planner for physical DocType tables.
 
-Production PostgreSQL deployments should apply reviewed, versioned Atlas SQL migrations as a separate deployment step using a restricted migration identity. The application runtime must not connect as a database owner or superuser.
+## Framework tables
 
-Create a reviewed migration with Atlas after generating Ent:
+The framework schema is defined in `internal/infrastructure/database/framework_schema.go`. It creates framework tables using `CREATE TABLE IF NOT EXISTS` for SQLite and PostgreSQL. It does not drop tables, rename columns, or recreate existing tables. Existing data remains in place.
 
-```sh
-atlas migrate diff add_feature \
-  --dir "file://migrations" \
-  --to "ent://ent/schema" \
-  --dev-url "sqlite://file?mode=memory&_fk=1"
+For a new database, enable `database.auto_migrate` for local development or run the explicit database migration command:
+
+```bash
+go run ./cmd/nodra db migrate
 ```
 
-Apply migrations in a deployment job with the matching driver and a protected database URL. Do not run destructive migration files without reviewing them and preparing a verified backup. Migration execution is deliberately a separate deployment step; this project does not yet include a production migration runner or migration history service.
+For production, keep `database.auto_migrate: false` and run the explicit migration step during deployment after reviewing the target database and taking a backup.
 
-See [Production database and backup operations](../docs/operations/database-backups.md) for TLS, database roles, SQLite/PostgreSQL backup procedures, encryption, restore drills, and recovery planning.
+## DocType tables
+
+DocType metadata is stored in `doc_types` and `doc_type_revisions`. Publishing a definition stores an immutable revision; it does not immediately alter the physical database schema.
+
+After publishing, run:
+
+```bash
+go run ./cmd/nodra db migrate
+```
+
+The schema planner compares each published definition with the existing physical schema. Supported safe changes are applied. Breaking or unsupported changes are reported for manual review. Physical DocType tables use the `tbl_<doctype>` naming convention.
+
+## Data safety
+
+- Never reset a production database to apply a schema change.
+- Review the migration plan before applying schema changes.
+- Take and verify a database backup before production migrations.
+- Existing framework tables and their data are preserved by the SQL migration.
