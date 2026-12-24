@@ -128,7 +128,7 @@ func newTestRuntime(
 		t.Fatalf("register custom method: %v", err)
 	}
 
-	documentRepository := documents.NewRepository(sqlDB, dialect.SQLite)
+	documentRepository := documents.NewRepository(sqlDB, "sqlite")
 	documentService := documents.NewService(documentRepository)
 	hookRegistry := hooks.NewRegistry()
 
