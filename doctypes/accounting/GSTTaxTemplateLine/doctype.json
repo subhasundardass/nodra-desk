@@ -1,0 +1,69 @@
+{
+  "name": "GSTTaxTemplateLine",
+  "module": "Accounting",
+  "description": "Physical component line for a GST tax template.",
+  "naming_rule": "series",
+  "naming_series": "GST-#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "name",
+  "search_fields": [
+    "name",
+    "gst_tax_template",
+    "component"
+  ],
+  "fields": [
+    {
+      "fieldname": "gst_tax_template",
+      "label": "GST Tax Template",
+      "fieldtype": "Link",
+      "options": "GSTTaxTemplate",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "line_number",
+      "label": "Line Number",
+      "fieldtype": "Int",
+      "options": null,
+      "reqd": true
+    },
+    {
+      "fieldname": "component",
+      "label": "Tax Component",
+      "fieldtype": "Select",
+      "options": [
+        "CGST",
+        "SGST",
+        "UTGST",
+        "IGST",
+        "CESS"
+      ],
+      "reqd": true
+    },
+    {
+      "fieldname": "rate",
+      "label": "Rate (%)",
+      "fieldtype": "Float",
+      "options": null,
+      "precision": 2,
+      "reqd": true
+    },
+    {
+      "fieldname": "ledger",
+      "label": "Tax Ledger",
+      "fieldtype": "Link",
+      "options": "AccountLedger"
+    },
+    {
+      "fieldname": "is_input_credit",
+      "label": "Input Tax Credit",
+      "fieldtype": "Check",
+      "options": null,
+      "default": true
+    }
+  ]
+}
