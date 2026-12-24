@@ -36,7 +36,7 @@ Originally compared a proposed definition with the current published revision an
 
 ## Historical metadata notes
 
-The original Phase 1 implementation supported DocType properties for identity, naming, lifecycle flags, title/search fields, fields, workflow metadata, and permissions. The built-in field types are now documented in [Metadata architecture](architecture/metadata.md).
+DocType metadata supports identity, naming, lifecycle flags, title/search fields, fields, and workflow metadata. Access permissions are managed separately through Role.Permissions. The built-in field types are now documented in [Metadata architecture](architecture/metadata.md).
 
 Metadata publication and DocType schema synchronization are separate operations. See [Storage architecture](architecture/storage.md) for the current storage contract.
 
