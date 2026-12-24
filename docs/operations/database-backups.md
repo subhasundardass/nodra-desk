@@ -11,7 +11,7 @@ NODRA_DESK_APP_ENVIRONMENT=production
 NODRA_DESK_DATABASE_AUTO_MIGRATE=false
 ```
 
-Production startup now rejects automatic Ent schema creation. Apply reviewed, versioned migrations as a separate deployment step using a restricted migration identity. The application must not run as a database owner or superuser.
+Production startup rejects automatic framework SQL schema creation. Keep `database.auto_migrate: false` in production and run `nodra db migrate` as an explicit deployment step after reviewing the plan and verifying a backup. The application must not run as a database owner or superuser.
 
 ### PostgreSQL
 
