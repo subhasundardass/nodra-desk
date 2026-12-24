@@ -30,6 +30,8 @@ type Method struct {
 	Name          string
 	Resource      string
 	Description   string
+	// Action is the resource permission required by this method (read/create/update/delete/submit/cancel).
+	// For authenticated methods, the runtime enforces it after loading trusted session roles.
 	Action        string
 	Handler       Handler
 }
