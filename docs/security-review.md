@@ -19,7 +19,7 @@ This document separates protections visible in the code from controls that still
 - Profile updates reject inactive accounts at the authentication service layer.
 - HTTP server defaults now include read-header, read, write, and idle timeouts plus a 32 KiB maximum header size.
 - Unit tests cover login throttling, allowlist behavior, HTTP security headers, and the desktop asset CSP/security headers.
-- Production configuration rejects automatic Ent schema migration, in-memory SQLite databases, and PostgreSQL TCP DSNs that do not use `sslmode=verify-full`.
+- Production configuration rejects automatic framework SQL schema creation, in-memory SQLite databases, and PostgreSQL TCP DSNs that do not use `sslmode=verify-full`.
 - Production SQLite startup rejects symlink/special-file database paths, verifies the parent directory grants no group/other permissions, and restricts the database file to mode `0600`.
 - Production local artifact storage must be a real directory with no group/other permissions; symlink paths are rejected.
 - Production database backup, encryption, and restore procedures are documented in `docs/operations/database-backups.md`; these procedures still require deployment-specific implementation and restore drills.
