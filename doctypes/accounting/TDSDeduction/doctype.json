@@ -1,0 +1,137 @@
+{
+  "name": "TDSDeduction",
+  "module": "Accounting",
+  "description": "TDS deduction transaction linked to supplier/party invoice and payment.",
+  "naming_rule": "series",
+  "naming_series": "TDS-#####",
+  "is_submittable": true,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "name",
+  "search_fields": [
+    "name",
+    "source_voucher",
+    "party_ledger"
+  ],
+  "fields": [
+    {
+      "fieldname": "deduction_date",
+      "label": "Deduction Date",
+      "fieldtype": "Date",
+      "options": null,
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "tds_category",
+      "label": "TDS Category",
+      "fieldtype": "Link",
+      "options": "TDSCategory",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "party_ledger",
+      "label": "Party Ledger",
+      "fieldtype": "Link",
+      "options": "AccountLedger",
+      "reqd": true
+    },
+    {
+      "fieldname": "source_voucher_type",
+      "label": "Source Voucher Type",
+      "fieldtype": "Select",
+      "options": [
+        "PurchaseVoucher",
+        "PaymentVoucher",
+        "JournalVoucher",
+        "Other"
+      ],
+      "reqd": true
+    },
+    {
+      "fieldname": "source_voucher",
+      "label": "Source Voucher",
+      "fieldtype": "Data",
+      "options": null,
+      "reqd": true
+    },
+    {
+      "fieldname": "invoice_reference",
+      "label": "Invoice Reference",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "base_amount",
+      "label": "TDS Base Amount",
+      "fieldtype": "Currency",
+      "options": null,
+      "precision": 2,
+      "reqd": true
+    },
+    {
+      "fieldname": "threshold_considered",
+      "label": "Threshold Considered",
+      "fieldtype": "Currency",
+      "options": null,
+      "precision": 2,
+      "default": 0
+    },
+    {
+      "fieldname": "tds_rate",
+      "label": "TDS Rate (%)",
+      "fieldtype": "Float",
+      "options": null,
+      "precision": 2,
+      "reqd": true
+    },
+    {
+      "fieldname": "tds_amount",
+      "label": "TDS Amount",
+      "fieldtype": "Currency",
+      "options": null,
+      "precision": 2,
+      "reqd": true
+    },
+    {
+      "fieldname": "pan_available",
+      "label": "PAN Available",
+      "fieldtype": "Check",
+      "options": null,
+      "default": true
+    },
+    {
+      "fieldname": "posting_voucher",
+      "label": "Posting Journal Voucher",
+      "fieldtype": "Link",
+      "options": "JournalVoucher"
+    },
+    {
+      "fieldname": "challan",
+      "label": "TDS Challan",
+      "fieldtype": "Link",
+      "options": "TDSChallan"
+    },
+    {
+      "fieldname": "deduction_status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "options": [
+        "Pending",
+        "Posted",
+        "Deposited",
+        "Reversed"
+      ],
+      "default": "Pending",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "remarks",
+      "label": "Remarks",
+      "fieldtype": "SmallText"
+    }
+  ]
+}
