@@ -1,0 +1,86 @@
+{
+  "name": "JournalVoucher",
+  "module": "Accounting",
+  "description": "Double-entry journal voucher header; posting must create balanced ledger entries.",
+  "naming_rule": "series",
+  "naming_series": "JV-YY-#####",
+  "is_submittable": true,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "voucher_date",
+  "search_fields": [
+    "name",
+    "reference_number",
+    "narration"
+  ],
+  "fields": [
+    {
+      "fieldname": "voucher_date",
+      "label": "Voucher Date",
+      "fieldtype": "Date",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "voucher_type",
+      "label": "Voucher Type",
+      "fieldtype": "Link",
+      "options": "VoucherType",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "fiscal_year",
+      "label": "Fiscal Year",
+      "fieldtype": "Link",
+      "options": "FiscalYear",
+      "reqd": true
+    },
+    {
+      "fieldname": "accounting_period",
+      "label": "Accounting Period",
+      "fieldtype": "Link",
+      "options": "AccountingPeriod",
+      "reqd": true
+    },
+    {
+      "fieldname": "reference_number",
+      "label": "Reference Number",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "reference_date",
+      "label": "Reference Date",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "narration",
+      "label": "Narration",
+      "fieldtype": "SmallText"
+    },
+    {
+      "fieldname": "total_debit",
+      "label": "Total Debit",
+      "fieldtype": "Currency",
+      "precision": 2,
+      "default": 0,
+      "read_only": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "total_credit",
+      "label": "Total Credit",
+      "fieldtype": "Currency",
+      "precision": 2,
+      "default": 0,
+      "read_only": true
+    },
+    {
+      "fieldname": "remarks",
+      "label": "Remarks",
+      "fieldtype": "SmallText"
+    }
+  ]
+}

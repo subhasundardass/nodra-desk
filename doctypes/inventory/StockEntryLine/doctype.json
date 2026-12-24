@@ -1,0 +1,106 @@
+{
+  "name": "StockEntryLine",
+  "module": "Inventory",
+  "description": "Physical stock entry line with item, warehouse, quantity and valuation details.",
+  "naming_rule": "series",
+  "naming_series": "STL-#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "stock_entry",
+  "search_fields": [
+    "name",
+    "stock_entry",
+    "item"
+  ],
+  "fields": [
+    {
+      "fieldname": "stock_entry",
+      "label": "Stock Entry",
+      "fieldtype": "Link",
+      "options": "StockEntry",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "line_number",
+      "label": "Line Number",
+      "fieldtype": "Int",
+      "reqd": true
+    },
+    {
+      "fieldname": "item",
+      "label": "Item",
+      "fieldtype": "Link",
+      "options": "InventoryItem",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "source_warehouse",
+      "label": "Source Warehouse",
+      "fieldtype": "Link",
+      "options": "Warehouse"
+    },
+    {
+      "fieldname": "target_warehouse",
+      "label": "Target Warehouse",
+      "fieldtype": "Link",
+      "options": "Warehouse"
+    },
+    {
+      "fieldname": "quantity",
+      "label": "Quantity",
+      "fieldtype": "Float",
+      "precision": 6,
+      "reqd": true
+    },
+    {
+      "fieldname": "unit_of_measure",
+      "label": "Unit of Measure",
+      "fieldtype": "Link",
+      "options": "UnitOfMeasure",
+      "reqd": true
+    },
+    {
+      "fieldname": "conversion_factor",
+      "label": "Conversion Factor",
+      "fieldtype": "Float",
+      "precision": 6,
+      "default": 1
+    },
+    {
+      "fieldname": "stock_quantity",
+      "label": "Stock Quantity",
+      "fieldtype": "Float",
+      "precision": 6,
+      "reqd": true
+    },
+    {
+      "fieldname": "rate",
+      "label": "Rate",
+      "fieldtype": "Currency",
+      "precision": 2,
+      "reqd": true
+    },
+    {
+      "fieldname": "value",
+      "label": "Value",
+      "fieldtype": "Currency",
+      "precision": 2,
+      "reqd": true
+    },
+    {
+      "fieldname": "batch_number",
+      "label": "Batch Number",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "remarks",
+      "label": "Remarks",
+      "fieldtype": "SmallText"
+    }
+  ]
+}

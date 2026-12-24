@@ -1,0 +1,59 @@
+{
+  "name": "FiscalYear",
+  "module": "Accounting",
+  "description": "Financial year defining accounting start and end dates.",
+  "naming_rule": "series",
+  "naming_series": "FY-#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "year_name",
+  "search_fields": [
+    "name",
+    "year_name"
+  ],
+  "fields": [
+    {
+      "fieldname": "year_name",
+      "label": "Year Name",
+      "fieldtype": "Data",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "start_date",
+      "label": "Start Date",
+      "fieldtype": "Date",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "end_date",
+      "label": "End Date",
+      "fieldtype": "Date",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "options": [
+        "Open",
+        "Closed"
+      ],
+      "default": "Open",
+      "reqd": true,
+      "in_list_view": true,
+      "in_standard_filter": true
+    },
+    {
+      "fieldname": "is_current",
+      "label": "Current Financial Year",
+      "fieldtype": "Check",
+      "default": false
+    }
+  ]
+}

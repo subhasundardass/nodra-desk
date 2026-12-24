@@ -1,0 +1,111 @@
+{
+  "name": "SalesVoucherLine",
+  "module": "Accounting",
+  "description": "Physical sales voucher line with item, quantity, rate, tax and income ledger.",
+  "naming_rule": "series",
+  "naming_series": "SVL-#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "sales_voucher",
+  "search_fields": [
+    "name",
+    "sales_voucher",
+    "item"
+  ],
+  "fields": [
+    {
+      "fieldname": "sales_voucher",
+      "label": "Sales Voucher",
+      "fieldtype": "Link",
+      "options": "SalesVoucher",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "line_number",
+      "label": "Line Number",
+      "fieldtype": "Int",
+      "reqd": true
+    },
+    {
+      "fieldname": "item",
+      "label": "Item",
+      "fieldtype": "Link",
+      "options": "InventoryItem",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "warehouse",
+      "label": "Warehouse",
+      "fieldtype": "Link",
+      "options": "Warehouse",
+      "reqd": true
+    },
+    {
+      "fieldname": "quantity",
+      "label": "Quantity",
+      "fieldtype": "Float",
+      "precision": 6,
+      "reqd": true
+    },
+    {
+      "fieldname": "unit_of_measure",
+      "label": "Unit of Measure",
+      "fieldtype": "Link",
+      "options": "UnitOfMeasure",
+      "reqd": true
+    },
+    {
+      "fieldname": "conversion_factor",
+      "label": "Conversion Factor",
+      "fieldtype": "Float",
+      "precision": 6,
+      "default": 1
+    },
+    {
+      "fieldname": "rate",
+      "label": "Rate",
+      "fieldtype": "Currency",
+      "precision": 2,
+      "reqd": true
+    },
+    {
+      "fieldname": "amount",
+      "label": "Amount",
+      "fieldtype": "Currency",
+      "precision": 2,
+      "reqd": true
+    },
+    {
+      "fieldname": "income_ledger",
+      "label": "Income Ledger",
+      "fieldtype": "Link",
+      "options": "AccountLedger",
+      "reqd": true
+    },
+    {
+      "fieldname": "tax_rate",
+      "label": "Tax Rate (%)",
+      "fieldtype": "Float",
+      "precision": 6,
+      "default": 0
+    },
+    {
+      "fieldname": "tax_amount",
+      "label": "Tax Amount",
+      "fieldtype": "Currency",
+      "precision": 2,
+      "default": 0
+    },
+    {
+      "fieldname": "cost_center",
+      "label": "Cost Center",
+      "fieldtype": "Link",
+      "options": "CostCenter"
+    }
+  ]
+}

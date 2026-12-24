@@ -1,0 +1,74 @@
+{
+  "name": "JournalVoucherLine",
+  "module": "Accounting",
+  "description": "Physical journal voucher line linked to its journal voucher.",
+  "naming_rule": "series",
+  "naming_series": "JVL-#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "journal_voucher",
+  "search_fields": [
+    "name",
+    "journal_voucher",
+    "ledger"
+  ],
+  "fields": [
+    {
+      "fieldname": "journal_voucher",
+      "label": "Journal Voucher",
+      "fieldtype": "Link",
+      "options": "JournalVoucher",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "line_number",
+      "label": "Line Number",
+      "fieldtype": "Int",
+      "reqd": true
+    },
+    {
+      "fieldname": "ledger",
+      "label": "Ledger",
+      "fieldtype": "Link",
+      "options": "AccountLedger",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "debit",
+      "label": "Debit",
+      "fieldtype": "Currency",
+      "precision": 2,
+      "default": 0,
+      "reqd": true
+    },
+    {
+      "fieldname": "credit",
+      "label": "Credit",
+      "fieldtype": "Currency",
+      "precision": 2,
+      "default": 0,
+      "reqd": true
+    },
+    {
+      "fieldname": "cost_center",
+      "label": "Cost Center",
+      "fieldtype": "Link",
+      "options": "CostCenter"
+    },
+    {
+      "fieldname": "reference_number",
+      "label": "Reference Number",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "narration",
+      "label": "Narration",
+      "fieldtype": "SmallText"
+    }
+  ]
+}

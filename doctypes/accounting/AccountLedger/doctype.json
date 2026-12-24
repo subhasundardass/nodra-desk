@@ -1,0 +1,137 @@
+{
+  "name": "AccountLedger",
+  "module": "Accounting",
+  "description": "General ledger account with opening balance and party/reconciliation settings.",
+  "naming_rule": "series",
+  "naming_series": "LED-#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "ledger_name",
+  "search_fields": [
+    "name",
+    "ledger_name",
+    "party_name",
+    "gstin"
+  ],
+  "fields": [
+    {
+      "fieldname": "ledger_name",
+      "label": "Ledger Name",
+      "fieldtype": "Data",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "account_group",
+      "label": "Account Group",
+      "fieldtype": "Link",
+      "options": "AccountGroup",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "account_type",
+      "label": "Account Type",
+      "fieldtype": "Select",
+      "options": [
+        "Asset",
+        "Liability",
+        "Equity",
+        "Income",
+        "Expense"
+      ],
+      "reqd": true,
+      "in_list_view": true,
+      "in_standard_filter": true
+    },
+    {
+      "fieldname": "normal_balance",
+      "label": "Normal Balance",
+      "fieldtype": "Select",
+      "options": [
+        "Debit",
+        "Credit"
+      ],
+      "reqd": true,
+      "default": "Debit"
+    },
+    {
+      "fieldname": "opening_balance",
+      "label": "Opening Balance",
+      "fieldtype": "Currency",
+      "precision": 2,
+      "default": 0
+    },
+    {
+      "fieldname": "opening_balance_side",
+      "label": "Opening Balance Side",
+      "fieldtype": "Select",
+      "options": [
+        "Debit",
+        "Credit"
+      ],
+      "default": "Debit"
+    },
+    {
+      "fieldname": "opening_balance_date",
+      "label": "Opening Balance Date",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "party_type",
+      "label": "Party Type",
+      "fieldtype": "Select",
+      "options": [
+        "None",
+        "Customer",
+        "Supplier",
+        "Employee",
+        "Bank"
+      ],
+      "default": "None"
+    },
+    {
+      "fieldname": "party_name",
+      "label": "Party Name",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "gstin",
+      "label": "GSTIN",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "pan",
+      "label": "PAN",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "is_bill_wise",
+      "label": "Maintain Bill-wise Details",
+      "fieldtype": "Check",
+      "default": false
+    },
+    {
+      "fieldname": "credit_days",
+      "label": "Credit Days",
+      "fieldtype": "Int",
+      "default": 0
+    },
+    {
+      "fieldname": "is_reconciliation_enabled",
+      "label": "Enable Reconciliation",
+      "fieldtype": "Check",
+      "default": false
+    },
+    {
+      "fieldname": "is_active",
+      "label": "Active",
+      "fieldtype": "Check",
+      "default": true,
+      "in_list_view": true
+    }
+  ]
+}

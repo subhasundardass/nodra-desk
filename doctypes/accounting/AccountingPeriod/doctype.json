@@ -1,0 +1,59 @@
+{
+  "name": "AccountingPeriod",
+  "module": "Accounting",
+  "description": "Posting period within a financial year.",
+  "naming_rule": "series",
+  "naming_series": "AP-#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "period_name",
+  "search_fields": [
+    "name",
+    "period_name"
+  ],
+  "fields": [
+    {
+      "fieldname": "period_name",
+      "label": "Period Name",
+      "fieldtype": "Data",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "fiscal_year",
+      "label": "Fiscal Year",
+      "fieldtype": "Link",
+      "options": "FiscalYear",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "start_date",
+      "label": "Start Date",
+      "fieldtype": "Date",
+      "reqd": true
+    },
+    {
+      "fieldname": "end_date",
+      "label": "End Date",
+      "fieldtype": "Date",
+      "reqd": true
+    },
+    {
+      "fieldname": "status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "options": [
+        "Open",
+        "Closed"
+      ],
+      "default": "Open",
+      "reqd": true,
+      "in_list_view": true,
+      "in_standard_filter": true
+    }
+  ]
+}

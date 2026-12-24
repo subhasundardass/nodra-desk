@@ -1,0 +1,71 @@
+{
+  "name": "VoucherType",
+  "module": "Accounting",
+  "description": "Voucher type configuration for numbering and transaction classification.",
+  "naming_rule": "series",
+  "naming_series": "VT-#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "voucher_type_name",
+  "search_fields": [
+    "name",
+    "voucher_type_name",
+    "category"
+  ],
+  "fields": [
+    {
+      "fieldname": "voucher_type_name",
+      "label": "Voucher Type Name",
+      "fieldtype": "Data",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "category",
+      "label": "Category",
+      "fieldtype": "Select",
+      "options": [
+        "Journal",
+        "Payment",
+        "Receipt",
+        "Contra",
+        "Sales",
+        "Purchase",
+        "Debit Note",
+        "Credit Note"
+      ],
+      "reqd": true,
+      "in_list_view": true,
+      "in_standard_filter": true
+    },
+    {
+      "fieldname": "prefix",
+      "label": "Number Prefix",
+      "fieldtype": "Data",
+      "reqd": true
+    },
+    {
+      "fieldname": "next_number",
+      "label": "Next Number",
+      "fieldtype": "Int",
+      "default": 1,
+      "reqd": true
+    },
+    {
+      "fieldname": "number_width",
+      "label": "Number Width",
+      "fieldtype": "Int",
+      "default": 5
+    },
+    {
+      "fieldname": "is_active",
+      "label": "Active",
+      "fieldtype": "Check",
+      "default": true,
+      "in_list_view": true
+    }
+  ]
+}

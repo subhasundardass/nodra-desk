@@ -1,0 +1,101 @@
+{
+  "name": "SalesVoucher",
+  "module": "Accounting",
+  "description": "Sales invoice voucher header linked to customer and sales ledger accounts.",
+  "naming_rule": "series",
+  "naming_series": "SV-YY-#####",
+  "is_submittable": true,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "invoice_date",
+  "search_fields": [
+    "name",
+    "customer_ledger",
+    "external_invoice_number"
+  ],
+  "fields": [
+    {
+      "fieldname": "invoice_date",
+      "label": "Invoice Date",
+      "fieldtype": "Date",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "customer_ledger",
+      "label": "Customer Ledger",
+      "fieldtype": "Link",
+      "options": "AccountLedger",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "sales_ledger",
+      "label": "Sales Ledger",
+      "fieldtype": "Link",
+      "options": "AccountLedger",
+      "reqd": true
+    },
+    {
+      "fieldname": "fiscal_year",
+      "label": "Fiscal Year",
+      "fieldtype": "Link",
+      "options": "FiscalYear",
+      "reqd": true
+    },
+    {
+      "fieldname": "accounting_period",
+      "label": "Accounting Period",
+      "fieldtype": "Link",
+      "options": "AccountingPeriod",
+      "reqd": true
+    },
+    {
+      "fieldname": "external_invoice_number",
+      "label": "Customer Invoice Reference",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "due_date",
+      "label": "Due Date",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "place_of_supply",
+      "label": "Place of Supply",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "taxable_amount",
+      "label": "Taxable Amount",
+      "fieldtype": "Currency",
+      "precision": 2,
+      "default": 0,
+      "read_only": true
+    },
+    {
+      "fieldname": "tax_amount",
+      "label": "Tax Amount",
+      "fieldtype": "Currency",
+      "precision": 2,
+      "default": 0,
+      "read_only": true
+    },
+    {
+      "fieldname": "grand_total",
+      "label": "Grand Total",
+      "fieldtype": "Currency",
+      "precision": 2,
+      "default": 0,
+      "read_only": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "narration",
+      "label": "Narration",
+      "fieldtype": "SmallText"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "name": "ItemGroup",
+  "module": "Inventory",
+  "description": "Hierarchical grouping for stock items.",
+  "naming_rule": "series",
+  "naming_series": "IG-#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": true,
+  "is_virtual": false,
+  "title_field": "item_group_name",
+  "search_fields": [
+    "name",
+    "item_group_name"
+  ],
+  "fields": [
+    {
+      "fieldname": "item_group_name",
+      "label": "Item Group Name",
+      "fieldtype": "Data",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "parent_item_group",
+      "label": "Parent Item Group",
+      "fieldtype": "Link",
+      "options": "ItemGroup"
+    },
+    {
+      "fieldname": "is_group",
+      "label": "Is Group",
+      "fieldtype": "Check",
+      "default": false
+    },
+    {
+      "fieldname": "is_active",
+      "label": "Active",
+      "fieldtype": "Check",
+      "default": true,
+      "in_list_view": true
+    }
+  ]
+}

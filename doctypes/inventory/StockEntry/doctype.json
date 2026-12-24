@@ -1,0 +1,96 @@
+{
+  "name": "StockEntry",
+  "module": "Inventory",
+  "description": "Stock movement document for opening, receipt, issue, transfer, adjustment and physical count.",
+  "naming_rule": "series",
+  "naming_series": "STE-YY-#####",
+  "is_submittable": true,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "entry_type",
+  "search_fields": [
+    "name",
+    "reference_number",
+    "entry_type"
+  ],
+  "fields": [
+    {
+      "fieldname": "entry_type",
+      "label": "Entry Type",
+      "fieldtype": "Select",
+      "options": [
+        "Opening",
+        "Receipt",
+        "Issue",
+        "Transfer",
+        "Adjustment",
+        "Physical Count"
+      ],
+      "reqd": true,
+      "in_list_view": true,
+      "in_standard_filter": true
+    },
+    {
+      "fieldname": "posting_date",
+      "label": "Posting Date",
+      "fieldtype": "Date",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "fiscal_year",
+      "label": "Fiscal Year",
+      "fieldtype": "Link",
+      "options": "FiscalYear",
+      "reqd": true
+    },
+    {
+      "fieldname": "accounting_period",
+      "label": "Accounting Period",
+      "fieldtype": "Link",
+      "options": "AccountingPeriod",
+      "reqd": true
+    },
+    {
+      "fieldname": "source_warehouse",
+      "label": "Source Warehouse",
+      "fieldtype": "Link",
+      "options": "Warehouse"
+    },
+    {
+      "fieldname": "target_warehouse",
+      "label": "Target Warehouse",
+      "fieldtype": "Link",
+      "options": "Warehouse"
+    },
+    {
+      "fieldname": "reference_number",
+      "label": "Reference Number",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "total_value",
+      "label": "Total Value",
+      "fieldtype": "Currency",
+      "precision": 2,
+      "default": 0,
+      "read_only": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "total_quantity",
+      "label": "Total Quantity",
+      "fieldtype": "Float",
+      "precision": 6,
+      "default": 0,
+      "read_only": true
+    },
+    {
+      "fieldname": "remarks",
+      "label": "Remarks",
+      "fieldtype": "SmallText"
+    }
+  ]
+}

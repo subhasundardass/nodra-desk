@@ -1,0 +1,48 @@
+{
+  "name": "UnitOfMeasure",
+  "module": "Inventory",
+  "description": "Unit of measure master with precision settings.",
+  "naming_rule": "series",
+  "naming_series": "UOM-#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "unit_name",
+  "search_fields": [
+    "name",
+    "unit_name",
+    "symbol"
+  ],
+  "fields": [
+    {
+      "fieldname": "unit_name",
+      "label": "Unit Name",
+      "fieldtype": "Data",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "symbol",
+      "label": "Symbol",
+      "fieldtype": "Data",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "decimal_places",
+      "label": "Decimal Places",
+      "fieldtype": "Int",
+      "default": 3,
+      "reqd": true
+    },
+    {
+      "fieldname": "is_active",
+      "label": "Active",
+      "fieldtype": "Check",
+      "default": true,
+      "in_list_view": true
+    }
+  ]
+}

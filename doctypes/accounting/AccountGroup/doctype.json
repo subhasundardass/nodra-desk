@@ -1,0 +1,65 @@
+{
+  "name": "AccountGroup",
+  "module": "Accounting",
+  "description": "Hierarchical account groups for the chart of accounts.",
+  "naming_rule": "series",
+  "naming_series": "AG-#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": true,
+  "is_virtual": false,
+  "title_field": "group_name",
+  "search_fields": [
+    "name",
+    "group_name",
+    "root_type"
+  ],
+  "fields": [
+    {
+      "fieldname": "group_name",
+      "label": "Group Name",
+      "fieldtype": "Data",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "parent_group",
+      "label": "Parent Group",
+      "fieldtype": "Link",
+      "options": "AccountGroup"
+    },
+    {
+      "fieldname": "root_type",
+      "label": "Root Type",
+      "fieldtype": "Select",
+      "options": [
+        "Asset",
+        "Liability",
+        "Equity",
+        "Income",
+        "Expense"
+      ],
+      "reqd": true,
+      "in_list_view": true,
+      "in_standard_filter": true
+    },
+    {
+      "fieldname": "is_group",
+      "label": "Is Group",
+      "fieldtype": "Check",
+      "default": true
+    },
+    {
+      "fieldname": "affects_gross_profit",
+      "label": "Affects Gross Profit",
+      "fieldtype": "Check",
+      "default": false
+    },
+    {
+      "fieldname": "description",
+      "label": "Description",
+      "fieldtype": "SmallText"
+    }
+  ]
+}

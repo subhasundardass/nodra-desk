@@ -1,0 +1,50 @@
+{
+  "name": "Warehouse",
+  "module": "Inventory",
+  "description": "Physical stock location or godown with parent hierarchy.",
+  "naming_rule": "series",
+  "naming_series": "WH-#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": true,
+  "is_virtual": false,
+  "title_field": "warehouse_name",
+  "search_fields": [
+    "name",
+    "warehouse_name"
+  ],
+  "fields": [
+    {
+      "fieldname": "warehouse_name",
+      "label": "Warehouse Name",
+      "fieldtype": "Data",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "parent_warehouse",
+      "label": "Parent Warehouse",
+      "fieldtype": "Link",
+      "options": "Warehouse"
+    },
+    {
+      "fieldname": "address",
+      "label": "Address",
+      "fieldtype": "SmallText"
+    },
+    {
+      "fieldname": "is_group",
+      "label": "Is Group",
+      "fieldtype": "Check",
+      "default": false
+    },
+    {
+      "fieldname": "is_active",
+      "label": "Active",
+      "fieldtype": "Check",
+      "default": true,
+      "in_list_view": true
+    }
+  ]
+}

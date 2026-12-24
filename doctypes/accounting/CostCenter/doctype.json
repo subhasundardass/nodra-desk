@@ -1,0 +1,45 @@
+{
+  "name": "CostCenter",
+  "module": "Accounting",
+  "description": "Hierarchical cost centre for classifying accounting transactions.",
+  "naming_rule": "series",
+  "naming_series": "CC-#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": true,
+  "is_virtual": false,
+  "title_field": "cost_center_name",
+  "search_fields": [
+    "name",
+    "cost_center_name"
+  ],
+  "fields": [
+    {
+      "fieldname": "cost_center_name",
+      "label": "Cost Center Name",
+      "fieldtype": "Data",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "parent_cost_center",
+      "label": "Parent Cost Center",
+      "fieldtype": "Link",
+      "options": "CostCenter"
+    },
+    {
+      "fieldname": "is_group",
+      "label": "Is Group",
+      "fieldtype": "Check",
+      "default": false
+    },
+    {
+      "fieldname": "is_active",
+      "label": "Active",
+      "fieldtype": "Check",
+      "default": true,
+      "in_list_view": true
+    }
+  ]
+}

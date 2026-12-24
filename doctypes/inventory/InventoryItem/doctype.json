@@ -1,0 +1,90 @@
+{
+  "name": "InventoryItem",
+  "module": "Inventory",
+  "description": "Stock item master with stock unit and weighted-average valuation configuration.",
+  "naming_rule": "series",
+  "naming_series": "ITEM-#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "item_name",
+  "search_fields": [
+    "name",
+    "item_name",
+    "item_code"
+  ],
+  "fields": [
+    {
+      "fieldname": "item_name",
+      "label": "Item Name",
+      "fieldtype": "Data",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "item_code",
+      "label": "Item Code",
+      "fieldtype": "Data",
+      "in_list_view": true
+    },
+    {
+      "fieldname": "item_group",
+      "label": "Item Group",
+      "fieldtype": "Link",
+      "options": "ItemGroup",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "stock_unit",
+      "label": "Stock Unit",
+      "fieldtype": "Link",
+      "options": "UnitOfMeasure",
+      "reqd": true
+    },
+    {
+      "fieldname": "valuation_method",
+      "label": "Valuation Method",
+      "fieldtype": "Select",
+      "options": [
+        "Weighted Average"
+      ],
+      "default": "Weighted Average",
+      "reqd": true
+    },
+    {
+      "fieldname": "is_stock_item",
+      "label": "Maintain Stock",
+      "fieldtype": "Check",
+      "default": true
+    },
+    {
+      "fieldname": "standard_rate",
+      "label": "Standard Rate",
+      "fieldtype": "Currency",
+      "precision": 2,
+      "default": 0
+    },
+    {
+      "fieldname": "reorder_level",
+      "label": "Reorder Level",
+      "fieldtype": "Float",
+      "precision": 6,
+      "default": 0
+    },
+    {
+      "fieldname": "is_active",
+      "label": "Active",
+      "fieldtype": "Check",
+      "default": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "description",
+      "label": "Description",
+      "fieldtype": "SmallText"
+    }
+  ]
+}
