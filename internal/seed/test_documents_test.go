@@ -35,6 +35,40 @@ func (f *fakeRuntime) Create(_ context.Context, request platformruntime.Request)
 	return nil
 }
 
+
+func (f *fakeRuntime) List(_ context.Context, request platformruntime.Request, options documents.ListOptions) (documents.ListResult, error) {
+	items := make([]documents.Document, 0)
+	for _, document := range f.records {
+		if document.DocType != request.Resource {
+			continue
+		}
+		matches := true
+		for field, expected := range options.Filters {
+			if fmt.Sprint(document.Values[field]) != expected {
+				matches = false
+				break
+			}
+		}
+		if matches {
+			items = append(items, document)
+		}
+	}
+	total := len(items)
+	if options.Limit > 0 && len(items) > options.Limit {
+		items = items[:options.Limit]
+	}
+	return documents.ListResult{Items: items, Total: total, Limit: options.Limit, Offset: options.Offset}, nil
+}
+
+func (f *fakeRuntime) CreateWithResult(_ context.Context, request platformruntime.Request) (string, error) {
+	name := fmt.Sprintf("%s-%04d", request.Resource, len(f.records)+1)
+	request.Document = name
+	if err := f.Create(context.Background(), request); err != nil {
+		return "", err
+	}
+	return name, nil
+}
+
 func TestTestDocumentsCreatesAtLeastOneHundredAndIsIdempotent(t *testing.T) {
 	runtime := newFakeRuntime()
 	first, err := TestDocuments(context.Background(), runtime, 100)
