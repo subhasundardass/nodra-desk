@@ -87,17 +87,6 @@ func newTestDesktopService(
 	definition := metadata.Normalize(metadata.Definition{
 		Name:   "TestDocument",
 		Module: "Testing",
-		Permissions: []metadata.Permission{
-			{
-				Role:   "Administrator",
-				Read:   true,
-				Create: true,
-				Write:  true,
-				Delete: true,
-				Submit: true,
-				Cancel: true,
-			},
-		},
 	})
 
 	metadataRepository := metadata.NewRepository(client)
