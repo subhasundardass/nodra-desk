@@ -312,7 +312,7 @@ func (r *Repository) ListRoles(ctx context.Context) ([]RoleDTO, error) {
 	if err != nil { return nil, fmt.Errorf("list roles: %w", err) }
 	result := make([]RoleDTO, 0, len(records))
 	for _, record := range records {
-		result = append(result, RoleDTO{Name: record.Name, Permissions: append([]string(nil), record.Permissions...), UserCount: len(record.Edges.Users)})
+		permissions := append([]string{}, record.Permissions...)\n\t\tresult = append(result, RoleDTO{Name: record.Name, Permissions: permissions, UserCount: len(record.Edges.Users)})
 	}
 	return result, nil
 }
@@ -324,7 +324,7 @@ func (r *Repository) CreateRole(ctx context.Context, name string, permissions []
 		if ent.IsConstraintError(err) { return RoleDTO{}, ErrConflict }
 		return RoleDTO{}, fmt.Errorf("create role: %w", err)
 	}
-	return RoleDTO{Name: record.Name, Permissions: append([]string(nil), record.Permissions...)}, nil
+	return RoleDTO{Name: record.Name, Permissions: append([]string{}, record.Permissions...)}, nil
 }
 
 func (r *Repository) UpdateRolePermissions(ctx context.Context, name string, permissions []string) (RoleDTO, error) {
@@ -346,7 +346,7 @@ func (r *Repository) roleSummary(ctx context.Context, name string) (RoleDTO, err
 		if ent.IsNotFound(err) { return RoleDTO{}, ErrNotFound }
 		return RoleDTO{}, err
 	}
-	return RoleDTO{Name: record.Name, Permissions: append([]string(nil), record.Permissions...), UserCount: len(record.Edges.Users)}, nil
+	return RoleDTO{Name: record.Name, Permissions: append([]string{}, record.Permissions...), UserCount: len(record.Edges.Users)}, nil
 }
 
 func (r *Repository) DeleteRole(ctx context.Context, name string) error {
