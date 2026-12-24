@@ -5784,3 +5784,8 @@ textarea::placeholder,
 /* Keep command search beside the account dropdown in the top bar. */
 .topbar .global-command-trigger { margin-left: auto; }
 .topbar .topbar-account { margin-left: 0; }
+
+/* Standardize typography in the profile dropdown with the top-bar text scale. */
+.topbar .account-menu-heading strong { font-size: 12px; }
+.topbar .account-menu-heading small { font-size: 11px; }
+.topbar .account-menu-item { font-size: 12px; }
