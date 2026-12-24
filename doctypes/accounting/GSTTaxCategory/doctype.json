@@ -1,0 +1,68 @@
+{
+  "name": "GSTTaxCategory",
+  "module": "Accounting",
+  "description": "GST classification used to determine taxable, exempt, nil-rated and zero-rated supplies.",
+  "naming_rule": "series",
+  "naming_series": "GST-#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "category_name",
+  "search_fields": [
+    "name",
+    "category_name",
+    "category_code"
+  ],
+  "fields": [
+    {
+      "fieldname": "category_name",
+      "label": "Category Name",
+      "fieldtype": "Data",
+      "options": null,
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "category_code",
+      "label": "Category Code",
+      "fieldtype": "Data",
+      "options": null,
+      "reqd": true
+    },
+    {
+      "fieldname": "treatment",
+      "label": "GST Treatment",
+      "fieldtype": "Select",
+      "options": [
+        "Taxable",
+        "Exempt",
+        "Nil Rated",
+        "Zero Rated",
+        "Non GST"
+      ],
+      "reqd": true
+    },
+    {
+      "fieldname": "input_tax_credit_eligible",
+      "label": "Input Tax Credit Eligible",
+      "fieldtype": "Check",
+      "options": null,
+      "default": true
+    },
+    {
+      "fieldname": "description",
+      "label": "Description",
+      "fieldtype": "SmallText"
+    },
+    {
+      "fieldname": "is_active",
+      "label": "Active",
+      "fieldtype": "Check",
+      "options": null,
+      "default": true,
+      "in_list_view": true
+    }
+  ]
+}
