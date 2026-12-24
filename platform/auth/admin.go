@@ -312,7 +312,8 @@ func (r *Repository) ListRoles(ctx context.Context) ([]RoleDTO, error) {
 	if err != nil { return nil, fmt.Errorf("list roles: %w", err) }
 	result := make([]RoleDTO, 0, len(records))
 	for _, record := range records {
-		permissions := append([]string{}, record.Permissions...)\n\t\tresult = append(result, RoleDTO{Name: record.Name, Permissions: permissions, UserCount: len(record.Edges.Users)})
+		permissions := append([]string{}, record.Permissions...)
+		result = append(result, RoleDTO{Name: record.Name, Permissions: permissions, UserCount: len(record.Edges.Users)})
 	}
 	return result, nil
 }
