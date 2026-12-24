@@ -11,7 +11,7 @@
     "generate:bindings": "cd .. && wails3 generate bindings -ts -f \"-tags desktop\" ./cmd/desktop ./internal/transport/desktop"
   },
   "dependencies": {
-    "@radix-ui/react-slot": "^1.2.4",
+    "@radix-ui/react-slot": "^1.5.4",
     "@tanstack/react-form": "^1.27.7",
     "@tanstack/react-query": "^5.66.0",
     "@tanstack/react-router": "^1.170.1",
