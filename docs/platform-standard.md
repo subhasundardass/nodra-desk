@@ -223,6 +223,10 @@ Before creating a new helper, inspect the existing capability first.
 
 If a required reusable capability is genuinely missing, add it centrally, test it, document it, and then consume it from modules. Do not solve the same problem independently in multiple modules.
 
+### Current capability gaps
+
+The current repository has no shared report-definition/execution package and no universal PDF/print layout service. Do not assume these are already implemented or build a separate report engine inside each module. When a real module requires them, define the shared report inputs, authorization, result shape, export/print contract, and tests first, then add one platform implementation.
+
 ## 7. Required checks before committing
 
 Run the checks relevant to the change:
