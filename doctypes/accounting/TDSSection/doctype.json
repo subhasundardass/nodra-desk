@@ -1,0 +1,109 @@
+{
+  "name": "TDSSection",
+  "module": "Accounting",
+  "description": "Income-tax Act TDS section and applicable rate/threshold configuration.",
+  "naming_rule": "series",
+  "naming_series": "TDS-#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "section_name",
+  "search_fields": [
+    "name",
+    "section_code",
+    "section_name"
+  ],
+  "fields": [
+    {
+      "fieldname": "section_code",
+      "label": "Section Code",
+      "fieldtype": "Data",
+      "options": null,
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "section_name",
+      "label": "Section Name",
+      "fieldtype": "Data",
+      "options": null,
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "description",
+      "label": "Description",
+      "fieldtype": "SmallText"
+    },
+    {
+      "fieldname": "resident_rate",
+      "label": "Resident Rate (%)",
+      "fieldtype": "Float",
+      "options": null,
+      "precision": 2,
+      "default": 0
+    },
+    {
+      "fieldname": "non_resident_rate",
+      "label": "Non-Resident Rate (%)",
+      "fieldtype": "Float",
+      "options": null,
+      "precision": 2,
+      "default": 0
+    },
+    {
+      "fieldname": "threshold_amount",
+      "label": "Threshold Amount",
+      "fieldtype": "Currency",
+      "options": null,
+      "precision": 2,
+      "default": 0
+    },
+    {
+      "fieldname": "higher_rate_without_pan",
+      "label": "Higher Rate Without PAN (%)",
+      "fieldtype": "Float",
+      "options": null,
+      "precision": 2,
+      "default": 20
+    },
+    {
+      "fieldname": "effective_from",
+      "label": "Effective From",
+      "fieldtype": "Date",
+      "options": null,
+      "reqd": true
+    },
+    {
+      "fieldname": "effective_to",
+      "label": "Effective To",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "nature_of_payment",
+      "label": "Nature of Payment",
+      "fieldtype": "Select",
+      "options": [
+        "Contract",
+        "Professional Fees",
+        "Rent",
+        "Commission",
+        "Interest",
+        "Salary",
+        "Purchase of Goods",
+        "Other"
+      ],
+      "reqd": true
+    },
+    {
+      "fieldname": "is_active",
+      "label": "Active",
+      "fieldtype": "Check",
+      "options": null,
+      "default": true,
+      "in_list_view": true
+    }
+  ]
+}
