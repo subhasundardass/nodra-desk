@@ -1,0 +1,79 @@
+{
+  "name": "TDSCategory",
+  "module": "Accounting",
+  "description": "TDS deduction category mapped to a statutory section and payable ledger.",
+  "naming_rule": "series",
+  "naming_series": "TDS-#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "category_name",
+  "search_fields": [
+    "name",
+    "category_name"
+  ],
+  "fields": [
+    {
+      "fieldname": "category_name",
+      "label": "Category Name",
+      "fieldtype": "Data",
+      "options": null,
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "tds_section",
+      "label": "TDS Section",
+      "fieldtype": "Link",
+      "options": "TDSSection",
+      "reqd": true
+    },
+    {
+      "fieldname": "deductee_type",
+      "label": "Deductee Type",
+      "fieldtype": "Select",
+      "options": [
+        "Individual",
+        "HUF",
+        "Company",
+        "Firm",
+        "Other"
+      ],
+      "reqd": true
+    },
+    {
+      "fieldname": "deductee_residency",
+      "label": "Residency",
+      "fieldtype": "Select",
+      "options": [
+        "Resident",
+        "Non Resident"
+      ],
+      "reqd": true,
+      "default": "Resident"
+    },
+    {
+      "fieldname": "tds_payable_ledger",
+      "label": "TDS Payable Ledger",
+      "fieldtype": "Link",
+      "options": "AccountLedger",
+      "reqd": true
+    },
+    {
+      "fieldname": "expense_or_asset_ledger",
+      "label": "Default Expense/Asset Ledger",
+      "fieldtype": "Link",
+      "options": "AccountLedger"
+    },
+    {
+      "fieldname": "is_active",
+      "label": "Active",
+      "fieldtype": "Check",
+      "options": null,
+      "default": true,
+      "in_list_view": true
+    }
+  ]
+}
