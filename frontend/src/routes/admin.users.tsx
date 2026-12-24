@@ -13,6 +13,7 @@ import {
 import { getApiErrorMessage } from "../api/client";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
+import { InlineFormField } from "../components/ui/inline-form-field";
 import { WorkspaceHeader, WorkspaceSection } from "../components/ui/workspace";
 
 export const Route = createFileRoute("/admin/users")({
@@ -145,60 +146,55 @@ function AdminUsersPage() {
           {editingID !== null && <Button type="button" variant="ghost" size="sm" onClick={resetForm}>Cancel edit</Button>}
         </div>
 
-        <form onSubmit={submit} className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-          <label className="erp-form-field">
-            <span className="erp-form-field-label">Full name</span>
-            <Input required maxLength={120} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
-          </label>
-          <label className="erp-form-field">
-            <span className="erp-form-field-label">Email address</span>
-            <Input required type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
-          </label>
+        <form onSubmit={submit} className="inline-document-grid admin-users-form">
+          <InlineFormField label="Full name" htmlFor="admin-user-name" required>
+            <Input id="admin-user-name" required maxLength={120} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
+          </InlineFormField>
+          <InlineFormField label="Email address" htmlFor="admin-user-email" required>
+            <Input id="admin-user-email" required type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
+          </InlineFormField>
           {editingID === null && (
-            <label className="erp-form-field">
-              <span className="erp-form-field-label">Initial password</span>
-              <Input required type="password" minLength={8} value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} />
-            </label>
+            <InlineFormField label="Initial password" htmlFor="admin-user-password" required hint="Use at least 8 characters.">
+              <Input id="admin-user-password" required type="password" minLength={8} autoComplete="new-password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} />
+            </InlineFormField>
           )}
-          <label className="erp-form-field">
-            <span className="erp-form-field-label">Phone</span>
-            <Input value={form.phone} maxLength={32} onChange={(event) => setForm({ ...form, phone: event.target.value })} />
-          </label>
-          <label className="erp-form-field">
-            <span className="erp-form-field-label">Timezone</span>
-            <Input required value={form.timezone} placeholder="Asia/Kolkata" onChange={(event) => setForm({ ...form, timezone: event.target.value })} />
-          </label>
-          <label className="erp-form-field">
-            <span className="erp-form-field-label">Language</span>
-            <Input required value={form.language} placeholder="en" onChange={(event) => setForm({ ...form, language: event.target.value })} />
-          </label>
+          <InlineFormField label="Phone" htmlFor="admin-user-phone">
+            <Input id="admin-user-phone" type="tel" maxLength={32} value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} />
+          </InlineFormField>
+          <InlineFormField label="Timezone" htmlFor="admin-user-timezone" required hint="Use an IANA timezone, e.g. Asia/Kolkata.">
+            <Input id="admin-user-timezone" required value={form.timezone} placeholder="Asia/Kolkata" onChange={(event) => setForm({ ...form, timezone: event.target.value })} />
+          </InlineFormField>
+          <InlineFormField label="Language" htmlFor="admin-user-language" required hint="Language tag, e.g. en or en-US.">
+            <Input id="admin-user-language" required value={form.language} placeholder="en" onChange={(event) => setForm({ ...form, language: event.target.value })} />
+          </InlineFormField>
           {editingID !== null && (
-            <label className="erp-form-field">
-              <span className="erp-form-field-label">Profile image URL</span>
-              <Input type="url" value={form.profile_image} onChange={(event) => setForm({ ...form, profile_image: event.target.value })} />
-            </label>
+            <InlineFormField label="Profile image URL" htmlFor="admin-user-profile-image">
+              <Input id="admin-user-profile-image" type="url" value={form.profile_image} onChange={(event) => setForm({ ...form, profile_image: event.target.value })} />
+            </InlineFormField>
           )}
-          <label className="erp-form-field md:col-span-2 xl:col-span-1">
-            <span className="erp-form-field-label">Assigned roles</span>
+          <InlineFormField label="Assigned roles" htmlFor="admin-user-roles" required hint="Use Ctrl / Cmd to select multiple roles.">
             <select
+              id="admin-user-roles"
               multiple
+              required
               className="erp-input min-h-[88px] py-1"
               value={form.roles}
               onChange={(event) => setForm({ ...form, roles: Array.from(event.currentTarget.selectedOptions, (option) => option.value) })}
             >
               {(rolesQuery.data ?? []).map((role) => <option key={role.name} value={role.name}>{role.name}</option>)}
             </select>
-            <small className="erp-form-field-message">Use Ctrl / Cmd to select multiple roles.</small>
-          </label>
+          </InlineFormField>
           {editingID !== null && (
-            <label className="flex items-center gap-2 self-center text-xs font-medium">
-              <input type="checkbox" checked={form.active} onChange={(event) => setForm({ ...form, active: event.target.checked })} />
-              Account active
-            </label>
+            <InlineFormField label="Account active" htmlFor="admin-user-active">
+              <label className="erp-check-control">
+                <input id="admin-user-active" type="checkbox" checked={form.active} onChange={(event) => setForm({ ...form, active: event.target.checked })} />
+                Enabled
+              </label>
+            </InlineFormField>
           )}
-          {error && <p className="auth-error md:col-span-2 xl:col-span-3" role="alert">{error}</p>}
-          {success && <p className="account-profile-success md:col-span-2 xl:col-span-3" role="status"><CheckCircle2 size={14} /> {success}</p>}
-          <div className="flex items-center gap-2 md:col-span-2 xl:col-span-3">
+          {error && <p className="auth-error inline-document-wide" role="alert">{error}</p>}
+          {success && <p className="account-profile-success inline-document-wide" role="status"><CheckCircle2 size={14} /> {success}</p>}
+          <div className="flex items-center gap-2 inline-document-wide">
             <Button type="submit" disabled={saveUser.isPending || rolesQuery.isLoading || !form.name.trim() || !form.email.trim() || form.roles.length === 0}>
               {saveUser.isPending ? <LoaderCircle size={14} className="animate-spin" /> : editingID === null ? <Plus size={14} /> : <CheckCircle2 size={14} />}
               {saveUser.isPending ? "Saving…" : editingID === null ? "Create user" : "Save user"}
