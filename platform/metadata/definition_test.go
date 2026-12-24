@@ -7,9 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"entgo.io/ent/dialect"
-	entsql "entgo.io/ent/dialect/sql"
-	"github.com/incurl/nodra-desk/ent"
+	"github.com/incurl/nodra-desk/internal/infrastructure/database"
 	_ "modernc.org/sqlite"
 )
 
@@ -119,20 +117,11 @@ func TestServicePlansAgainstPublishedRevision(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	client := ent.NewClient(
-		ent.Driver(entsql.OpenDB(dialect.SQLite, db)),
-	)
-	defer func() {
-		if err := client.Close(); err != nil {
-			t.Errorf("close Ent client: %v", err)
-		}
-	}()
-
-	if err := client.Schema.Create(ctx); err != nil {
+	if err := database.MigrateFramework(ctx, db, "sqlite"); err != nil {
 		t.Fatal(err)
 	}
-
-	repo := NewRepository(client)
+	defer db.Close()
+	repo := NewRepository(db, "sqlite")
 
 	if _, err := SeedBundledExamples(ctx, repo); err != nil {
 		t.Fatalf("seed bundled examples: %v", err)
