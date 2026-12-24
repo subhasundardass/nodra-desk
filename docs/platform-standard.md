@@ -66,7 +66,7 @@ Repositories must use the shared database handle from `ModuleContext.Database`; 
 
 The module registration context provides:
 
-- `Database`: shared database wrapper. Use `Client()` for Ent-managed framework models, `SQLDB()` for module repositories and transactions, and `Dialect()` for dialect-aware SQL.
+- `Database`: shared database wrapper. Use `SQLDB()` for repositories and transactions, and `Dialect()` for dialect-aware SQL.
 - `Metadata`: published DocType definitions.
 - `Documents`: shared physical DocType document service.
 - `Resources`, `Methods`, `Hooks`: shared registration points.
