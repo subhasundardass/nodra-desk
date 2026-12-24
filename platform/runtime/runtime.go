@@ -34,9 +34,6 @@ type Runtime struct {
 }
 
 func New(resources *platformregistry.Registry, methodRegistry *methods.Registry, metadataService *metadata.Service, permissionService *permissions.Service, documentService *documents.Service, hookRegistry *hooks.Registry) *Runtime {
-	if permissionService == nil {
-		permissionService = permissionsFromMetadata(metadataService)
-	}
 	return &Runtime{resources: resources, methods: methodRegistry, metadata: metadataService, permissions: permissionService, documents: documentService, hooks: hookRegistry}
 }
 func (r *Runtime) SetAuthService(service *platformauth.Service) {
@@ -99,21 +96,6 @@ func (r *Runtime) Shutdown(ctx context.Context) error {
 	return result
 }
 
-func permissionsFromMetadata(service *metadata.Service) *permissions.Service {
-	if service == nil {
-		return permissions.NewService(nil)
-	}
-	var records []permissions.Permission
-	for _, published := range service.ListPublished() {
-		definition := published.Definition
-		for _, permission := range definition.Permissions {
-			records = append(records, permissions.Permission{Role: permission.Role, Resource: definition.Name,
-				Read: permission.Read, Create: permission.Create, Update: permission.Write, Delete: permission.Delete,
-				Submit: permission.Submit, Cancel: permission.Cancel})
-		}
-	}
-	return permissions.NewService(records)
-}
 
 var (
 	ErrPermissionDenied      = errors.New("permission denied")
@@ -147,41 +129,9 @@ func QualifiedMethod(resource, operation string) string {
 
 type Context struct{ Context context.Context }
 
+// authorize checks grants loaded from persisted Role.Permissions.
 func (r *Runtime) authorize(role, resource, action string) bool {
-	if r == nil {
-		return false
-	}
-	if r.metadata != nil {
-		published, err := r.metadata.GetPublished(resource)
-		if err == nil {
-			for _, permission := range published.Definition.Permissions {
-				if permission.Role != role {
-					continue
-				}
-				switch action {
-				case "read":
-					return permission.Read
-				case "create":
-					return permission.Create
-				case "update":
-					return permission.Write
-				case "delete":
-					return permission.Delete
-				case "submit":
-					return permission.Submit
-				case "cancel":
-					return permission.Cancel
-				default:
-					return false
-				}
-			}
-			return false
-		}
-		if !errors.Is(err, metadata.ErrNotFound) {
-			return false
-		}
-	}
-	return r.permissions != nil && r.permissions.Can(role, resource, action)
+	return r != nil && r.permissions != nil && r.permissions.Can(role, resource, action)
 }
 
 
