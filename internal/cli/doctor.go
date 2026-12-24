@@ -36,7 +36,7 @@ func newDoctorCommand() *cobra.Command {
 			defer db.Close()
 			_, _ = fmt.Fprintln(cmd.OutOrStdout(), "[ OK ] Database connection")
 
-			items, err := metadata.NewRepository(db.Client()).ListPublished(cmd.Context())
+			items, err := metadata.NewRepository(db.SQLDB(), db.Dialect()).ListPublished(cmd.Context())
 			if err != nil {
 				_, _ = fmt.Fprintf(cmd.OutOrStdout(), "[WARN] DocType catalog unavailable: %v\n", err)
 				_, _ = fmt.Fprintln(cmd.OutOrStdout(), "       Initialize the application database before using metadata commands.")
