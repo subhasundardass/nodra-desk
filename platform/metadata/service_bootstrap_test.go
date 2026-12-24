@@ -29,7 +29,7 @@ func openMetadataTestDatabase(t *testing.T) *database.Database {
 
 func TestNewServiceDoesNotSeedExamples(t *testing.T) {
 	db := openMetadataTestDatabase(t)
-	repo := metadata.NewRepository(db.Client())
+	repo := metadata.NewRepository(db.SQLDB(), db.Dialect())
 	service, err := metadata.NewService(context.Background(), repo)
 	if err != nil {
 		t.Fatalf("create metadata service: %v", err)
