@@ -116,7 +116,7 @@ func newMethodRouteTestServer(
 
 	server := New(
 		nil,
-		platformauth.NewService(platformauth.NewRepository(client)),
+		platformauth.NewService(platformauth.NewRepository(sqlDB, "sqlite")),
 		runtime,
 		nil,
 		nil,
