@@ -2,6 +2,8 @@ package auth
 
 import (
 	"context"
+	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/mail"
@@ -10,10 +12,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/incurl/nodra-desk/ent"
-	entrole "github.com/incurl/nodra-desk/ent/role"
-	"github.com/incurl/nodra-desk/ent/session"
-	"github.com/incurl/nodra-desk/ent/user"
 )
 
 var (
@@ -236,133 +234,160 @@ func containsRoleName(roles []string, name string) bool {
 	return false
 }
 
-func (r *Repository) resolveRoles(ctx context.Context, names []string) ([]*ent.Role, error) {
+func (r *Repository) resolveRoles(ctx context.Context, names []string) ([]int, error) {
 	if len(names) == 0 { return nil, fmt.Errorf("%w: at least one role is required", ErrInvalidRole) }
 	unique := make(map[string]bool, len(names))
-	clean := make([]string, 0, len(names))
+	ids := make([]int, 0, len(names))
 	for _, name := range names {
 		name = strings.TrimSpace(name)
 		if name == "" || unique[name] { return nil, fmt.Errorf("%w: role names must be non-empty and unique", ErrInvalidRole) }
 		unique[name] = true
-		clean = append(clean, name)
+		var id int
+		if err := r.db.QueryRowContext(ctx, r.bind("SELECT id FROM roles WHERE name = ?"), name).Scan(&id); err != nil {
+			if errors.Is(err, sql.ErrNoRows) { return nil, fmt.Errorf("%w: role %q does not exist", ErrInvalidRole, name) }
+			return nil, fmt.Errorf("resolve assigned role %q: %w", name, err)
+		}
+		ids = append(ids, id)
 	}
-	records, err := r.client.Role.Query().Where(entrole.NameIn(clean...)).All(ctx)
-	if err != nil { return nil, fmt.Errorf("resolve assigned roles: %w", err) }
-	if len(records) != len(clean) { return nil, fmt.Errorf("%w: one or more assigned roles do not exist", ErrInvalidRole) }
-	return records, nil
+	return ids, nil
 }
 
 func (r *Repository) ListUsers(ctx context.Context) ([]User, error) {
-	if r == nil || r.client == nil { return nil, errors.New("authentication database is not configured") }
-	records, err := r.client.User.Query().WithRoles().All(ctx)
+	if err := r.check(); err != nil { return nil, err }
+	rows, err := r.db.QueryContext(ctx, "SELECT id FROM users ORDER BY name, id")
 	if err != nil { return nil, fmt.Errorf("list users: %w", err) }
-	result := make([]User, 0, len(records))
-	for _, record := range records { result = append(result, mapUser(record)) }
+	defer rows.Close()
+	ids := make([]int, 0)
+	for rows.Next() { var id int; if err := rows.Scan(&id); err != nil { return nil, err }; ids = append(ids, id) }
+	if err := rows.Err(); err != nil { return nil, err }
+	result := make([]User, 0, len(ids))
+	for _, id := range ids { item, err := r.FindUserByID(ctx, id); if err != nil { return nil, err }; result = append(result, item) }
 	return result, nil
 }
 
 func (r *Repository) CreateUser(ctx context.Context, request CreateUserRequest, passwordHash string) (User, error) {
-	if r == nil || r.client == nil { return User{}, errors.New("authentication database is not configured") }
-	roles, err := r.resolveRoles(ctx, request.Roles)
+	if err := r.check(); err != nil { return User{}, err }
+	roleIDs, err := r.resolveRoles(ctx, request.Roles)
 	if err != nil { return User{}, err }
-	record, err := r.client.User.Create().SetName(request.Name).SetEmail(request.Email).
-		SetPhone(request.Phone).SetTimezone(request.Timezone).SetLanguage(request.Language).
-		SetPasswordHash(passwordHash).SetActive(true).AddRoles(roles...).Save(ctx)
-	if err != nil {
-		if ent.IsConstraintError(err) { return User{}, ErrConflict }
-		return User{}, fmt.Errorf("create user: %w", err)
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil { return User{}, fmt.Errorf("begin user creation: %w", err) }
+	defer tx.Rollback()
+	query := r.bind("INSERT INTO users (name,email,phone,timezone,language,profile_image,password_hash,active,created_at) VALUES (?,?,?,?,?,?,?,?,?)")
+	result, err := tx.ExecContext(ctx, query, request.Name, request.Email, request.Phone, request.Timezone, request.Language, "", passwordHash, true, time.Now().UTC())
+	if err != nil { if isAuthConstraintError(err) { return User{}, ErrConflict }; return User{}, fmt.Errorf("create user: %w", err) }
+	id64, err := result.LastInsertId()
+	if err != nil { return User{}, fmt.Errorf("read created user ID: %w", err) }
+	for _, roleID := range roleIDs {
+		if _, err := tx.ExecContext(ctx, r.bind("INSERT INTO user_roles (user_id,role_id) VALUES (?,?)"), id64, roleID); err != nil { return User{}, fmt.Errorf("assign user role: %w", err) }
 	}
-	return r.FindUserByID(ctx, record.ID)
+	if err := tx.Commit(); err != nil { return User{}, fmt.Errorf("commit user creation: %w", err) }
+	return r.FindUserByID(ctx, int(id64))
 }
 
 func (r *Repository) UpdateUser(ctx context.Context, userID int, request UpdateUserRequest) (User, error) {
-	if r == nil || r.client == nil { return User{}, errors.New("authentication database is not configured") }
-	roles, err := r.resolveRoles(ctx, request.Roles)
+	if err := r.check(); err != nil { return User{}, err }
+	roleIDs, err := r.resolveRoles(ctx, request.Roles)
 	if err != nil { return User{}, err }
-	tx, err := r.client.Tx(ctx)
+	if request.Active == nil { return User{}, errors.New("active status is required") }
+	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil { return User{}, fmt.Errorf("begin user update: %w", err) }
 	defer tx.Rollback()
-	_, err = tx.User.UpdateOneID(userID).SetName(request.Name).SetEmail(request.Email).
-		SetPhone(request.Phone).SetTimezone(request.Timezone).SetLanguage(request.Language).
-		SetProfileImage(request.ProfileImage).SetActive(*request.Active).ClearRoles().AddRoles(roles...).Save(ctx)
-	if err != nil {
-		if ent.IsNotFound(err) { return User{}, ErrNotFound }
-		if ent.IsConstraintError(err) { return User{}, ErrConflict }
-		return User{}, fmt.Errorf("update user: %w", err)
+	result, err := tx.ExecContext(ctx, r.bind(`UPDATE users SET name=?,email=?,phone=?,timezone=?,language=?,profile_image=?,active=? WHERE id=?`),
+		request.Name, request.Email, request.Phone, request.Timezone, request.Language, request.ProfileImage, *request.Active, userID)
+	if err != nil { if isAuthConstraintError(err) { return User{}, ErrConflict }; return User{}, fmt.Errorf("update user: %w", err) }
+	n, err := result.RowsAffected()
+	if err != nil { return User{}, err }
+	if n == 0 { return User{}, ErrNotFound }
+	if _, err := tx.ExecContext(ctx, r.bind("DELETE FROM user_roles WHERE user_id=?"), userID); err != nil { return User{}, fmt.Errorf("replace user roles: %w", err) }
+	for _, roleID := range roleIDs {
+		if _, err := tx.ExecContext(ctx, r.bind("INSERT INTO user_roles (user_id,role_id) VALUES (?,?)"), userID, roleID); err != nil { return User{}, fmt.Errorf("assign user role: %w", err) }
 	}
 	if !*request.Active {
-		if _, err := tx.Session.Delete().Where(session.HasUserWith(user.IDEQ(userID))).Exec(ctx); err != nil {
-			return User{}, fmt.Errorf("revoke deactivated user sessions: %w", err)
-		}
+		if _, err := tx.ExecContext(ctx, r.bind("DELETE FROM sessions WHERE user_sessions=?"), userID); err != nil { return User{}, fmt.Errorf("revoke deactivated user sessions: %w", err) }
 	}
 	if err := tx.Commit(); err != nil { return User{}, fmt.Errorf("commit user update: %w", err) }
 	return r.FindUserByID(ctx, userID)
 }
 
 func (r *Repository) CountActiveAdministrators(ctx context.Context) (int, error) {
-	if r == nil || r.client == nil { return 0, errors.New("authentication database is not configured") }
-	count, err := r.client.Role.Query().Where(entrole.NameEQ("Administrator")).QueryUsers().Where(user.ActiveEQ(true)).Count(ctx)
+	if err := r.check(); err != nil { return 0, err }
+	var count int
+	err := r.db.QueryRowContext(ctx, `SELECT COUNT(DISTINCT u.id) FROM users u
+		INNER JOIN user_roles ur ON ur.user_id=u.id
+		INNER JOIN roles r ON r.id=ur.role_id
+		WHERE r.name=? AND u.active=?`, "Administrator", true).Scan(&count)
 	if err != nil { return 0, fmt.Errorf("count active administrators: %w", err) }
 	return count, nil
 }
 
 func (r *Repository) ListRoles(ctx context.Context) ([]RoleDTO, error) {
-	if r == nil || r.client == nil { return nil, errors.New("authentication database is not configured") }
-	records, err := r.client.Role.Query().WithUsers().All(ctx)
+	if err := r.check(); err != nil { return nil, err }
+	rows, err := r.db.QueryContext(ctx, `SELECT r.name,r.permissions,COUNT(ur.user_id)
+		FROM roles r LEFT JOIN user_roles ur ON ur.role_id=r.id
+		GROUP BY r.id,r.name,r.permissions ORDER BY r.name`)
 	if err != nil { return nil, fmt.Errorf("list roles: %w", err) }
-	result := make([]RoleDTO, 0, len(records))
-	for _, record := range records {
-		permissions := append([]string{}, record.Permissions...)
-		result = append(result, RoleDTO{Name: record.Name, Permissions: permissions, UserCount: len(record.Edges.Users)})
+	defer rows.Close()
+	result := make([]RoleDTO, 0)
+	for rows.Next() {
+		var item RoleDTO; var raw []byte
+		if err := rows.Scan(&item.Name,&raw,&item.UserCount); err != nil { return nil, err }
+		if len(raw)>0 { if err:=json.Unmarshal(raw,&item.Permissions);err!=nil{return nil,fmt.Errorf("decode role permissions: %w",err)} }
+		if item.Permissions==nil { item.Permissions=[]string{} }
+		result=append(result,item)
 	}
-	return result, nil
+	if err:=rows.Err();err!=nil{return nil,err}
+	return result,nil
 }
 
 func (r *Repository) CreateRole(ctx context.Context, name string, permissions []string) (RoleDTO, error) {
-	if r == nil || r.client == nil { return RoleDTO{}, errors.New("authentication database is not configured") }
-	record, err := r.client.Role.Create().SetName(name).SetPermissions(permissions).Save(ctx)
-	if err != nil {
-		if ent.IsConstraintError(err) { return RoleDTO{}, ErrConflict }
-		return RoleDTO{}, fmt.Errorf("create role: %w", err)
-	}
-	return RoleDTO{Name: record.Name, Permissions: append([]string{}, record.Permissions...)}, nil
+	if err:=r.check();err!=nil{return RoleDTO{},err}
+	raw,err:=json.Marshal(permissions);if err!=nil{return RoleDTO{},fmt.Errorf("encode role permissions: %w",err)}
+	_,err=r.db.ExecContext(ctx,r.bind("INSERT INTO roles (name,permissions) VALUES (?,?)"),name,string(raw))
+	if err!=nil { if isAuthConstraintError(err){return RoleDTO{},ErrConflict};return RoleDTO{},fmt.Errorf("create role: %w",err) }
+	return r.roleSummary(ctx,name)
 }
 
 func (r *Repository) UpdateRolePermissions(ctx context.Context, name string, permissions []string) (RoleDTO, error) {
-	if r == nil || r.client == nil { return RoleDTO{}, errors.New("authentication database is not configured") }
-	record, err := r.client.Role.Query().Where(entrole.NameEQ(name)).Only(ctx)
-	if err != nil {
-		if ent.IsNotFound(err) { return RoleDTO{}, ErrNotFound }
-		return RoleDTO{}, fmt.Errorf("find role: %w", err)
-	}
-	if _, err := r.client.Role.UpdateOneID(record.ID).SetPermissions(permissions).Save(ctx); err != nil {
-		return RoleDTO{}, fmt.Errorf("update role permissions: %w", err)
-	}
-	return r.roleSummary(ctx, name)
+	if err:=r.check();err!=nil{return RoleDTO{},err}
+	raw,err:=json.Marshal(permissions);if err!=nil{return RoleDTO{},fmt.Errorf("encode role permissions: %w",err)}
+	result,err:=r.db.ExecContext(ctx,r.bind("UPDATE roles SET permissions=? WHERE name=?"),string(raw),name)
+	if err!=nil{return RoleDTO{},fmt.Errorf("update role permissions: %w",err)}
+	n,err:=result.RowsAffected();if err!=nil{return RoleDTO{},err};if n==0{return RoleDTO{},ErrNotFound}
+	return r.roleSummary(ctx,name)
 }
 
 func (r *Repository) roleSummary(ctx context.Context, name string) (RoleDTO, error) {
-	record, err := r.client.Role.Query().Where(entrole.NameEQ(name)).WithUsers().Only(ctx)
-	if err != nil {
-		if ent.IsNotFound(err) { return RoleDTO{}, ErrNotFound }
-		return RoleDTO{}, err
-	}
-	return RoleDTO{Name: record.Name, Permissions: append([]string{}, record.Permissions...), UserCount: len(record.Edges.Users)}, nil
+	var item RoleDTO; var raw []byte
+	err:=r.db.QueryRowContext(ctx,r.bind(`SELECT r.name,r.permissions,COUNT(ur.user_id)
+		FROM roles r LEFT JOIN user_roles ur ON ur.role_id=r.id WHERE r.name=?
+		GROUP BY r.id,r.name,r.permissions`),name).Scan(&item.Name,&raw,&item.UserCount)
+	if errors.Is(err,sql.ErrNoRows){return RoleDTO{},ErrNotFound}
+	if err!=nil{return RoleDTO{},fmt.Errorf("load role summary: %w",err)}
+	if len(raw)>0{if err:=json.Unmarshal(raw,&item.Permissions);err!=nil{return RoleDTO{},fmt.Errorf("decode role permissions: %w",err)}}
+	if item.Permissions==nil{item.Permissions=[]string{}}
+	return item,nil
 }
 
 func (r *Repository) DeleteRole(ctx context.Context, name string) error {
-	if r == nil || r.client == nil { return errors.New("authentication database is not configured") }
-	if name == "Administrator" { return ErrProtectedRole }
-	tx, err := r.client.Tx(ctx)
-	if err != nil { return fmt.Errorf("begin role deletion: %w", err) }
+	if err:=r.check();err!=nil{return err}
+	if name=="Administrator"{return ErrProtectedRole}
+	tx,err:=r.db.BeginTx(ctx,nil);if err!=nil{return fmt.Errorf("begin role deletion: %w",err)}
 	defer tx.Rollback()
-	record, err := tx.Role.Query().Where(entrole.NameEQ(name)).WithUsers().Only(ctx)
-	if err != nil {
-		if ent.IsNotFound(err) { return ErrNotFound }
-		return fmt.Errorf("find role: %w", err)
+	var id int
+	if err:=tx.QueryRowContext(ctx,r.bind("SELECT id FROM roles WHERE name=?"),name).Scan(&id);err!=nil{
+		if errors.Is(err,sql.ErrNoRows){return ErrNotFound}
+		return fmt.Errorf("find role: %w",err)
 	}
-	if len(record.Edges.Users) > 0 { return ErrRoleInUse }
-	if err := tx.Role.DeleteOneID(record.ID).Exec(ctx); err != nil { return fmt.Errorf("delete role: %w", err) }
-	if err := tx.Commit(); err != nil { return fmt.Errorf("commit role deletion: %w", err) }
+	var count int
+	if err:=tx.QueryRowContext(ctx,r.bind("SELECT COUNT(*) FROM user_roles WHERE role_id=?"),id).Scan(&count);err!=nil{return fmt.Errorf("check role assignments: %w",err)}
+	if count>0{return ErrRoleInUse}
+	if _,err:=tx.ExecContext(ctx,r.bind("DELETE FROM roles WHERE id=?"),id);err!=nil{return fmt.Errorf("delete role: %w",err)}
+	if err:=tx.Commit();err!=nil{return fmt.Errorf("commit role deletion: %w",err)}
 	return nil
+}
+
+func isAuthConstraintError(err error) bool {
+	if err==nil{return false}
+	value:=strings.ToLower(err.Error())
+	return strings.Contains(value,"unique constraint") || strings.Contains(value,"duplicate key") || strings.Contains(value,"constraint failed")
 }
