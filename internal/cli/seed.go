@@ -36,13 +36,13 @@ func newSeedTestDocumentsCommand() *cobra.Command {
 			}
 			defer db.Close()
 
-			// Framework tables are managed by Ent. DocType physical tables
+			// Framework tables use the SQL migration; DocType physical tables
 			// must already have been created by 'nodra db migrate'.
-			if err := db.Client().Schema.Create(cmd.Context()); err != nil {
+			if err := db.MigrateFramework(cmd.Context()); err != nil {
 				return fmt.Errorf("synchronize framework database schema: %w", err)
 			}
 
-			metadataService, err := metadata.NewService(cmd.Context(), metadata.NewRepository(db.Client()))
+			metadataService, err := metadata.NewService(cmd.Context(), metadata.NewRepository(db.SQLDB(), db.Dialect()))
 			if err != nil {
 				return fmt.Errorf("initialize metadata service: %w", err)
 			}
