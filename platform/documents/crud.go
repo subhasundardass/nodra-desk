@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"entgo.io/ent/dialect"
 	"errors"
 	"fmt"
 	"github.com/incurl/nodra-desk/platform/metadata"
@@ -239,7 +238,7 @@ func (r *Repository) SearchLinkOptions(ctx context.Context, definition metadata.
 	}
 	pattern := "%" + escapeLike(strings.TrimSpace(queryText)) + "%"
 	dialectName := query.SQLite
-	if r.dialect == dialect.Postgres {
+	if r.dialect == "postgres" {
 		dialectName = query.Postgres
 	}
 	builder := query.New(dialectName).From(tableName(definition.Name)).Select("name")
