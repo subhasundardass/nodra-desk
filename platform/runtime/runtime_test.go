@@ -13,6 +13,7 @@ import (
 	"github.com/incurl/nodra-desk/platform/hooks"
 	"github.com/incurl/nodra-desk/platform/metadata"
 	"github.com/incurl/nodra-desk/platform/methods"
+	"github.com/incurl/nodra-desk/platform/permissions"
 	platformregistry "github.com/incurl/nodra-desk/platform/registry"
 	_ "modernc.org/sqlite"
 )
@@ -76,17 +77,6 @@ func newTestRuntime(
 				Fieldname: "description",
 				Label:     "Description",
 				Fieldtype: "Data",
-			},
-		},
-		Permissions: []metadata.Permission{
-			{
-				Role:   "Administrator",
-				Read:   true,
-				Write:  true,
-				Create: true,
-				Delete: true,
-				Submit: true,
-				Cancel: true,
 			},
 		},
 	})
@@ -156,7 +146,7 @@ func newTestRuntime(
 		resources,
 		methodRegistry,
 		metadataService,
-		nil,
+		permissions.NewService([]permissions.Permission{{Role: "Administrator", Resource: "TestDocument", Read: true, Create: true, Update: true, Delete: true, Submit: true, Cancel: true}}),
 		documentService,
 		hookRegistry,
 	)
@@ -829,9 +819,6 @@ func TestRuntimeResolvesPublishedDocTypeWithoutStartupRegistrations(t *testing.T
 		Fields: []metadata.Field{
 			{Fieldname: "title", Label: "Title", Fieldtype: "Data"},
 		},
-		Permissions: []metadata.Permission{
-			{Role: "Guest", Read: true},
-		},
 	})
 	if _, err := runtime.metadata.Publish(ctx, definition); err != nil {
 		t.Fatalf("publish dynamic DocType: %v", err)
@@ -844,12 +831,12 @@ func TestRuntimeResolvesPublishedDocTypeWithoutStartupRegistrations(t *testing.T
 		t.Fatal("standard DocType operation should not be copied into the application method registry")
 	}
 
-	request := Request{
+	request := WithRolePermissions(Request{
 		Resource: "DynamicDocument",
 		Method:   "DynamicDocument.get",
 		Role:     "Guest",
 		Document: "DOES-NOT-EXIST",
-	}
+	}, map[string][]string{"Guest": {"DynamicDocument:read"}})
 	if err := runtime.Validate(request, "read"); err != nil {
 		t.Fatalf("validate standard operation for newly published DocType: %v", err)
 	}
@@ -867,11 +854,11 @@ func TestRuntimeResolvesPublishedDocTypeWithoutStartupRegistrations(t *testing.T
 		t.Fatalf("register custom DocType method: %v", err)
 	}
 
-	customRequest := Request{
+	customRequest := WithRolePermissions(Request{
 		Resource: "DynamicDocument",
 		Method:   "DynamicDocument.preview",
 		Role:     "Guest",
-	}
+	}, map[string][]string{"Guest": {"DynamicDocument:read"}})
 	if err := runtime.Validate(customRequest, "read"); err != nil {
 		t.Fatalf("validate custom method on published DocType: %v", err)
 	}
@@ -895,7 +882,6 @@ func TestRuntimeCustomHandlerTakesPrecedenceOverStandardOperationSuffix(t *testi
 	definition := metadata.Normalize(metadata.Definition{
 		Name:        "HandlerDocument",
 		Module:      "Testing",
-		Permissions: []metadata.Permission{{Role: "Guest", Read: true}},
 	})
 	if _, err := runtime.metadata.Publish(ctx, definition); err != nil {
 		t.Fatalf("publish DocType: %v", err)
@@ -910,11 +896,11 @@ func TestRuntimeCustomHandlerTakesPrecedenceOverStandardOperationSuffix(t *testi
 	}); err != nil {
 		t.Fatalf("register custom handler: %v", err)
 	}
-	result, err := runtime.Call(ctx, Request{
+	result, err := runtime.Call(ctx, WithRolePermissions(Request{
 		Resource: "HandlerDocument",
 		Method:   "HandlerDocument.get",
 		Role:     "Guest",
-	})
+	}, map[string][]string{"Guest": {"HandlerDocument:read"}}))
 	if err != nil {
 		t.Fatalf("call custom handler: %v", err)
 	}
@@ -923,7 +909,7 @@ func TestRuntimeCustomHandlerTakesPrecedenceOverStandardOperationSuffix(t *testi
 	}
 }
 
-func TestRuntimeRefreshMetadataUpdatesDocTypesAndPermissions(t *testing.T) {
+func TestRuntimeRefreshMetadataUpdatesDocTypes(t *testing.T) {
 	runtime, _ := newTestRuntime(t)
 	ctx := context.Background()
 
@@ -933,20 +919,17 @@ func TestRuntimeRefreshMetadataUpdatesDocTypesAndPermissions(t *testing.T) {
 		Fields: []metadata.Field{
 			{Fieldname: "title", Label: "Title", Fieldtype: "Data"},
 		},
-		Permissions: []metadata.Permission{
-			{Role: "Guest", Read: true},
-		},
 	})
 
 	if _, err := runtime.metadata.Publish(ctx, definition); err != nil {
 		t.Fatalf("publish dynamic DocType: %v", err)
 	}
 
-	request := Request{
+	request := WithRolePermissions(Request{
 		Resource: "DynamicDocument",
 		Method:   "DynamicDocument.get",
 		Role:     "Guest",
-	}
+	}, map[string][]string{"Guest": {"DynamicDocument:read"}})
 	if err := runtime.Validate(request, "read"); err != nil {
 		t.Fatalf("newly published DocType should be available immediately: %v", err)
 	}
@@ -956,24 +939,9 @@ func TestRuntimeRefreshMetadataUpdatesDocTypesAndPermissions(t *testing.T) {
 		t.Fatalf("refresh runtime metadata: %v", err)
 	}
 
-	definition.Permissions = []metadata.Permission{
-		{Role: "Administrator", Read: true},
-	}
-	if _, err := runtime.metadata.Publish(ctx, definition); err != nil {
-		t.Fatalf("publish changed DocType permissions: %v", err)
-	}
-
-	if err := runtime.RefreshMetadata(ctx); err != nil {
-		t.Fatalf("refresh changed permissions: %v", err)
-	}
-	if err := runtime.Validate(request, "read"); !errors.Is(err, ErrPermissionDenied) {
-		t.Fatalf("expected updated metadata to deny Guest, got %v", err)
-	}
-
-	adminRequest := request
-	adminRequest.Role = "Administrator"
-	if err := runtime.Validate(adminRequest, "read"); err != nil {
-		t.Fatalf("updated metadata should allow Administrator: %v", err)
+	// Metadata refresh does not change access; persisted Role.Permissions is authoritative.
+	if err := runtime.Validate(request, "read"); err != nil {
+		t.Fatalf("metadata refresh must not change role grants: %v", err)
 	}
 }
 
@@ -1023,16 +991,15 @@ func TestRuntimeListRejectsNonFilterableFields(t *testing.T) {
 		Fields: []metadata.Field{
 			{Fieldname: "payload", Label: "Payload", Fieldtype: "JSON"},
 		},
-		Permissions: []metadata.Permission{{Role: "Administrator", Read: true}},
 	}
 	if _, err := runtime.metadata.Publish(context.Background(), definition); err != nil {
 		t.Fatalf("publish DocType: %v", err)
 	}
-	_, err := runtime.List(context.Background(), Request{
+	_, err := runtime.List(context.Background(), WithRolePermissions(Request{
 		Resource: "UnfilterableDocument",
 		Method:   "get",
 		Role:     "Administrator",
-	}, documents.ListOptions{
+	}, map[string][]string{"Administrator": {"UnfilterableDocument:read"}}), documents.ListOptions{
 		Filters: map[string]string{"payload": "value"},
 		Limit:   10,
 	})
