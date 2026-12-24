@@ -1,0 +1,103 @@
+{
+  "name": "GSTTaxRate",
+  "module": "Accounting",
+  "description": "Effective-dated GST component rates for a tax category and HSN/SAC classification.",
+  "naming_rule": "series",
+  "naming_series": "GST-#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "name",
+  "search_fields": [
+    "name",
+    "tax_category",
+    "hsn_sac"
+  ],
+  "fields": [
+    {
+      "fieldname": "tax_category",
+      "label": "GST Tax Category",
+      "fieldtype": "Link",
+      "options": "GSTTaxCategory",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "hsn_sac",
+      "label": "HSN/SAC",
+      "fieldtype": "Link",
+      "options": "HSNSAC"
+    },
+    {
+      "fieldname": "effective_from",
+      "label": "Effective From",
+      "fieldtype": "Date",
+      "options": null,
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "effective_to",
+      "label": "Effective To",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "cgst_rate",
+      "label": "CGST Rate (%)",
+      "fieldtype": "Float",
+      "options": null,
+      "precision": 2,
+      "default": 0
+    },
+    {
+      "fieldname": "sgst_rate",
+      "label": "SGST Rate (%)",
+      "fieldtype": "Float",
+      "options": null,
+      "precision": 2,
+      "default": 0
+    },
+    {
+      "fieldname": "utgst_rate",
+      "label": "UTGST Rate (%)",
+      "fieldtype": "Float",
+      "options": null,
+      "precision": 2,
+      "default": 0
+    },
+    {
+      "fieldname": "igst_rate",
+      "label": "IGST Rate (%)",
+      "fieldtype": "Float",
+      "options": null,
+      "precision": 2,
+      "default": 0
+    },
+    {
+      "fieldname": "cess_rate",
+      "label": "Cess Rate (%)",
+      "fieldtype": "Float",
+      "options": null,
+      "precision": 2,
+      "default": 0
+    },
+    {
+      "fieldname": "cess_per_unit",
+      "label": "Cess Per Unit",
+      "fieldtype": "Currency",
+      "options": null,
+      "precision": 4,
+      "default": 0
+    },
+    {
+      "fieldname": "is_active",
+      "label": "Active",
+      "fieldtype": "Check",
+      "options": null,
+      "default": true,
+      "in_list_view": true
+    }
+  ]
+}
