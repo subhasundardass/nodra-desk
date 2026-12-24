@@ -29,7 +29,7 @@ jobs:
       NODRA_TEST_POSTGRES_DSN: postgres://nodra:nodra@localhost:5432/nodra_test?sslmode=disable
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install Wails Linux build dependencies
         run: |
