@@ -6,6 +6,7 @@ This folder contains the maintained engineering documentation for Nodra Desk.
 
 - [AI development guide](ai-development-guide.md) — repository context and mandatory rules for AI coding agents.
 - [UI design system](ui-design-system.md) — required standards for developers and AI agents building custom application-module UI.
+- [Platform and module standard](platform-standard.md) — required frontend, backend, API, database, permission, and module conventions.
 - [Application modules](application-modules.md) — module contracts, registration, initialization, and shutdown.
 - [Architecture overview](architecture/framework.md) — current platform boundaries and request flow.
 - [Metadata and DocTypes](architecture/metadata.md) — DocType definitions, field types, publication, and validation.
