@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { ArrowLeft, ArrowUp, CornerDownLeft, ChevronRight, Search, X, type LucideIcon } from "lucide-react";
-import { navigationDefinition, type AppRoute, type NavigationDefinition } from "../../navigation";
+import type { AppRoute, NavigationDefinition } from "../../navigation";
 import "./global-command-window.css";
 
 export interface GlobalCommandItem {
@@ -17,28 +17,43 @@ interface MenuEntry {
   path: NavigationDefinition[];
 }
 
-function getLeafItems(items: NavigationDefinition[], parents: NavigationDefinition[] = []): GlobalCommandItem[] {
-  return items.flatMap((item) => {
-    const path = [...parents, item];
-    if (item.to) {
-      return [{
-        id: item.id,
-        label: item.label,
-        to: item.to,
-        icon: item.icon,
-        section: parents.map((parent) => parent.label).join(" / ") || "SCREENS",
-        keywords: path.map((part) => part.label).join(" ").toLowerCase(),
-      }];
-    }
-    return item.children ? getLeafItems(item.children, path) : [];
-  });
+function getItemsAtPath(
+  items: NavigationDefinition[],
+  path: NavigationDefinition[],
+): NavigationDefinition[] {
+  if (path.length === 0) return items;
+  for (const part of path) {
+    const match = items.find((item) => item.id === part.id);
+    if (!match?.children) return [];
+    items = match.children;
+  }
+  return items;
 }
 
-const commandItems = getLeafItems(navigationDefinition);
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { ArrowLeft, ArrowUp, CornerDownLeft, ChevronRight, Search, X, type LucideIcon } from "lucide-react";
+import type { AppRoute, NavigationDefinition } from "../../navigation";
+import "./global-command-window.css";
 
-function getItemsAtPath(path: NavigationDefinition[]): NavigationDefinition[] {
-  if (path.length === 0) return navigationDefinition;
-  let items = navigationDefinition;
+export interface GlobalCommandItem {
+  id: string;
+  label: string;
+  to: AppRoute;
+  icon: LucideIcon;
+  keywords?: string;
+  section: string;
+}
+
+interface MenuEntry {
+  item: NavigationDefinition;
+  path: NavigationDefinition[];
+}
+
+function getItemsAtPath(
+  items: NavigationDefinition[],
+  path: NavigationDefinition[],
+): NavigationDefinition[] {
+  if (path.length === 0) return items;
   for (const part of path) {
     const match = items.find((item) => item.id === part.id);
     if (!match?.children) return [];
@@ -65,10 +80,12 @@ function getPathToItem(
 
 export function GlobalCommandWindow({
   open,
+  items,
   onClose,
   onSelect,
 }: {
   open: boolean;
+  items: NavigationDefinition[];
   onClose: () => void;
   onSelect: (item: GlobalCommandItem) => void;
 }) {
@@ -82,8 +99,8 @@ export function GlobalCommandWindow({
   const isSearching = normalizedQuery.length > 0;
 
   const currentEntries = useMemo<MenuEntry[]>(
-    () => getItemsAtPath(menuPath).map((item) => ({ item, path: [...menuPath, item] })),
-    [menuPath],
+    () => getItemsAtPath(items, menuPath).map((item) => ({ item, path: [...menuPath, item] })),
+    [items, menuPath],
   );
 
   const searchEntries = useMemo<MenuEntry[]>(() => {
@@ -99,9 +116,9 @@ export function GlobalCommandWindow({
         if (item.children) visit(item.children, path);
       }
     }
-    visit(navigationDefinition);
+    visit(items);
     return matches;
-  }, [isSearching, normalizedQuery]);
+  }, [items, isSearching, normalizedQuery]);
 
   const entries = isSearching ? searchEntries : currentEntries;
 
