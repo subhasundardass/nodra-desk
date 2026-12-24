@@ -25,9 +25,8 @@ func NewRuntimeWithModules(ctx context.Context, db *database.Database, modules .
 	if db == nil {
 		return nil, fmt.Errorf("database is required")
 	}
-	client := db.Client()
-	authService := platformauth.NewService(platformauth.NewRepository(client))
-	docTypeService, err := platformmetadata.NewService(ctx, platformmetadata.NewRepository(client))
+	authService := platformauth.NewService(platformauth.NewRepository(db.SQLDB(), db.Dialect()))
+	docTypeService, err := platformmetadata.NewService(ctx, platformmetadata.NewRepository(db.SQLDB(), db.Dialect()))
 	if err != nil {
 		return nil, fmt.Errorf("initialize metadata service: %w", err)
 	}
