@@ -10,9 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"entgo.io/ent/dialect"
-	entsql "entgo.io/ent/dialect/sql"
-	"github.com/incurl/nodra-desk/ent"
+	"github.com/incurl/nodra-desk/internal/infrastructure/database"
 	platformauth "github.com/incurl/nodra-desk/platform/auth"
 	"github.com/incurl/nodra-desk/platform/methods"
 	"github.com/incurl/nodra-desk/platform/permissions"
@@ -37,37 +35,23 @@ func newMethodRouteTestServer(
 		t.Fatalf("open test database: %v", err)
 	}
 
-	client := ent.NewClient(
-		ent.Driver(entsql.OpenDB(dialect.SQLite, sqlDB)),
-	)
-
-	if err := client.Schema.Create(ctx); err != nil {
-		_ = client.Close()
+	if err := database.MigrateFramework(ctx, sqlDB, "sqlite"); err != nil {
 		_ = sqlDB.Close()
-		t.Fatalf("create test schema: %v", err)
+		t.Fatalf("migrate test schema: %v", err)
 	}
-
-	t.Cleanup(func() {
-		_ = client.Close()
-		_ = sqlDB.Close()
-	})
-
-	role, err := client.Role.Create().
-		SetName(roleName).
-		SetPermissions([]string{}).
-		Save(ctx)
-	if err != nil {
-		t.Fatalf("create test role: %v", err)
-	}
-
-	user, err := client.User.Create().
-		SetEmail("route-test@example.com").
-		SetPasswordHash("test-password-hash").
-		SetActive(true).
-		AddRoles(role).
-		Save(ctx)
-	if err != nil {
-		t.Fatalf("create test user: %v", err)
+	t.Cleanup(func() { _ = sqlDB.Close() })
+	roleResult, err := sqlDB.ExecContext(ctx, "INSERT INTO roles (name,permissions) VALUES (?,?)", roleName, "[]")
+	if err != nil { t.Fatalf("create test role: %v", err) }
+	roleID, err := roleResult.LastInsertId()
+	if err != nil { t.Fatal(err) }
+	userResult, err := sqlDB.ExecContext(ctx, `INSERT INTO users
+		(name,email,phone,timezone,language,profile_image,password_hash,active,created_at)
+		VALUES ('Route Test','route-test@example.com','','UTC','en','',?,TRUE,?)`, "test-password-hash", time.Now().UTC())
+	if err != nil { t.Fatalf("create test user: %v", err) }
+	userID, err := userResult.LastInsertId()
+	if err != nil { t.Fatal(err) }
+	if _, err := sqlDB.ExecContext(ctx, "INSERT INTO user_roles (user_id,role_id) VALUES (?,?)", userID, roleID); err != nil {
+		t.Fatalf("assign test role: %v", err)
 	}
 
 	token := "test-session-token"
@@ -77,9 +61,9 @@ func newMethodRouteTestServer(
 		t.Fatalf("hash session token: %v", err)
 	}
 
-	if err := platformauth.NewRepository(client).CreateSession(
+	if err := platformauth.NewRepository(sqlDB, "sqlite").CreateSession(
 		ctx,
-		user.ID,
+		int(userID),
 		tokenHash,
 		platformauth.NewSessionExpiry(time.Now()),
 	); err != nil {
