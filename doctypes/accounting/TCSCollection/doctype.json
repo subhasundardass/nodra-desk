@@ -1,0 +1,109 @@
+{
+  "name": "TCSCollection",
+  "module": "Accounting",
+  "description": "TCS collection transaction linked to a sales invoice and customer.",
+  "naming_rule": "series",
+  "naming_series": "TCS-#####",
+  "is_submittable": true,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "name",
+  "search_fields": [
+    "name",
+    "source_voucher",
+    "customer_ledger"
+  ],
+  "fields": [
+    {
+      "fieldname": "collection_date",
+      "label": "Collection Date",
+      "fieldtype": "Date",
+      "options": null,
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "tcs_category",
+      "label": "TCS Category",
+      "fieldtype": "Link",
+      "options": "TCSCategory",
+      "reqd": true
+    },
+    {
+      "fieldname": "customer_ledger",
+      "label": "Customer Ledger",
+      "fieldtype": "Link",
+      "options": "AccountLedger",
+      "reqd": true
+    },
+    {
+      "fieldname": "source_voucher_type",
+      "label": "Source Voucher Type",
+      "fieldtype": "Select",
+      "options": [
+        "SalesVoucher",
+        "ReceiptVoucher",
+        "Other"
+      ],
+      "reqd": true
+    },
+    {
+      "fieldname": "source_voucher",
+      "label": "Source Voucher",
+      "fieldtype": "Data",
+      "options": null,
+      "reqd": true
+    },
+    {
+      "fieldname": "base_amount",
+      "label": "TCS Base Amount",
+      "fieldtype": "Currency",
+      "options": null,
+      "precision": 2,
+      "reqd": true
+    },
+    {
+      "fieldname": "collection_rate",
+      "label": "TCS Rate (%)",
+      "fieldtype": "Float",
+      "options": null,
+      "precision": 2,
+      "reqd": true
+    },
+    {
+      "fieldname": "tcs_amount",
+      "label": "TCS Amount",
+      "fieldtype": "Currency",
+      "options": null,
+      "precision": 2,
+      "reqd": true
+    },
+    {
+      "fieldname": "posting_voucher",
+      "label": "Posting Journal Voucher",
+      "fieldtype": "Link",
+      "options": "JournalVoucher"
+    },
+    {
+      "fieldname": "collection_status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "options": [
+        "Pending",
+        "Posted",
+        "Deposited",
+        "Reversed"
+      ],
+      "default": "Pending",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "remarks",
+      "label": "Remarks",
+      "fieldtype": "SmallText"
+    }
+  ]
+}
