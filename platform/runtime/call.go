@@ -211,10 +211,8 @@ func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
 		}
 		// Authentication establishes identity; Action additionally enforces
 		// the resource permission declared by an authenticated method.
-		if method.Action != "" {
-			if err := r.Validate(request, method.Action); err != nil {
-				return nil, err
-			}
+		if err := r.authorizeAuthenticatedMethod(request, method); err != nil {
+			return nil, err
 		}
 	} else if !method.Public {
 		if method.Action == "" {
@@ -316,4 +314,14 @@ func documentListOptions(values map[string]any) (documents.ListOptions, error) {
 
 func isLinkSearchOperation(methodName, resourceName string) bool {
 	return methodName == "search_link_options" || methodName == QualifiedMethod(resourceName, "search_link_options")
+}
+
+
+// authorizeAuthenticatedMethod applies the permission action declared by an
+// authenticated method after the runtime has populated trusted actor roles.
+func (r *Runtime) authorizeAuthenticatedMethod(request Request, method methods.Method) error {
+	if method.Action == "" {
+		return nil
+	}
+	return r.Validate(request, method.Action)
 }
