@@ -1,0 +1,152 @@
+{
+  "name": "TaxRule",
+  "module": "Accounting",
+  "description": "Effective-dated tax applicability rule by party, item, transaction and geography.",
+  "naming_rule": "series",
+  "naming_series": "TAX-#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "rule_name",
+  "search_fields": [
+    "name",
+    "rule_name",
+    "tax_type"
+  ],
+  "fields": [
+    {
+      "fieldname": "rule_name",
+      "label": "Rule Name",
+      "fieldtype": "Data",
+      "options": null,
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "tax_type",
+      "label": "Tax Type",
+      "fieldtype": "Link",
+      "options": "TaxType",
+      "reqd": true
+    },
+    {
+      "fieldname": "transaction_type",
+      "label": "Transaction Type",
+      "fieldtype": "Select",
+      "options": [
+        "Sales",
+        "Purchase",
+        "Payment",
+        "Receipt",
+        "Journal",
+        "Other"
+      ],
+      "reqd": true
+    },
+    {
+      "fieldname": "party_type",
+      "label": "Party Type",
+      "fieldtype": "Select",
+      "options": [
+        "Any",
+        "Customer",
+        "Supplier",
+        "Employee",
+        "Other"
+      ],
+      "default": "Any"
+    },
+    {
+      "fieldname": "party_ledger",
+      "label": "Party Ledger",
+      "fieldtype": "Link",
+      "options": "AccountLedger"
+    },
+    {
+      "fieldname": "item_group",
+      "label": "Item Group",
+      "fieldtype": "Link",
+      "options": "ItemGroup"
+    },
+    {
+      "fieldname": "inventory_item",
+      "label": "Inventory Item",
+      "fieldtype": "Link",
+      "options": "InventoryItem"
+    },
+    {
+      "fieldname": "hsn_sac",
+      "label": "HSN/SAC",
+      "fieldtype": "Link",
+      "options": "HSNSAC"
+    },
+    {
+      "fieldname": "gst_tax_template",
+      "label": "GST Tax Template",
+      "fieldtype": "Link",
+      "options": "GSTTaxTemplate"
+    },
+    {
+      "fieldname": "tds_category",
+      "label": "TDS Category",
+      "fieldtype": "Link",
+      "options": "TDSCategory"
+    },
+    {
+      "fieldname": "tcs_category",
+      "label": "TCS Category",
+      "fieldtype": "Link",
+      "options": "TCSCategory"
+    },
+    {
+      "fieldname": "place_of_supply_state",
+      "label": "Place of Supply State",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "minimum_base_amount",
+      "label": "Minimum Base Amount",
+      "fieldtype": "Currency",
+      "options": null,
+      "precision": 2,
+      "default": 0
+    },
+    {
+      "fieldname": "rate",
+      "label": "Rate (%)",
+      "fieldtype": "Float",
+      "options": null,
+      "precision": 4,
+      "default": 0
+    },
+    {
+      "fieldname": "effective_from",
+      "label": "Effective From",
+      "fieldtype": "Date",
+      "options": null,
+      "reqd": true
+    },
+    {
+      "fieldname": "effective_to",
+      "label": "Effective To",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "priority",
+      "label": "Priority",
+      "fieldtype": "Int",
+      "options": null,
+      "default": 100
+    },
+    {
+      "fieldname": "is_active",
+      "label": "Active",
+      "fieldtype": "Check",
+      "options": null,
+      "default": true,
+      "in_list_view": true
+    }
+  ]
+}
