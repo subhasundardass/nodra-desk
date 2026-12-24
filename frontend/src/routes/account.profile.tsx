@@ -7,6 +7,7 @@ import { getApiErrorMessage } from "../api/client";
 import { readSession, updateSessionUser } from "../auth/session";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
+import { InlineFormField } from "../components/ui/inline-form-field";
 import { WorkspaceHeader, WorkspaceSection } from "../components/ui/workspace";
 
 export const Route = createFileRoute("/account/profile")({
@@ -76,68 +77,57 @@ function AccountProfilePage() {
           </div>
         </div>
 
-        <form className="account-profile-form" onSubmit={submit}>
-          <div className="account-profile-edit-grid">
-            <label className="auth-field" htmlFor="profile-name">
-              <span>Full name</span>
-              <Input
-                id="profile-name"
-                autoComplete="name"
-                maxLength={120}
-                required
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-              />
-            </label>
-            <label className="auth-field" htmlFor="profile-email">
-              <span>Email address</span>
-              <Input id="profile-email" type="email" value={user?.email ?? ""} disabled />
-              <small className="account-profile-help">Email is managed by the administrator.</small>
-            </label>
-            <label className="auth-field" htmlFor="profile-phone">
-              <span>Phone</span>
-              <Input
-                id="profile-phone"
-                type="tel"
-                autoComplete="tel"
-                maxLength={32}
-                value={phone}
-                onChange={(event) => setPhone(event.target.value)}
-              />
-            </label>
-            <label className="auth-field" htmlFor="profile-timezone">
-              <span>Timezone</span>
-              <Input
-                id="profile-timezone"
-                placeholder="Asia/Kolkata"
-                value={timezone}
-                onChange={(event) => setTimezone(event.target.value)}
-              />
-              <small className="account-profile-help">Use an IANA timezone, e.g. Asia/Kolkata.</small>
-            </label>
-            <label className="auth-field" htmlFor="profile-language">
-              <span>Language</span>
-              <Input
-                id="profile-language"
-                placeholder="en"
-                value={language}
-                onChange={(event) => setLanguage(event.target.value)}
-              />
-              <small className="account-profile-help">Language tag, e.g. en or en-US.</small>
-            </label>
-            <label className="auth-field" htmlFor="profile-image">
-              <span>Profile image URL</span>
-              <Input
-                id="profile-image"
-                type="url"
-                placeholder="https://example.com/avatar.jpg"
-                value={profileImage}
-                onChange={(event) => setProfileImage(event.target.value)}
-              />
-            </label>
-          </div>
+        <form className="account-profile-form inline-document-grid" onSubmit={submit}>
+          <InlineFormField label="Full name" htmlFor="profile-name" required>
+            <Input
+              id="profile-name"
+              autoComplete="name"
+              maxLength={120}
+              required
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+            />
+          </InlineFormField>
+          <InlineFormField label="Email address" htmlFor="profile-email" hint="Email is managed by the administrator.">
+            <Input id="profile-email" type="email" value={user?.email ?? ""} disabled />
+          </InlineFormField>
+          <InlineFormField label="Phone" htmlFor="profile-phone">
+            <Input
+              id="profile-phone"
+              type="tel"
+              autoComplete="tel"
+              maxLength={32}
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+            />
+          </InlineFormField>
+          <InlineFormField label="Timezone" htmlFor="profile-timezone" hint="Use an IANA timezone, e.g. Asia/Kolkata.">
+            <Input
+              id="profile-timezone"
+              placeholder="Asia/Kolkata"
+              value={timezone}
+              onChange={(event) => setTimezone(event.target.value)}
+            />
+          </InlineFormField>
+          <InlineFormField label="Language" htmlFor="profile-language" hint="Language tag, e.g. en or en-US.">
+            <Input
+              id="profile-language"
+              placeholder="en"
+              value={language}
+              onChange={(event) => setLanguage(event.target.value)}
+            />
+          </InlineFormField>
+          <InlineFormField label="Profile image URL" htmlFor="profile-image">
+            <Input
+              id="profile-image"
+              type="url"
+              placeholder="https://example.com/avatar.jpg"
+              value={profileImage}
+              onChange={(event) => setProfileImage(event.target.value)}
+            />
+          </InlineFormField>
 
-          <div className="account-profile-readonly">
+          <div className="account-profile-readonly inline-document-wide">
             <div className="account-profile-field">
               <span>Account ID</span>
               <strong>{user?.id ?? "Not available"}</strong>
@@ -159,13 +149,13 @@ function AccountProfilePage() {
             </div>
           </div>
 
-          {error && <p className="auth-error" role="alert">{error}</p>}
+          {error && <p className="auth-error inline-document-wide" role="alert">{error}</p>}
           {success && (
-            <p className="account-profile-success" role="status">
+            <p className="account-profile-success inline-document-wide" role="status">
               <CheckCircle2 size={14} /> Profile updated successfully.
             </p>
           )}
-          <div className="account-profile-actions">
+          <div className="account-profile-actions inline-document-wide">
             <Button type="submit" disabled={busy || !name.trim()}>
               {busy ? "Saving…" : "Save changes"}
             </Button>
