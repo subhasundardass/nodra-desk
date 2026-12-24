@@ -150,9 +150,6 @@ func (r *Repository) FindSessionByTokenHash(ctx context.Context, tokenHash strin
 		Scan(&result.ID, &result.TokenHash, &result.ExpiresAt, &result.CreatedAt, &userID)
 	if errors.Is(err, sql.ErrNoRows) { return Session{}, ErrNotFound }
 	if err != nil { return Session{}, fmt.Errorf("find session: %w", err) }
-	var userID int
-	err = r.db.QueryRowContext(ctx, r.bind("SELECT user_sessions FROM sessions WHERE id = ?"), result.ID).Scan(&userID)
-	if err != nil { return Session{}, fmt.Errorf("load session user ID: %w", err) }
 	result.User, err = r.FindUserByID(ctx, userID)
 	if err != nil { return Session{}, fmt.Errorf("load session user: %w", err) }
 	return result, nil
