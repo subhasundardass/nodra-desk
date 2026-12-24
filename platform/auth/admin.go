@@ -272,11 +272,20 @@ func (r *Repository) CreateUser(ctx context.Context, request CreateUserRequest, 
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil { return User{}, fmt.Errorf("begin user creation: %w", err) }
 	defer tx.Rollback()
-	query := r.bind("INSERT INTO users (name,email,phone,timezone,language,profile_image,password_hash,active,created_at) VALUES (?,?,?,?,?,?,?,?,?)")
-	result, err := tx.ExecContext(ctx, query, request.Name, request.Email, request.Phone, request.Timezone, request.Language, "", passwordHash, true, time.Now().UTC())
-	if err != nil { if isAuthConstraintError(err) { return User{}, ErrConflict }; return User{}, fmt.Errorf("create user: %w", err) }
-	id64, err := result.LastInsertId()
-	if err != nil { return User{}, fmt.Errorf("read created user ID: %w", err) }
+	var id64 int64
+	if r.dialect == "postgres" || r.dialect == "pgx" {
+		err = tx.QueryRowContext(ctx, `INSERT INTO users (name,email,phone,timezone,language,profile_image,password_hash,active,created_at)
+			VALUES ($1,$2,$3,$4,$5,'',$6,TRUE,$7) RETURNING id`,
+			request.Name, request.Email, request.Phone, request.Timezone, request.Language, passwordHash, time.Now().UTC()).Scan(&id64)
+	} else {
+		var result sql.Result
+		result, err = tx.ExecContext(ctx, r.bind("INSERT INTO users (name,email,phone,timezone,language,profile_image,password_hash,active,created_at) VALUES (?,?,?,?,?,?,?,?,?)"), request.Name, request.Email, request.Phone, request.Timezone, request.Language, "", passwordHash, true, time.Now().UTC())
+		if err == nil { id64, err = result.LastInsertId() }
+	}
+	if err != nil {
+		if isAuthConstraintError(err) { return User{}, ErrConflict }
+		return User{}, fmt.Errorf("create user: %w", err)
+	}
 	for _, roleID := range roleIDs {
 		if _, err := tx.ExecContext(ctx, r.bind("INSERT INTO user_roles (user_id,role_id) VALUES (?,?)"), id64, roleID); err != nil { return User{}, fmt.Errorf("assign user role: %w", err) }
 	}
@@ -312,10 +321,10 @@ func (r *Repository) UpdateUser(ctx context.Context, userID int, request UpdateU
 func (r *Repository) CountActiveAdministrators(ctx context.Context) (int, error) {
 	if err := r.check(); err != nil { return 0, err }
 	var count int
-	err := r.db.QueryRowContext(ctx, `SELECT COUNT(DISTINCT u.id) FROM users u
+	err := r.db.QueryRowContext(ctx, r.bind(`SELECT COUNT(DISTINCT u.id) FROM users u
 		INNER JOIN user_roles ur ON ur.user_id=u.id
 		INNER JOIN roles r ON r.id=ur.role_id
-		WHERE r.name=? AND u.active=?`, "Administrator", true).Scan(&count)
+		WHERE r.name=? AND u.active=?`), "Administrator", true).Scan(&count)
 	if err != nil { return 0, fmt.Errorf("count active administrators: %w", err) }
 	return count, nil
 }
