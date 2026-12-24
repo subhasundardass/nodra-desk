@@ -33,19 +33,19 @@ func TestSessionRepositoryListsAndRevokesOnlyOwnedSessions(t *testing.T) {
 	ctx := context.Background()
 	repo, db := newSessionRepositoryTest(t)
 	owner := createSessionTestUser(t, db, "owner@example.com")
-	other := createSessionTestUser(t, client, "other@example.com")
+	other := createSessionTestUser(t, db, "other@example.com")
 	expiresAt := NewSessionExpiry(time.Now())
 
 	ownerHash, _ := HashSessionToken("owner-session-token")
 	otherHash, _ := HashSessionToken("other-session-token")
-	if err := repo.CreateSession(ctx, owner.ID, ownerHash, expiresAt); err != nil {
+	if err := repo.CreateSession(ctx, owner, ownerHash, expiresAt); err != nil {
 		t.Fatalf("create owner session: %v", err)
 	}
-	if err := repo.CreateSession(ctx, other.ID, otherHash, expiresAt); err != nil {
+	if err := repo.CreateSession(ctx, other, otherHash, expiresAt); err != nil {
 		t.Fatalf("create other session: %v", err)
 	}
 
-	ownerSessions, err := repo.ListActiveUserSessions(ctx, owner.ID, time.Now())
+	ownerSessions, err := repo.ListActiveUserSessions(ctx, owner, time.Now())
 	if err != nil {
 		t.Fatalf("list owner sessions: %v", err)
 	}
@@ -56,14 +56,14 @@ func TestSessionRepositoryListsAndRevokesOnlyOwnedSessions(t *testing.T) {
 		t.Fatal("expected session creation timestamp")
 	}
 
-	if err := repo.DeleteSessionForUser(ctx, owner.ID, ownerSessions[0].ID); err != nil {
+	if err := repo.DeleteSessionForUser(ctx, owner, ownerSessions[0].ID); err != nil {
 		t.Fatalf("revoke owned session: %v", err)
 	}
-	if err := repo.DeleteSessionForUser(ctx, owner.ID, ownerSessions[0].ID); !errors.Is(err, ErrNotFound) {
+	if err := repo.DeleteSessionForUser(ctx, owner, ownerSessions[0].ID); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("expected not found after revocation, got %v", err)
 	}
 
-	otherSessions, err := repo.ListActiveUserSessions(ctx, other.ID, time.Now())
+	otherSessions, err := repo.ListActiveUserSessions(ctx, other, time.Now())
 	if err != nil {
 		t.Fatalf("list other sessions: %v", err)
 	}
@@ -74,12 +74,12 @@ func TestSessionRepositoryListsAndRevokesOnlyOwnedSessions(t *testing.T) {
 
 func TestSessionRepositoryRefreshesOnlyActiveSession(t *testing.T) {
 	ctx := context.Background()
-	repo, client := newSessionRepositoryTest(t)
-	user := createSessionTestUser(t, client, "refresh@example.com")
+	repo, db := newSessionRepositoryTest(t)
+	user := createSessionTestUser(t, db, "refresh@example.com")
 	tokenHash, _ := HashSessionToken("refresh-session-token")
 	now := time.Now()
 	initialExpiry := now.Add(30 * time.Minute)
-	if err := repo.CreateSession(ctx, user.ID, tokenHash, initialExpiry); err != nil {
+	if err := repo.CreateSession(ctx, user, tokenHash, initialExpiry); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
