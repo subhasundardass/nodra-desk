@@ -166,6 +166,7 @@ Engineering documentation is maintained in [`docs/`](docs/README.md).
 
 Start with these guides:
 
+- [Platform and module standard](docs/platform-standard.md) — required frontend, backend, API, database, permission, and module conventions.
 - [UI design system](docs/ui-design-system.md) — required standards for custom module UI and AI coding agents.
 - [Application modules](docs/application-modules.md) — module registration and lifecycle.
 - [Framework architecture](docs/architecture/framework.md) — current runtime and package boundaries.
