@@ -9,11 +9,8 @@ import (
 	"net/mail"
 	"os"
 	"strings"
+	"time"
 
-	"github.com/incurl/nodra-desk/ent"
-	"github.com/incurl/nodra-desk/ent/role"
-	"github.com/incurl/nodra-desk/ent/session"
-	"github.com/incurl/nodra-desk/ent/user"
 	platformauth "github.com/incurl/nodra-desk/platform/auth"
 	"github.com/spf13/cobra"
 )
@@ -61,7 +58,7 @@ func newAdminCreateCommand() *cobra.Command {
 			}
 			defer db.Close()
 
-			if err := createFirstAdministrator(cmd.Context(), db.Client(), normalizedEmail, strings.TrimSpace(name), passwordHash); err != nil {
+			if err := createFirstAdministrator(cmd.Context(), db.SQLDB(), db.Dialect(), normalizedEmail, strings.TrimSpace(name), passwordHash); err != nil {
 				return err
 			}
 			cmd.Printf("Created the first Administrator account for %s\n", normalizedEmail)
@@ -108,7 +105,7 @@ func newAdminResetPasswordCommand() *cobra.Command {
 			}
 			defer db.Close()
 
-			if err := resetAdministratorPassword(cmd.Context(), db.Client(), normalizedEmail, passwordHash); err != nil {
+			if err := resetAdministratorPassword(cmd.Context(), db.SQLDB(), db.Dialect(), normalizedEmail, passwordHash); err != nil {
 				return err
 			}
 			cmd.Printf("Password reset for Administrator account %s; all existing sessions were revoked.\n", normalizedEmail)
@@ -153,90 +150,85 @@ func readAdminPassword(input io.Reader) (string, error) {
 	return password, nil
 }
 
-func createFirstAdministrator(ctx context.Context, client *ent.Client, email, name, passwordHash string) error {
-	tx, err := client.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelSerializable})
-	if err != nil {
-		return fmt.Errorf("begin serializable Administrator creation transaction: %w", err)
-	}
+func createFirstAdministrator(ctx context.Context, db *sql.DB, dialect, email, name, passwordHash string) error {
+	if db == nil { return errors.New("database is required") }
+	tx, err := db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelSerializable})
+	if err != nil { return fmt.Errorf("begin serializable Administrator creation transaction: %w", err) }
 	defer tx.Rollback()
-
-	count, err := tx.User.Query().Count(ctx)
-	if err != nil {
+	var count int
+	if err := tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM users").Scan(&count); err != nil {
 		return fmt.Errorf("check existing users: %w", err)
 	}
 	if count != 0 {
 		return errors.New("an account already exists; use 'nodra admin reset-password' to recover an Administrator account")
 	}
-
-	adminRole, err := tx.Role.Query().Where(role.NameEQ(administratorRoleName)).Only(ctx)
-	if err != nil {
-		if !ent.IsNotFound(err) {
-			return fmt.Errorf("find Administrator role: %w", err)
+	var roleID int64
+	err = tx.QueryRowContext(ctx, bindCLI(dialect, "SELECT id FROM roles WHERE name = ?"), administratorRoleName).Scan(&roleID)
+	if errors.Is(err, sql.ErrNoRows) {
+		if dialect == "postgres" {
+			err = tx.QueryRowContext(ctx, "INSERT INTO roles (name, permissions) VALUES ($1, $2) RETURNING id", administratorRoleName, "[]").Scan(&roleID)
+		} else {
+			var result sql.Result
+			result, err = tx.ExecContext(ctx, "INSERT INTO roles (name, permissions) VALUES (?, ?)", administratorRoleName, "[]")
+			if err == nil { roleID, err = result.LastInsertId() }
 		}
-		adminRole, err = tx.Role.Create().SetName(administratorRoleName).Save(ctx)
-		if err != nil {
-			return fmt.Errorf("create Administrator role: %w", err)
-		}
+		if err != nil { return fmt.Errorf("create Administrator role: %w", err) }
+	} else if err != nil {
+		return fmt.Errorf("find Administrator role: %w", err)
 	}
-
-	if name == "" {
-		name = administratorRoleName
+	if name == "" { name = administratorRoleName }
+	now := time.Now().UTC()
+	var userID int64
+	if dialect == "postgres" {
+		err = tx.QueryRowContext(ctx, `INSERT INTO users
+			(name,email,phone,timezone,language,profile_image,password_hash,active,created_at)
+			VALUES ($1,$2,'','UTC','en','',$3,TRUE,$4) RETURNING id`, name,email,passwordHash,now).Scan(&userID)
+	} else {
+		var result sql.Result
+		result,err=tx.ExecContext(ctx,`INSERT INTO users
+			(name,email,phone,timezone,language,profile_image,password_hash,active,created_at)
+			VALUES (?,?, '', 'UTC','en','',?,TRUE,?)`,name,email,passwordHash,now)
+		if err==nil{userID,err=result.LastInsertId()}
 	}
-	_, err = tx.User.Create().
-		SetName(name).
-		SetEmail(email).
-		SetPasswordHash(passwordHash).
-		SetActive(true).
-		AddRoleIDs(adminRole.ID).
-		Save(ctx)
-	if err != nil {
-		return fmt.Errorf("create Administrator user: %w", err)
+	if err != nil { return fmt.Errorf("create Administrator user: %w", err) }
+	if _,err:=tx.ExecContext(ctx,bindCLI(dialect,"INSERT INTO user_roles (user_id,role_id) VALUES (?,?)"),userID,roleID);err!=nil{
+		return fmt.Errorf("assign Administrator role: %w",err)
 	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit Administrator creation: %w", err)
-	}
+	if err:=tx.Commit();err!=nil{return fmt.Errorf("commit Administrator creation: %w",err)}
 	return nil
 }
 
-func resetAdministratorPassword(ctx context.Context, client *ent.Client, email, passwordHash string) error {
-	tx, err := client.Tx(ctx)
-	if err != nil {
-		return fmt.Errorf("begin Administrator password reset transaction: %w", err)
-	}
+func resetAdministratorPassword(ctx context.Context, db *sql.DB, dialect, email, passwordHash string) error {
+	if db == nil { return errors.New("database is required") }
+	tx,err:=db.BeginTx(ctx,nil)
+	if err!=nil{return fmt.Errorf("begin Administrator password reset transaction: %w",err)}
 	defer tx.Rollback()
-
-	account, err := tx.User.Query().
-		Where(user.EmailEQ(email)).
-		WithRoles().
-		Only(ctx)
-	if err != nil {
-		if ent.IsNotFound(err) {
-			return fmt.Errorf("Administrator account %q was not found", email)
-		}
-		return fmt.Errorf("find Administrator account: %w", err)
+	var userID int
+	err=tx.QueryRowContext(ctx,bindCLI(dialect,`SELECT u.id FROM users u
+		INNER JOIN user_roles ur ON ur.user_id=u.id
+		INNER JOIN roles r ON r.id=ur.role_id
+		WHERE u.email=? AND r.name=?`),email,administratorRoleName).Scan(&userID)
+	if errors.Is(err,sql.ErrNoRows) {
+		var exists int
+		checkErr:=tx.QueryRowContext(ctx,bindCLI("SELECT id FROM users WHERE email=?"),email).Scan(&exists)
+		if checkErr==nil{return fmt.Errorf("user %q does not have the Administrator role; password was not changed",email)}
+		return fmt.Errorf("Administrator account %q was not found",email)
 	}
-
-	isAdministrator := false
-	for _, assignedRole := range account.Edges.Roles {
-		if assignedRole.Name == administratorRoleName {
-			isAdministrator = true
-			break
-		}
+	if err!=nil{return fmt.Errorf("find Administrator account: %w",err)}
+	result,err:=tx.ExecContext(ctx,bindCLI("UPDATE users SET password_hash=? WHERE id=?"),passwordHash,userID)
+	if err!=nil{return fmt.Errorf("update Administrator password: %w",err)}
+	n,err:=result.RowsAffected();if err!=nil{return err};if n==0{return fmt.Errorf("Administrator account %q was not found",email)}
+	if _,err:=tx.ExecContext(ctx,bindCLI("DELETE FROM sessions WHERE user_sessions=?"),userID);err!=nil{
+		return fmt.Errorf("revoke Administrator sessions: %w",err)
 	}
-	if !isAdministrator {
-		return fmt.Errorf("user %q does not have the Administrator role; password was not changed", email)
-	}
-
-	if _, err := tx.User.UpdateOneID(account.ID).SetPasswordHash(passwordHash).Save(ctx); err != nil {
-		return fmt.Errorf("update Administrator password: %w", err)
-	}
-	if _, err := tx.Session.Delete().
-		Where(session.HasUserWith(user.IDEQ(account.ID))).
-		Exec(ctx); err != nil {
-		return fmt.Errorf("revoke Administrator sessions: %w", err)
-	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit Administrator password reset: %w", err)
-	}
+	if err:=tx.Commit();err!=nil{return fmt.Errorf("commit Administrator password reset: %w",err)}
 	return nil
+}
+
+func bindCLI(dialect, query string) string {
+	if dialect != "postgres" && dialect != "pgx" { return query }
+	var b strings.Builder
+	n:=1
+	for _,ch:=range query { if ch=='?' { fmt.Fprintf(&b,"$%d",n);n++ } else { b.WriteRune(ch) } }
+	return b.String()
 }
