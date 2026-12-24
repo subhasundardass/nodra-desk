@@ -27,11 +27,13 @@ func AccountingInventory(ctx context.Context, runtime AccountingInventoryRuntime
 
 	summary := Summary{}
 	create := func(doctype string, filters map[string]string, values map[string]any) (string, error) {
-		request := platformruntime.Request{
+		request := platformruntime.WithRolePermissions(platformruntime.Request{
 			Resource: doctype,
 			Method:   doctype + ".get",
 			Role:     "Administrator",
-		}
+		}, map[string][]string{
+			"Administrator": {doctype + ":read", doctype + ":create"},
+		})
 		found, err := runtime.List(ctx, request, documents.ListOptions{Filters: filters, Limit: 2})
 		if err != nil {
 			return "", fmt.Errorf("check existing %s seed: %w", doctype, err)
