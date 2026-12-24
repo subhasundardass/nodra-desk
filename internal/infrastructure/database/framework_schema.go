@@ -35,7 +35,7 @@ func MigrateFramework(ctx context.Context, db *sql.DB, dialect string) error {
 			created_at %s NOT NULL
 		)`, id, stamp),
 		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS roles (
-			id %s, name TEXT NOT NULL UNIQUE, permissions %s NOT NULL
+			id %s, name TEXT NOT NULL UNIQUE, permissions %s NOT NULL DEFAULT '[]'
 		)`, id, jsonType),
 		`CREATE TABLE IF NOT EXISTS user_roles (
 			user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
