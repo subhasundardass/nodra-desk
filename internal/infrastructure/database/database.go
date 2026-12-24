@@ -50,7 +50,10 @@ func Open(ctx context.Context, cfg config.Config) (*Database, error) {
 	}
 	db.SetMaxOpenConns(cfg.Database.MaxOpenConnections)
 	db.SetMaxIdleConns(cfg.Database.MaxIdleConnections)
+	db.SetConnMaxLifetime(cfg.Database.MaxConnectionLifetime)
+	db.SetConnMaxIdleTime(cfg.Database.MaxConnectionIdleTime)
 	if cfg.Database.Driver == "sqlite" {
+		// SQLite remains single-connection by default to avoid write contention.
 		db.SetMaxIdleConns(1)
 	}
 	if err := db.PingContext(ctx); err != nil {
