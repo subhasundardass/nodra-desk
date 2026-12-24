@@ -11,7 +11,6 @@ CLI_LDFLAGS = -X github.com/incurl/nodra-desk/internal/cli.Version=$(CLI_VERSION
 .PHONY: generate bindings frontend-install frontend-build desktop-build desktop desktop-dev-build desktop-dev server-build server cli-build cli cli-install dev test fmt vet
 
 generate:
-	$(GO) run entgo.io/ent/cmd/ent generate ./ent/schema
 	$(MAKE) bindings
 
 bindings:
