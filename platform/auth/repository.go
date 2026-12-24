@@ -145,8 +145,9 @@ func (r *Repository) CreateSession(ctx context.Context, userID int, tokenHash st
 func (r *Repository) FindSessionByTokenHash(ctx context.Context, tokenHash string) (Session, error) {
 	if err := r.check(); err != nil { return Session{}, err }
 	var result Session
+	var userID int
 	err := r.db.QueryRowContext(ctx, r.bind("SELECT id, token_hash, expires_at, created_at, user_sessions FROM sessions WHERE token_hash = ?"), tokenHash).
-		Scan(&result.ID, &result.TokenHash, &result.ExpiresAt, &result.CreatedAt, new(int))
+		Scan(&result.ID, &result.TokenHash, &result.ExpiresAt, &result.CreatedAt, &userID)
 	if errors.Is(err, sql.ErrNoRows) { return Session{}, ErrNotFound }
 	if err != nil { return Session{}, fmt.Errorf("find session: %w", err) }
 	var userID int
