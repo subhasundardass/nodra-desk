@@ -20,6 +20,27 @@ func findSeedRecord(t *testing.T, runtime *fakeRuntime, doctype, field, value st
 	return documents.Document{}
 }
 
+func findSeedRecordByFields(t *testing.T, runtime *fakeRuntime, doctype string, fields map[string]any) documents.Document {
+	t.Helper()
+	for _, document := range runtime.records {
+		if document.DocType != doctype {
+			continue
+		}
+		matches := true
+		for field, value := range fields {
+			if document.Values[field] != value {
+				matches = false
+				break
+			}
+		}
+		if matches {
+			return document
+		}
+	}
+	t.Fatalf("missing %s seed with fields %#v", doctype, fields)
+	return documents.Document{}
+}
+
 func TestAccountingInventoryCreatesStarterMastersAndIsIdempotent(t *testing.T) {
 	runtime := newFakeRuntime()
 	first, err := AccountingInventory(context.Background(), runtime)
@@ -49,7 +70,7 @@ func TestAccountingInventoryCreatesStarterMastersAndIsIdempotent(t *testing.T) {
 
 	kg := findSeedRecord(t, runtime, "UnitOfMeasure", "symbol", "kg")
 	gram := findSeedRecord(t, runtime, "UnitOfMeasure", "symbol", "g")
-	conversion := findSeedRecord(t, runtime, "UnitOfMeasureConversion", "from_unit", kg.Name)
+	conversion := findSeedRecordByFields(t, runtime, "UnitOfMeasureConversion", map[string]any{"from_unit": kg.Name, "to_unit": gram.Name})
 	if conversion.Values["to_unit"] != gram.Name || conversion.Values["conversion_factor"] != float64(1000) {
 		t.Fatalf("kg-to-gram conversion = %#v", conversion.Values)
 	}
