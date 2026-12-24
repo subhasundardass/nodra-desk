@@ -8,7 +8,7 @@ The metadata subsystem is implemented in `platform/metadata`.
 
 ## Definition shape
 
-A definition currently includes identity and organization (`name`, `module`, optional `description`); naming (`naming_rule`, `naming_series`, and `naming_field`); behavior flags (`is_submittable`, `is_child`, `is_single`, `is_tree`, and `is_virtual`); display/search hints (`title_field`, `search_fields`); ordered `fields`; optional `workflow` metadata; and role-based `permissions`.
+A definition currently includes identity and organization (`name`, `module`, optional `description`); naming (`naming_rule`, `naming_series`, and `naming_field`); behavior flags (`is_submittable`, `is_child`, `is_single`, `is_tree`, and `is_virtual`); display/search hints (`title_field`, `search_fields`); ordered `fields`; and optional `workflow` metadata.
 
 Each field describes its `fieldname`, `label`, `fieldtype`, optional `options`, required/read-only/hidden behavior, dependencies, list/filter visibility, precision, and default.
 
@@ -36,7 +36,7 @@ Field types have a registered kind (scalar, relation, or child table), logical s
 
 ## Validation and normalization
 
-Definitions are normalized before validation and publication. Validation checks identifier syntax, unique field names, reserved names, supported field types, field options, naming configuration, and workflow/permission metadata constraints.
+Definitions are normalized before validation and publication. Validation checks identifier syntax, unique field names, reserved names, supported field types, field options, naming configuration, and workflow metadata constraints.
 
 Treat metadata as untrusted input. Never concatenate a client-provided field name, table name, sort expression, or filter expression directly into SQL. Schema identifiers must be derived from validated definitions and quoted by the schema/storage layer. Values must be bound parameters.
 
@@ -66,9 +66,9 @@ Do not assume that the presence of workflow transition metadata means arbitrary 
 
 ## Permissions
 
-DocType metadata can declare role permissions for read, write, create, delete, submit, and cancel. Runtime authorization is enforced server-side. Hiding a button or route in the frontend is not sufficient protection.
+Role access is defined only in persisted `Role.Permissions`, managed through the Role Permissions interface. DocType metadata does not contain access-control rules. Runtime authorization checks the authenticated user's assigned roles against those persisted grants for read, create, update, delete, submit, and cancel. A grant from any assigned role is sufficient.
 
-Permission changes must be tested through runtime operations for both allowed and denied roles. The authenticated user's roles must come from the server-side identity/session context, not be trusted from client-supplied role values.
+The HTTP transport loads roles and permission grants from the authenticated server-side session. Never trust role names or grants supplied by the client. Hiding a button or route in the frontend is not sufficient protection.
 
 ## UI guidance
 
