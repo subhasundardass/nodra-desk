@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/incurl/nodra-desk/internal/infrastructure/database"
+
 	platformdocuments "github.com/incurl/nodra-desk/platform/documents"
 	"github.com/incurl/nodra-desk/platform/hooks"
 	platformmetadata "github.com/incurl/nodra-desk/platform/metadata"
@@ -27,6 +29,7 @@ type ModuleShutdowner interface {
 }
 
 type ModuleContext struct {
+	Database  *database.Database
 	Metadata  *platformmetadata.Service
 	Documents *platformdocuments.Service
 	Resources *registry.Registry
