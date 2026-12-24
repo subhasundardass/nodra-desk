@@ -36,6 +36,8 @@ function RootComponent() {
     token: string;
     promise: ReturnType<typeof getCurrentSession>;
   } | null>(null);
+  const validatedToken = useRef("");
+  const pathnameRef = useRef("/");
   const [sidebarPreference, setSidebarPreference] = useState<boolean | null>(
     null,
   );
@@ -72,44 +74,75 @@ function RootComponent() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (pathname === "/login") {
-      setAuthReady(true);
-      return;
-    }
-    const { token } = readSession();
-    if (!token) {
-      sessionValidation.current = null;
-      void navigate({ to: "/login", search: { redirect: pathname } });
-      return;
-    }
-    setAuthReady(false);
+    pathnameRef.current = pathname;
+  }, [pathname]);
+
+  useEffect(() => {
     let active = true;
-    const pending = sessionValidation.current;
-    const validation =
-      pending?.token === token ? pending.promise : getCurrentSession(token);
-    if (pending?.token !== token) {
-      sessionValidation.current = { token, promise: validation };
-    }
-    void validation
-      .then((session) => {
-        if (!active) return;
-        saveSession(token, session.user, session.expires_at);
-        setAuthReady(true);
-      })
-      .catch(() => {
-        if (!active) return;
-        clearSession();
-        void navigate({ to: "/login", search: { redirect: pathname } });
-      })
-      .finally(() => {
-        if (sessionValidation.current?.promise === validation) {
-          sessionValidation.current = null;
+
+    const validateSession = (token: string) => {
+      if (!token) {
+        sessionValidation.current = null;
+        validatedToken.current = "";
+        if (pathnameRef.current === "/login") {
+          setAuthReady(true);
+          return;
         }
-      });
+        setAuthReady(false);
+        void navigate({
+          to: "/login",
+          search: { redirect: pathnameRef.current },
+        });
+        return;
+      }
+
+      if (validatedToken.current === token) return;
+
+      validatedToken.current = token;
+      setAuthReady(false);
+      const pending = sessionValidation.current;
+      const validation =
+        pending?.token === token ? pending.promise : getCurrentSession(token);
+      if (pending?.token !== token) {
+        sessionValidation.current = { token, promise: validation };
+      }
+
+      void validation
+        .then((session) => {
+          if (!active) return;
+          saveSession(token, session.user, session.expires_at);
+          setAuthReady(true);
+        })
+        .catch(() => {
+          if (!active) return;
+          validatedToken.current = "";
+          sessionValidation.current = null;
+          clearSession();
+          void navigate({
+            to: "/login",
+            search: { redirect: pathnameRef.current },
+          });
+        })
+        .finally(() => {
+          if (sessionValidation.current?.promise === validation) {
+            sessionValidation.current = null;
+          }
+        });
+    };
+
+    const checkStoredSession = () => {
+      const { token } = readSession();
+      validateSession(token);
+    };
+
+    checkStoredSession();
+    window.addEventListener("nodra:session-updated", checkStoredSession);
+
     return () => {
       active = false;
+      window.removeEventListener("nodra:session-updated", checkStoredSession);
     };
-  }, [pathname, navigate]);
+  }, [navigate]);
 
   const activeNavigation = findActiveNavigation(pathname);
   const currentPage =
