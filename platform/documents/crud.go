@@ -330,13 +330,13 @@ func quoteColumns(columns []string) string {
 }
 func quoteColumn(name string) string { return "\"" + strings.ToLower(name) + "\"" }
 func (r *Repository) placeholder(index int) string {
-	if r.dialect == dialect.Postgres {
+	if r.dialect == "postgres" {
 		return fmt.Sprintf("$%d", index)
 	}
 	return "?"
 }
 func (r *Repository) currentTimestamp() string {
-	if r.dialect == dialect.Postgres {
+	if r.dialect == "postgres" {
 		return "CURRENT_TIMESTAMP"
 	}
 	return "CURRENT_TIMESTAMP"
