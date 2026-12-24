@@ -44,7 +44,7 @@ func main() {
 	}
 
 	authService := platformauth.NewService(
-		platformauth.NewRepository(db.Client()),
+		platformauth.NewRepository(db.SQLDB(), db.Dialect()),
 	)
 
 	desktopService := desktop.NewService(
