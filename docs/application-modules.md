@@ -35,7 +35,7 @@ The current `ModuleContext` exposes:
 
 | Field | Purpose |
 | --- | --- |
-| `Database` | Shared database wrapper; use its Ent client, SQL pool, and dialect rather than opening another connection pool. |
+| `Database` | Shared database wrapper; use its SQL pool and dialect rather than opening another connection pool. |
 | `Metadata` | Shared DocType metadata service. |
 | `Documents` | Shared document service. |
 | `Resources` | Resource registry for module-owned resource handlers. |
