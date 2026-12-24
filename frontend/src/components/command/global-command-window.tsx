@@ -110,6 +110,9 @@ export function GlobalCommandWindow({
             onKeyDown={handleKeyDown}
             placeholder="Search screens..."
             aria-label="Search screens and commands"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={open}
             aria-controls="global-command-results"
             aria-activedescendant={filteredItems[activeIndex] ? `global-command-${filteredItems[activeIndex].id}` : undefined}
             autoComplete="off"
