@@ -210,15 +210,15 @@ func resetAdministratorPassword(ctx context.Context, db *sql.DB, dialect, email,
 		WHERE u.email=? AND r.name=?`),email,administratorRoleName).Scan(&userID)
 	if errors.Is(err,sql.ErrNoRows) {
 		var exists int
-		checkErr:=tx.QueryRowContext(ctx,bindCLI("SELECT id FROM users WHERE email=?"),email).Scan(&exists)
+		checkErr:=tx.QueryRowContext(ctx,bindCLI(dialect, "SELECT id FROM users WHERE email=?"),email).Scan(&exists)
 		if checkErr==nil{return fmt.Errorf("user %q does not have the Administrator role; password was not changed",email)}
 		return fmt.Errorf("Administrator account %q was not found",email)
 	}
 	if err!=nil{return fmt.Errorf("find Administrator account: %w",err)}
-	result,err:=tx.ExecContext(ctx,bindCLI("UPDATE users SET password_hash=? WHERE id=?"),passwordHash,userID)
+	result,err:=tx.ExecContext(ctx,bindCLI(dialect, "UPDATE users SET password_hash=? WHERE id=?"),passwordHash,userID)
 	if err!=nil{return fmt.Errorf("update Administrator password: %w",err)}
 	n,err:=result.RowsAffected();if err!=nil{return err};if n==0{return fmt.Errorf("Administrator account %q was not found",email)}
-	if _,err:=tx.ExecContext(ctx,bindCLI("DELETE FROM sessions WHERE user_sessions=?"),userID);err!=nil{
+	if _,err:=tx.ExecContext(ctx,bindCLI(dialect, "DELETE FROM sessions WHERE user_sessions=?"),userID);err!=nil{
 		return fmt.Errorf("revoke Administrator sessions: %w",err)
 	}
 	if err:=tx.Commit();err!=nil{return fmt.Errorf("commit Administrator password reset: %w",err)}
