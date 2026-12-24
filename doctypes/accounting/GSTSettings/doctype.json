@@ -1,0 +1,96 @@
+{
+  "name": "GSTSettings",
+  "module": "Accounting",
+  "description": "Company GST registration and default GST configuration.",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": true,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "legal_name",
+  "search_fields": [
+    "legal_name",
+    "gstin"
+  ],
+  "fields": [
+    {
+      "fieldname": "legal_name",
+      "label": "Legal Name",
+      "fieldtype": "Data",
+      "options": null,
+      "reqd": true
+    },
+    {
+      "fieldname": "trade_name",
+      "label": "Trade Name",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "gstin",
+      "label": "GSTIN",
+      "fieldtype": "Data",
+      "options": null,
+      "reqd": true
+    },
+    {
+      "fieldname": "state_code",
+      "label": "State Code",
+      "fieldtype": "Data",
+      "options": null,
+      "reqd": true
+    },
+    {
+      "fieldname": "registration_type",
+      "label": "Registration Type",
+      "fieldtype": "Select",
+      "options": [
+        "Regular",
+        "Composition",
+        "Casual Taxable Person",
+        "Input Service Distributor",
+        "SEZ",
+        "Non-Resident Taxable Person"
+      ],
+      "reqd": true
+    },
+    {
+      "fieldname": "effective_from",
+      "label": "Effective From",
+      "fieldtype": "Date",
+      "options": null,
+      "reqd": true
+    },
+    {
+      "fieldname": "effective_to",
+      "label": "Effective To",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "default_tax_template",
+      "label": "Default GST Template",
+      "fieldtype": "Link",
+      "options": "GSTTaxTemplate"
+    },
+    {
+      "fieldname": "is_composition",
+      "label": "Composition Scheme",
+      "fieldtype": "Check",
+      "options": null,
+      "default": false
+    },
+    {
+      "fieldname": "reverse_charge_applicable",
+      "label": "Reverse Charge Applicable",
+      "fieldtype": "Check",
+      "options": null,
+      "default": false
+    },
+    {
+      "fieldname": "is_active",
+      "label": "Active",
+      "fieldtype": "Check",
+      "options": null,
+      "default": true
+    }
+  ]
+}
