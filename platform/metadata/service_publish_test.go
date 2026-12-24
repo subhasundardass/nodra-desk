@@ -25,7 +25,7 @@ func TestServicePublishRefreshesRuntimeSnapshot(t *testing.T) {
 	}
 	defer db.Close()
 
-	service, err := metadata.NewService(context.Background(), metadata.NewRepository(db.Client()))
+	service, err := metadata.NewService(context.Background(), metadata.NewRepository(db.SQLDB(), db.Dialect()))
 	if err != nil {
 		t.Fatalf("create metadata service: %v", err)
 	}
