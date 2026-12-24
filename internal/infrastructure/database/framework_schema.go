@@ -53,20 +53,20 @@ func MigrateFramework(ctx context.Context, db *sql.DB, dialect string) error {
 		)`, id, stamp, stamp),
 		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS doc_type_revisions (
 			id %s, version BIGINT NOT NULL, state TEXT NOT NULL, checksum TEXT NOT NULL,
-			definition %s NOT NULL, created_at %s NOT NULL, published_at %s NULL,
+			definition %s NOT NULL DEFAULT '{}', created_at %s NOT NULL, published_at %s NULL,
 			doc_type_revisions BIGINT NOT NULL REFERENCES doc_types(id),
 			CONSTRAINT doctyperevision_version_doc_type_revisions UNIQUE (version, doc_type_revisions)
 		)`, id, jsonType, stamp, stamp),
 		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS migrations (
 			id %s, migration_id TEXT NOT NULL UNIQUE, scope TEXT NOT NULL DEFAULT 'doctype',
 			doctype TEXT NULL, table_name TEXT NULL, checksum TEXT NULL,
-			status TEXT NOT NULL DEFAULT 'preview', plan %s NOT NULL,
+			status TEXT NOT NULL DEFAULT 'preview', plan %s NOT NULL DEFAULT '{}',
 			created_at %s NOT NULL, started_at %s NULL, approved_at %s NULL,
 			executed_at %s NULL, error TEXT NULL
 		)`, id, jsonType, stamp, stamp, stamp, stamp),
 		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS jobs (
 			id %s, name TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'queued',
-			input %s NOT NULL, result %s NULL, error TEXT NULL,
+			input %s NOT NULL DEFAULT '{}', result %s NULL, error TEXT NULL,
 			created_at %s NOT NULL, updated_at %s NOT NULL
 		)`, id, jsonType, jsonType, stamp, stamp),
 		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS artifacts (
