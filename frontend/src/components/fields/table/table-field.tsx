@@ -50,6 +50,19 @@ function isChildFieldVisible(field: DocField, row: Record<string, unknown>): boo
   return Array.isArray(dependency) ? dependency.length > 0 : Boolean(dependency);
 }
 
+const rowIdentity = new WeakMap<object, string>();
+let nextRowIdentity = 0;
+
+function getRowIdentity(row: Record<string, unknown>): string {
+  if (typeof row.__rowId === "string" && row.__rowId) return row.__rowId;
+  let identity = rowIdentity.get(row);
+  if (!identity) {
+    identity = `client-row-${++nextRowIdentity}`;
+    rowIdentity.set(row, identity);
+  }
+  return identity;
+}
+
 function initialRowValue(field: DocTypeFieldDefinition): unknown {
   if (field.default !== undefined && field.default !== null) return field.default;
   if (field.fieldtype === "Check") return false;
@@ -80,7 +93,7 @@ export function TableField(props: FieldRendererProps) {
 
   function updateRow(index: number, key: string, value: unknown) {
     props.onChange(rows.map((row, rowIndex) =>
-      rowIndex === index ? { ...row, [key]: value } : row,
+      rowIndex === index ? { ...row, __rowId: getRowIdentity(row), [key]: value } : row,
     ));
   }
 
@@ -92,7 +105,7 @@ export function TableField(props: FieldRendererProps) {
             .map((field) => [field.fieldname, initialRowValue(field)]),
         )
       : Object.fromEntries((props.tableColumns ?? []).map((column) => [column.key, ""]));
-    props.onChange([...rows, initial]);
+    props.onChange([...rows, { ...initial, __rowId: `client-row-${++nextRowIdentity}` }]);
   }
 
   return (
@@ -127,7 +140,7 @@ export function TableField(props: FieldRendererProps) {
             </thead>
             <tbody>
               {rows.map((row, index) => (
-                <tr key={String(row.__rowId ?? index)}>
+                <tr key={getRowIdentity(row)}>
                   <td className="form-catalogue-row-number metadata-child-table-row-number">{index + 1}</td>
                   {columns.map((column) => {
                     if ("fieldname" in column) {
