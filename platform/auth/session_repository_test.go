@@ -7,49 +7,32 @@ import (
 	"testing"
 	"time"
 
-	"entgo.io/ent/dialect"
-	entsql "entgo.io/ent/dialect/sql"
-	"github.com/incurl/nodra-desk/ent"
+	"github.com/incurl/nodra-desk/internal/infrastructure/database"
 	_ "modernc.org/sqlite"
 )
 
-func newSessionRepositoryTest(t *testing.T) (*Repository, *ent.Client) {
+func newSessionRepositoryTest(t *testing.T) (*Repository, *sql.DB) {
 	t.Helper()
-	ctx := context.Background()
-	db, err := sql.Open("sqlite", "file:"+t.Name()+"?mode=memory&cache=shared&_pragma=foreign_keys(1)")
-	if err != nil {
-		t.Fatalf("open sqlite: %v", err)
-	}
-	client := ent.NewClient(ent.Driver(entsql.OpenDB(dialect.SQLite, db)))
-	if err := client.Schema.Create(ctx); err != nil {
-		_ = client.Close()
-		_ = db.Close()
-		t.Fatalf("create schema: %v", err)
-	}
-	t.Cleanup(func() {
-		_ = client.Close()
-		_ = db.Close()
-	})
-	return NewRepository(client), client
+	db,err:=sql.Open("sqlite","file:"+t.Name()+"?mode=memory&cache=shared&_pragma=foreign_keys(1)")
+	if err!=nil{t.Fatalf("open sqlite: %v",err)}
+	if err:=database.MigrateFramework(context.Background(),db,"sqlite");err!=nil{_ = db.Close();t.Fatalf("migrate framework schema: %v",err)}
+	t.Cleanup(func(){_ = db.Close()})
+	return NewRepository(db,"sqlite"),db
 }
 
-func createSessionTestUser(t *testing.T, client *ent.Client, email string) *ent.User {
+func createSessionTestUser(t *testing.T, db *sql.DB, email string) int {
 	t.Helper()
-	user, err := client.User.Create().
-		SetEmail(email).
-		SetPasswordHash("test-hash").
-		SetActive(true).
-		Save(context.Background())
-	if err != nil {
-		t.Fatalf("create user: %v", err)
-	}
-	return user
+	result,err:=db.Exec(`INSERT INTO users (name,email,phone,timezone,language,profile_image,password_hash,active,created_at)
+		VALUES ('Test User',?,'','UTC','en','','test-hash',TRUE,?)`,email,time.Now().UTC())
+	if err!=nil{t.Fatalf("create user: %v",err)}
+	id,err:=result.LastInsertId();if err!=nil{t.Fatal(err)}
+	return int(id)
 }
 
 func TestSessionRepositoryListsAndRevokesOnlyOwnedSessions(t *testing.T) {
 	ctx := context.Background()
-	repo, client := newSessionRepositoryTest(t)
-	owner := createSessionTestUser(t, client, "owner@example.com")
+	repo, db := newSessionRepositoryTest(t)
+	owner := createSessionTestUser(t, db, "owner@example.com")
 	other := createSessionTestUser(t, client, "other@example.com")
 	expiresAt := NewSessionExpiry(time.Now())
 
