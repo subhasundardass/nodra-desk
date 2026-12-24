@@ -6,9 +6,7 @@ import (
 	"errors"
 	"testing"
 
-	"entgo.io/ent/dialect"
-	entsql "entgo.io/ent/dialect/sql"
-	"github.com/incurl/nodra-desk/ent"
+	"github.com/incurl/nodra-desk/internal/infrastructure/database"
 	"github.com/incurl/nodra-desk/platform/documents"
 	"github.com/incurl/nodra-desk/platform/hooks"
 	"github.com/incurl/nodra-desk/platform/metadata"
@@ -33,14 +31,9 @@ func newTestRuntime(
 		t.Fatalf("open test database: %v", err)
 	}
 
-	client := ent.NewClient(
-		ent.Driver(entsql.OpenDB(dialect.SQLite, sqlDB)),
-	)
-
-	if err := client.Schema.Create(ctx); err != nil {
-		_ = client.Close()
+	if err := database.MigrateFramework(ctx, sqlDB, "sqlite"); err != nil {
 		_ = sqlDB.Close()
-		t.Fatalf("create test schema: %v", err)
+		t.Fatalf("migrate framework schema: %v", err)
 	}
 
 	_, err = sqlDB.Exec(`CREATE TABLE tbl_testdocument (
@@ -58,10 +51,7 @@ func newTestRuntime(
 		t.Fatalf("create physical test DocType table: %v", err)
 	}
 
-	t.Cleanup(func() {
-		_ = client.Close()
-		_ = sqlDB.Close()
-	})
+	t.Cleanup(func() { _ = sqlDB.Close() })
 
 	definition := metadata.Normalize(metadata.Definition{
 		Name:   "TestDocument",
@@ -81,7 +71,7 @@ func newTestRuntime(
 		},
 	})
 
-	metadataRepository := metadata.NewRepository(client)
+	metadataRepository := metadata.NewRepository(sqlDB, "sqlite")
 
 	if _, err := metadataRepository.EnsurePublished(ctx, definition); err != nil {
 		t.Fatalf("publish test DocType: %v", err)
