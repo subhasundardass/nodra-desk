@@ -76,7 +76,7 @@ func MigrateFramework(ctx context.Context, db *sql.DB, dialect string) error {
 		)`, id, stamp),
 		fmt.Sprintf(`CREATE TABLE IF NOT EXISTS documents (
 			id %s, name TEXT NOT NULL, doctype TEXT NOT NULL, owner TEXT NOT NULL DEFAULT '',
-			values %s NOT NULL, docstatus BIGINT NOT NULL DEFAULT 0, created_at %s NOT NULL,
+			"values" %s NOT NULL, docstatus BIGINT NOT NULL DEFAULT 0, created_at %s NOT NULL,
 			updated_at %s NOT NULL, revision BIGINT NOT NULL DEFAULT 1,
 			CONSTRAINT document_doctype_name UNIQUE (doctype, name)
 		)`, id, jsonType, stamp, stamp),
