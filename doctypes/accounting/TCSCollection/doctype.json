@@ -105,5 +105,63 @@
       "label": "Remarks",
       "fieldtype": "SmallText"
     }
-  ]
+  ],
+  "workflow": {
+    "state_field": "collection_status",
+    "states": [
+      {
+        "state": "Pending",
+        "doc_status": 0,
+        "is_initial": true,
+        "is_final": false
+      },
+      {
+        "state": "Posted",
+        "doc_status": 51,
+        "is_initial": false,
+        "is_final": false
+      },
+      {
+        "state": "Deposited",
+        "doc_status": 52,
+        "is_initial": false,
+        "is_final": false
+      },
+      {
+        "state": "Reversed",
+        "doc_status": 98,
+        "is_initial": false,
+        "is_final": true
+      }
+    ],
+    "transitions": [
+      {
+        "from": "Pending",
+        "action": "Post",
+        "to": "Posted",
+        "roles": [
+          "System Manager",
+          "Administrator"
+        ]
+      },
+      {
+        "from": "Posted",
+        "action": "Mark Deposited",
+        "to": "Deposited",
+        "roles": [
+          "System Manager",
+          "Administrator"
+        ]
+      },
+      {
+        "from": "Deposited",
+        "action": "Reverse",
+        "to": "Reversed",
+        "roles": [
+          "System Manager",
+          "Administrator"
+        ]
+      }
+    ]
+  }
 }
