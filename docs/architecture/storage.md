@@ -4,7 +4,7 @@
 
 Nodra Desk has two related schema responsibilities:
 
-1. **Framework/catalog schema** — stable system tables managed through Ent and application startup/migration facilities.
+1. **Framework/catalog schema** — stable system tables managed with SQL through application startup/migration facilities.
 2. **DocType schema** — physical tables generated from published DocType metadata by `platform/schema`.
 
 These are separate. Application DocType tables use the `tbl_<doctype>` naming convention. Framework/system tables do not receive that prefix.
@@ -49,7 +49,7 @@ The query builder in `platform/query` is a SQL construction utility, not an auth
 
 ## Schema synchronization
 
-The CLI's `nodra db migrate` synchronizes published DocType schemas. This is distinct from Ent schema generation/framework-table creation and from Atlas-managed, versioned SQL migrations under `migrations/`.
+The CLI's `nodra db migrate` synchronizes published DocType schemas. This is distinct from framework SQL table creation.
 
 Publishing metadata and synchronizing its physical schema are separate operations. Review schema changes and ensure the correct database is configured before running migrations.
 
