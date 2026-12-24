@@ -6,7 +6,6 @@ import (
 	"errors"
 	"testing"
 
-	"entgo.io/ent/dialect"
 	_ "modernc.org/sqlite"
 
 	"github.com/incurl/nodra-desk/platform/metadata"
@@ -37,7 +36,7 @@ func TestDocumentCRUDAndLinkLookup(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	repo := NewRepository(db, dialect.SQLite)
+	repo := NewRepository(db, "sqlite")
 	definition := metadata.Definition{
 		Name:   "Contact",
 		Module: "CRM",
@@ -132,7 +131,7 @@ func TestPhysicalChildRowsFollowParentCRUD(t *testing.T) {
 		UNIQUE(parent_id, parent_field, idx)
 	);`)
 	if err != nil { t.Fatal(err) }
-	repo := NewRepository(db, dialect.SQLite)
+	repo := NewRepository(db, "sqlite")
 	parent := metadata.Definition{Name:"Order", Module:"Sales", Fields:[]metadata.Field{
 		{Fieldname:"customer", Label:"Customer", Fieldtype:"Data"},
 		{Fieldname:"items", Label:"Items", Fieldtype:"Table", Options:"OrderItem"},
@@ -186,7 +185,7 @@ func TestPhysicalChildRowsRollbackWhenChildInsertFails(t *testing.T) {
 		parent_field TEXT NOT NULL, idx INTEGER NOT NULL, item_code TEXT NOT NULL
 	);`)
 	if err != nil { t.Fatal(err) }
-	repo := NewRepository(db,dialect.SQLite)
+	repo := NewRepository(db,"sqlite")
 	parent := metadata.Definition{Name:"Order",Module:"Sales",Fields:[]metadata.Field{
 		{Fieldname:"customer",Label:"Customer",Fieldtype:"Data"},
 		{Fieldname:"items",Label:"Items",Fieldtype:"Table",Options:"OrderItem"},
