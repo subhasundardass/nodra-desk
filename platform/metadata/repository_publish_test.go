@@ -25,7 +25,7 @@ func TestRepositoryPublishCreatesAndUpdatesImmutableRevisions(t *testing.T) {
 	}
 	defer db.Close()
 
-	repository := metadata.NewRepository(db.Client())
+	repository := metadata.NewRepository(db.SQLDB(), db.Dialect())
 	definition := metadata.Definition{
 		Name:         "Test",
 		Module:       "Custom",
