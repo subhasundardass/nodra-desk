@@ -1,0 +1,83 @@
+{
+  "name": "TCSCategory",
+  "module": "Accounting",
+  "description": "Tax collected at source category with statutory section and ledger mapping.",
+  "naming_rule": "series",
+  "naming_series": "TCS-#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "category_name",
+  "search_fields": [
+    "name",
+    "category_name",
+    "section_code"
+  ],
+  "fields": [
+    {
+      "fieldname": "category_name",
+      "label": "Category Name",
+      "fieldtype": "Data",
+      "options": null,
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "section_code",
+      "label": "Section Code",
+      "fieldtype": "Data",
+      "options": null,
+      "reqd": true
+    },
+    {
+      "fieldname": "description",
+      "label": "Description",
+      "fieldtype": "SmallText"
+    },
+    {
+      "fieldname": "collection_rate",
+      "label": "Collection Rate (%)",
+      "fieldtype": "Float",
+      "options": null,
+      "precision": 2,
+      "default": 0
+    },
+    {
+      "fieldname": "threshold_amount",
+      "label": "Threshold Amount",
+      "fieldtype": "Currency",
+      "options": null,
+      "precision": 2,
+      "default": 0
+    },
+    {
+      "fieldname": "tcs_payable_ledger",
+      "label": "TCS Payable Ledger",
+      "fieldtype": "Link",
+      "options": "AccountLedger",
+      "reqd": true
+    },
+    {
+      "fieldname": "effective_from",
+      "label": "Effective From",
+      "fieldtype": "Date",
+      "options": null,
+      "reqd": true
+    },
+    {
+      "fieldname": "effective_to",
+      "label": "Effective To",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "is_active",
+      "label": "Active",
+      "fieldtype": "Check",
+      "options": null,
+      "default": true,
+      "in_list_view": true
+    }
+  ]
+}
