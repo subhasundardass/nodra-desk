@@ -1,0 +1,123 @@
+{
+  "name": "TDSReturn",
+  "module": "Accounting",
+  "description": "Quarterly TDS return preparation and filing tracking.",
+  "naming_rule": "series",
+  "naming_series": "TDS-#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "name",
+  "search_fields": [
+    "name",
+    "return_type",
+    "token_number"
+  ],
+  "fields": [
+    {
+      "fieldname": "return_type",
+      "label": "Return Type",
+      "fieldtype": "Select",
+      "options": [
+        "24Q",
+        "26Q",
+        "27Q",
+        "27EQ"
+      ],
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "financial_year",
+      "label": "Financial Year",
+      "fieldtype": "Link",
+      "options": "FiscalYear",
+      "reqd": true
+    },
+    {
+      "fieldname": "quarter",
+      "label": "Quarter",
+      "fieldtype": "Select",
+      "options": [
+        "Q1",
+        "Q2",
+        "Q3",
+        "Q4"
+      ],
+      "reqd": true
+    },
+    {
+      "fieldname": "period_from",
+      "label": "Period From",
+      "fieldtype": "Date",
+      "options": null,
+      "reqd": true
+    },
+    {
+      "fieldname": "period_to",
+      "label": "Period To",
+      "fieldtype": "Date",
+      "options": null,
+      "reqd": true
+    },
+    {
+      "fieldname": "due_date",
+      "label": "Due Date",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "total_deductees",
+      "label": "Total Deductees",
+      "fieldtype": "Int",
+      "options": null,
+      "default": 0
+    },
+    {
+      "fieldname": "total_deduction",
+      "label": "Total TDS Deducted",
+      "fieldtype": "Currency",
+      "options": null,
+      "precision": 2,
+      "default": 0
+    },
+    {
+      "fieldname": "total_deposited",
+      "label": "Total TDS Deposited",
+      "fieldtype": "Currency",
+      "options": null,
+      "precision": 2,
+      "default": 0
+    },
+    {
+      "fieldname": "token_number",
+      "label": "Filing Token Number",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "filed_on",
+      "label": "Filed On",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "options": [
+        "Draft",
+        "Prepared",
+        "Filed",
+        "Revised"
+      ],
+      "reqd": true,
+      "default": "Draft",
+      "in_list_view": true
+    },
+    {
+      "fieldname": "remarks",
+      "label": "Remarks",
+      "fieldtype": "SmallText"
+    }
+  ]
+}
