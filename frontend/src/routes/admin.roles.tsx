@@ -13,6 +13,7 @@ import {
 import { getApiErrorMessage } from "../api/client";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
+import { InlineFormField } from "../components/ui/inline-form-field";
 import { WorkspaceHeader, WorkspaceSection } from "../components/ui/workspace";
 
 export const Route = createFileRoute("/admin/roles")({
@@ -62,7 +63,7 @@ function AdminRolesPage() {
   function editRole(role: AdminRole) {
     setSelectedRole(role.name);
     setRoleName(role.name);
-    setPermissions([...role.permissions]);
+    setPermissions([...(role.permissions ?? [])]);
     setError("");
     setSuccess("");
   }
@@ -106,29 +107,26 @@ function AdminRolesPage() {
           {selectedRole && <Button type="button" variant="ghost" size="sm" onClick={resetForm}>New role</Button>}
         </div>
 
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          <label className="erp-form-field md:col-span-1">
-            <span className="erp-form-field-label">Role name</span>
-            <Input required maxLength={64} disabled={selectedRole !== null} value={roleName} onChange={(event) => setRoleName(event.target.value)} placeholder="e.g. Sales Manager" />
-          </label>
-          <div className="md:col-span-2">
-            <span className="erp-form-field-label">Add permission grant</span>
-            <form className="mt-1 flex flex-wrap items-end gap-2" onSubmit={addPermission}>
-              <label className="erp-form-field min-w-[180px] flex-1">
-                <span className="text-xs text-muted-foreground">Resource</span>
-                <Input value={resource} onChange={(event) => setResource(event.target.value)} placeholder="SalesInvoice" />
-              </label>
-              <label className="erp-form-field w-32">
-                <span className="text-xs text-muted-foreground">Action</span>
-                <select className="erp-input" value={action} onChange={(event) => setAction(event.target.value)}>
-                  {actions.map((item) => <option key={item} value={item}>{item}</option>)}
-                </select>
-              </label>
-              <Button type="submit" variant="secondary" disabled={!resource.trim()}><Plus size={13} /> Add</Button>
-            </form>
-          </div>
+        <div className="inline-document-grid admin-roles-form">
+          <InlineFormField label="Role name" htmlFor="admin-role-name" required>
+            <Input id="admin-role-name" required maxLength={64} disabled={selectedRole !== null} value={roleName} onChange={(event) => setRoleName(event.target.value)} placeholder="e.g. Sales Manager" />
+          </InlineFormField>
 
-          <div className="md:col-span-3">
+          <form className="inline-document-grid admin-role-permission-form inline-document-wide" onSubmit={addPermission}>
+            <InlineFormField label="Resource" htmlFor="admin-role-resource" required>
+              <Input id="admin-role-resource" value={resource} onChange={(event) => setResource(event.target.value)} placeholder="SalesInvoice" />
+            </InlineFormField>
+            <InlineFormField label="Action" htmlFor="admin-role-action" required>
+              <select id="admin-role-action" className="erp-input" value={action} onChange={(event) => setAction(event.target.value)}>
+                {actions.map((item) => <option key={item} value={item}>{item}</option>)}
+              </select>
+            </InlineFormField>
+            <div className="inline-document-wide">
+              <Button type="submit" variant="secondary" disabled={!resource.trim()}><Plus size={13} /> Add permission</Button>
+            </div>
+          </form>
+
+          <div className="inline-document-wide">
             <p className="erp-form-field-label mb-2">Permission grants ({permissions.length})</p>
             <div className="flex min-h-10 flex-wrap gap-1.5 rounded border border-border bg-muted/20 p-2">
               {permissions.map((grant) => (
@@ -140,9 +138,9 @@ function AdminRolesPage() {
               {!permissions.length && <span className="text-xs text-muted-foreground">No grants assigned.</span>}
             </div>
           </div>
-          {error && <p className="auth-error md:col-span-3" role="alert">{error}</p>}
-          {success && <p className="account-profile-success md:col-span-3" role="status"><CheckCircle2 size={14} /> {success}</p>}
-          <div className="flex gap-2 md:col-span-3">
+          {error && <p className="auth-error inline-document-wide" role="alert">{error}</p>}
+          {success && <p className="account-profile-success inline-document-wide" role="status"><CheckCircle2 size={14} /> {success}</p>}
+          <div className="flex gap-2 inline-document-wide">
             <Button type="button" onClick={() => saveRole.mutate()} disabled={saveRole.isPending || !roleName.trim()}>
               {saveRole.isPending ? <LoaderCircle size={14} className="animate-spin" /> : selectedRole ? <Save size={14} /> : <Plus size={14} />}
               {saveRole.isPending ? "Saving…" : selectedRole ? "Save permissions" : "Create role"}
