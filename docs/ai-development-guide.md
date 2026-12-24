@@ -19,12 +19,12 @@ Nodra Desk is a modular monolith with one shared runtime.
 | `cmd/` | Desktop, HTTP server and CLI entry points |
 | `internal/app/` | Composition root, dependency wiring and module lifecycle |
 | `internal/transport/` | HTTP and Wails adapters; request/response translation |
-| `internal/infrastructure/database/` | Database connection, Ent client, SQL handle and dialect |
+| `internal/infrastructure/database/` | Database connection, SQL handle, framework schema migration and dialect |
 | `internal/modules/` | Application-specific business behavior |
 | `platform/` | Reusable framework capabilities |
-| `ent/schema/` | Stable Ent-managed schema |
+| `internal/infrastructure/database/framework_schema.go` | Stable framework SQL schema |
 | `frontend/` | React/TypeScript application and generated desktop bindings |
-| `migrations/` | Reviewed, versioned Atlas SQL migrations |
+| `migrations/` | Reviewed SQL migration documentation |
 
 Dependency direction should keep business rules out of transport adapters. Both transports must use the same runtime and permission enforcement. Do not add application-specific business policy to a platform package unless it is genuinely reusable.
 
@@ -55,11 +55,10 @@ Do not reintroduce a generic-document-only architecture for ordinary DocTypes. E
 
 SQLite supports standalone/local use; PostgreSQL supports shared deployments. Keep dialect-specific behavior explicit and test both engines for schema and query changes where practical.
 
-Three schema workflows must not be conflated:
+Two schema workflows must not be conflated:
 
-1. Ent generation and framework/system schema management.
+1. SQL framework/system schema management.
 2. `nodra db migrate` for published DocType physical tables, columns and indexes.
-3. Atlas versioned SQL migrations for production deployment.
 
 Production schema changes must be reviewed and applied as a separate deployment step. Do not enable development auto-migration in production.
 
