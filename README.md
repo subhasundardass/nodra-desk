@@ -98,7 +98,7 @@ flowchart TD
 │   ├── permissions/             # Role/resource permission evaluation
 │   ├── registry/                # Resource registry
 │   └── runtime/                 # Shared request execution
-├── migrations/                  # Reviewed, versioned SQL migrations
+├── migrations/                  # SQL schema management guide
 ├── Makefile
 └── config.example.yaml
 ```
