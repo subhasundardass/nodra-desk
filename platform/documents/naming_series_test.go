@@ -8,7 +8,6 @@ import (
 	"testing"
 	"time"
 
-	"entgo.io/ent/dialect"
 	_ "modernc.org/sqlite"
 
 	"github.com/incurl/nodra-desk/platform/metadata"
@@ -64,7 +63,7 @@ func TestCreateWithNameSeriesConcurrent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	repo := NewRepository(db, dialect.SQLite)
+	repo := NewRepository(db, "sqlite")
 	if err := repo.MigrateNameSeries(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -132,7 +131,7 @@ func TestNameSeriesRollbackDoesNotConsumeNumber(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	repo := NewRepository(db, dialect.SQLite)
+	repo := NewRepository(db, "sqlite")
 	if err := repo.MigrateNameSeries(ctx); err != nil {
 		t.Fatal(err)
 	}
