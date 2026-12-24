@@ -110,7 +110,7 @@ func NewRuntimeWithModules(ctx context.Context, db *database.Database, modules .
 		_ = jobEngine.Shutdown(ctx)
 		return nil, fmt.Errorf("register background job methods: %w", err)
 	}
-	moduleContext := &ModuleContext{Metadata: docTypeService, Documents: documentService,
+	moduleContext := &ModuleContext{Database: db, Metadata: docTypeService, Documents: documentService,
 		Resources: resourceRegistry, Methods: methodRegistry, Hooks: hookRegistry}
 	if err := registerModules(ctx, moduleContext, modules...); err != nil {
 		_ = jobEngine.Shutdown(ctx)
