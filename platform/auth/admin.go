@@ -260,6 +260,7 @@ func (r *Repository) ListUsers(ctx context.Context) ([]User, error) {
 	ids := make([]int, 0)
 	for rows.Next() { var id int; if err := rows.Scan(&id); err != nil { return nil, err }; ids = append(ids, id) }
 	if err := rows.Err(); err != nil { return nil, err }
+	if err := rows.Close(); err != nil { return nil, fmt.Errorf("close user list rows: %w", err) }
 	result := make([]User, 0, len(ids))
 	for _, id := range ids { item, err := r.FindUserByID(ctx, id); if err != nil { return nil, err }; result = append(result, item) }
 	return result, nil
