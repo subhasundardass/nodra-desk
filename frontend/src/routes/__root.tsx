@@ -529,6 +529,7 @@ function RootComponent() {
       </div>
       <GlobalCommandWindow
         open={commandOpen}
+        items={visibleNavigationDefinition}
         onClose={() => setCommandOpen(false)}
         onSelect={openCommandItem}
       />
