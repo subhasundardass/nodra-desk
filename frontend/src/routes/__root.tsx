@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen, Settings, ShieldCheck, UserRound } from "lucide-react";
+import { ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen, Search, Settings, ShieldCheck, UserRound } from "lucide-react";
 import {
   WorkspaceTabs,
   type WorkspaceTab,
 } from "../components/layout/workspace-tabs";
 import { AppFooter } from "../components/layout/app-footer";
+import { GlobalCommandWindow, type GlobalCommandItem } from "../components/command/global-command-window";
 import { clearSession, readSession, saveSession } from "../auth/session";
 import { getCurrentSession, logout } from "../api/auth";
 import {
@@ -130,6 +131,7 @@ function RootComponent() {
         ? `${activeRoute}:${selectedDocType}`
         : activeRoute;
   const [tabs, setTabs] = useState<WorkspaceTab[]>([]);
+  const [commandOpen, setCommandOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const accountMenuRef = useRef<HTMLDivElement>(null);
   const [sidebarSettingsOpen, setSidebarSettingsOpen] = useState(false);
@@ -141,6 +143,34 @@ function RootComponent() {
     window.addEventListener("nodra:session-updated", refreshAccount);
     return () => window.removeEventListener("nodra:session-updated", refreshAccount);
   }, []);
+
+  useEffect(() => {
+    function handleGlobalShortcut(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setCommandOpen((open) => !open);
+        return;
+      }
+      if (event.key === "Escape" && commandOpen) {
+        event.preventDefault();
+        setCommandOpen(false);
+      }
+    }
+    document.addEventListener("keydown", handleGlobalShortcut);
+    return () => document.removeEventListener("keydown", handleGlobalShortcut);
+  }, [commandOpen]);
+
+  function openCommandItem(item: GlobalCommandItem) {
+    setCommandOpen(false);
+    if (item.to === "/doctype-form") {
+      void navigate({
+        to: "/doctype-form",
+        search: { doctype: undefined, name: undefined },
+      });
+      return;
+    }
+    void navigate({ to: item.to });
+  }
 
   const accountEmail = accountSession.user?.email ?? "";
   const accountName = accountSession.user?.name || accountEmail.split("@")[0] || "User";
@@ -381,6 +411,17 @@ function RootComponent() {
             <span className="topbar-divider">/</span>
             <span className="topbar-current">{currentPage}</span>
           </div>
+          <button
+            type="button"
+            className="global-command-trigger"
+            onClick={() => setCommandOpen(true)}
+            aria-label="Open command window"
+            title="Search screens (Ctrl+K)"
+          >
+            <Search size={14} aria-hidden="true" />
+            <span>Search</span>
+            <kbd>Ctrl K</kbd>
+          </button>
           <div className="topbar-account" ref={accountMenuRef}>
             <button
               type="button"
@@ -449,6 +490,11 @@ function RootComponent() {
           <Outlet />
         </main>
       </div>
+      <GlobalCommandWindow
+        open={commandOpen}
+        onClose={() => setCommandOpen(false)}
+        onSelect={openCommandItem}
+      />
       <AppFooter />
     </div>
   );
