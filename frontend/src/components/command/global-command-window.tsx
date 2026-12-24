@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { ArrowLeft, ArrowUp, CornerDownLeft, ChevronRight, Search, X, type LucideIcon } from "lucide-react";
+import { ArrowLeft, CornerDownLeft, ChevronRight, Search, X, type LucideIcon } from "lucide-react";
 import type { AppRoute, NavigationDefinition } from "../../navigation";
 import "./global-command-window.css";
 
@@ -60,22 +60,6 @@ function getItemsAtPath(
     items = match.children;
   }
   return items;
-}
-
-function getPathToItem(
-  items: NavigationDefinition[],
-  id: string,
-  parents: NavigationDefinition[] = [],
-): NavigationDefinition[] | undefined {
-  for (const item of items) {
-    const path = [...parents, item];
-    if (item.id === id) return path;
-    if (item.children) {
-      const found = getPathToItem(item.children, id, path);
-      if (found) return found;
-    }
-  }
-  return undefined;
 }
 
 export function GlobalCommandWindow({
