@@ -233,7 +233,6 @@ function Sample({
             field={field}
             value={value}
             onChange={onChange}
-            linkOptions={field.fieldtype === "Link" ? customerOptions : undefined}
           />
         </FormField>
       ) : (
