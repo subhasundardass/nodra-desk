@@ -11,7 +11,7 @@ Build a metadata-driven application framework where a DocType defines a business
 The following principles remain part of the current direction:
 
 1. **One shared runtime.** Desktop and HTTP transports adapt requests to the same platform services.
-2. **Metadata describes data and policy.** DocType metadata describes fields, naming, permissions, and UI hints. Executable business behavior is registered in Go.
+2. **Metadata describes the DocType.** DocType metadata describes fields, naming, workflow hints, and UI configuration. Role.Permissions separately defines access. Executable business behavior is registered in Go.
 3. **Relational persistence.** Published DocTypes map to relational database structures with dialect-aware schema management.
 4. **Service-level authorization.** Permissions must be enforced by runtime/service operations, not only by UI visibility or transport middleware.
 5. **Safe schema evolution.** Schema changes must be reviewed, validated, and executed deliberately. Destructive changes must never happen silently.
