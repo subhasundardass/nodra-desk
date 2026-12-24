@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/spf13/viper"
 )
@@ -19,11 +20,13 @@ type Config struct {
 	}
 	HTTP     struct{ Address string }
 	Database struct {
-		Driver             string `mapstructure:"driver"`
-		DSN                string `mapstructure:"dsn"`
-		MaxOpenConnections int    `mapstructure:"max_open_connections"`
-		MaxIdleConnections int    `mapstructure:"max_idle_connections"`
-		AutoMigrate        bool   `mapstructure:"auto_migrate"`
+		Driver                 string        `mapstructure:"driver"`
+		DSN                    string        `mapstructure:"dsn"`
+		MaxOpenConnections     int           `mapstructure:"max_open_connections"`
+		MaxIdleConnections     int           `mapstructure:"max_idle_connections"`
+		MaxConnectionLifetime time.Duration `mapstructure:"max_connection_lifetime"`
+		MaxConnectionIdleTime time.Duration `mapstructure:"max_connection_idle_time"`
+		AutoMigrate            bool          `mapstructure:"auto_migrate"`
 	}
 	Storage struct {
 		Driver      string `mapstructure:"driver"`
@@ -47,8 +50,6 @@ func Load(path string) (Config, error) {
 	v.SetDefault("http.address", "127.0.0.1:8080")
 	v.SetDefault("database.driver", "sqlite")
 	v.SetDefault("database.dsn", "./data/nodra-desk.db")
-	v.SetDefault("database.max_open_connections", 1)
-	v.SetDefault("database.max_idle_connections", 1)
 	v.SetDefault("database.auto_migrate", true)
 	v.SetDefault("storage.driver", "local")
 	v.SetDefault("storage.path", "./data/artifacts")
@@ -67,10 +68,28 @@ func Load(path string) (Config, error) {
 			return Config{}, fmt.Errorf("read config: %w", err)
 		}
 	}
+
+	// Keep SQLite conservative. PostgreSQL can serve concurrent requests and jobs,
+	// so it gets a larger pool unless the operator explicitly configures one.
+	switch strings.ToLower(strings.TrimSpace(v.GetString("database.driver"))) {
+	case "postgres":
+		v.SetDefault("database.max_open_connections", 15)
+		v.SetDefault("database.max_idle_connections", 5)
+		v.SetDefault("database.max_connection_lifetime", "30m")
+		v.SetDefault("database.max_connection_idle_time", "5m")
+	default:
+		v.SetDefault("database.max_open_connections", 1)
+		v.SetDefault("database.max_idle_connections", 1)
+		v.SetDefault("database.max_connection_lifetime", "0s")
+		v.SetDefault("database.max_connection_idle_time", "0s")
+	}
+
 	var cfg Config
 	if err := v.Unmarshal(&cfg); err != nil {
 		return Config{}, fmt.Errorf("decode config: %w", err)
 	}
+	cfg.Database.MaxConnectionLifetime = v.GetDuration("database.max_connection_lifetime")
+	cfg.Database.MaxConnectionIdleTime = v.GetDuration("database.max_connection_idle_time")
 	if err := cfg.Validate(); err != nil {
 		return Config{}, err
 	}
@@ -107,6 +126,9 @@ func (c Config) Validate() error {
 	}
 	if c.Database.MaxOpenConnections < 1 || c.Database.MaxIdleConnections < 0 || c.Database.MaxIdleConnections > c.Database.MaxOpenConnections {
 		return errors.New("invalid database connection pool limits")
+	}
+	if c.Database.MaxConnectionLifetime < 0 || c.Database.MaxConnectionIdleTime < 0 {
+		return errors.New("database connection lifetime settings cannot be negative")
 	}
 	if c.Storage.Driver != "local" && c.Storage.Driver != "s3" {
 		return fmt.Errorf("unsupported storage driver %q", c.Storage.Driver)
