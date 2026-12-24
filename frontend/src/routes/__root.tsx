@@ -6,6 +6,7 @@ import {
 } from "../components/layout/workspace-tabs";
 import { AppFooter } from "../components/layout/app-footer";
 import { GlobalCommandWindow, type GlobalCommandItem } from "../components/command/global-command-window";
+import { GlobalKeyboardNavigation } from "../components/keyboard/global-keyboard-navigation";
 import { clearSession, readSession, saveSession } from "../auth/session";
 import { getCurrentSession, logout } from "../api/auth";
 import {
@@ -495,6 +496,7 @@ function RootComponent() {
         onClose={() => setCommandOpen(false)}
         onSelect={openCommandItem}
       />
+      <GlobalKeyboardNavigation />
       <AppFooter />
     </div>
   );
