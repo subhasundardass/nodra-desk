@@ -54,3 +54,18 @@ Roles must be assigned to users through the application's user/role management b
 Use the same configuration file and database for metadata publication, schema synchronization, and seeding. The CLI accepts `--config` and also checks `NODRA_DESK_CONFIG`.
 
 Never run demo seeding against a production database. Review the selected database DSN before executing the command.
+
+## Seed Accounting and Inventory starter masters
+
+After publishing the Accounting and Inventory DocTypes and running `nodra db migrate`, create the starter master records:
+
+```bash
+go run ./cmd/nodra seed accounting-inventory
+go run ./cmd/nodra seed accounting-inventory --config ./config.yaml
+```
+
+The command is explicit and idempotent. It creates a starter chart of accounts and ledgers, one India-style April-March financial year with twelve accounting periods, a main cost center, the standard voucher categories, common units and metric conversions, item groups, a warehouse hierarchy, GST treatment categories, and generic GST/TDS/TCS/custom tax types. Existing records with the seed names are skipped; the command does not overwrite user changes.
+
+The seeder does not create company-specific GST registrations, PAN/GSTIN data, statutory HSN/SAC catalogs, TDS/TCS rates or thresholds, GST rate templates, opening balances, inventory items, or posted accounting/stock transactions. Those values depend on the legal entity, business, applicable tax notifications, and actual opening books. Configure and verify them before using tax calculation or posting. The seeder is for a development or newly initialized database, not a production migration.
+
+The command requires these DocTypes to be published and migrated: AccountGroup, AccountLedger, FiscalYear, AccountingPeriod, CostCenter, VoucherType, UnitOfMeasure, UnitOfMeasureConversion, ItemGroup, Warehouse, GSTTaxCategory, and TaxType.
