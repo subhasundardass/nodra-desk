@@ -307,27 +307,15 @@ NODRA_DESK_DATABASE_DSN=<database-dsn>
 
 Do not commit database credentials or production connection strings.
 
-### Ent schema
+### Framework SQL schema
 
-Ent schemas are located in:
+Framework tables are defined in `internal/infrastructure/database/framework_schema.go`. The SQL migration creates missing framework tables for SQLite and PostgreSQL using `CREATE TABLE IF NOT EXISTS`. It does not drop, rename, or recreate existing tables.
 
-```text
-ent/schema/
-```
-
-After changing an Ent schema, regenerate the Ent code:
-
-```sh
-go run entgo.io/ent/cmd/ent generate ./ent/schema
-```
-
-The `database.auto_migrate` setting controls Ent's development schema creation. It is enabled in the example configuration for local development. Production deployments should disable automatic migration and apply reviewed, versioned Atlas SQL migrations as a separate deployment step.
-
-See [migrations/README.md](migrations/README.md) for the current migration workflow. The repository does not yet provide a built-in production migration runner or migration-history service.
+The `database.auto_migrate` setting controls framework SQL schema creation during startup. Production deployments should disable automatic migration and run the explicit database setup/migration command during deployment.
 
 ### DocType schema synchronization
 
-The CLI's `nodra db migrate` command first creates or updates the Ent-managed framework tables, then synchronizes physical tables, columns, and indexes for published DocTypes. It is a development/runtime schema synchronization command, not a replacement for reviewed, versioned Atlas SQL migrations in production.
+The CLI's `nodra db migrate` command ensures framework tables exist, then synchronizes physical tables, columns, and indexes for published DocTypes. It does not use an ORM or generated schema client. See [migrations/README.md](migrations/README.md) for the workflow.
 
 ## Nodra CLI
 
