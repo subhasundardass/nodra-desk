@@ -85,7 +85,6 @@ func MigrateFramework(ctx context.Context, db *sql.DB, dialect string) error {
 			secret BOOLEAN NOT NULL DEFAULT FALSE, updated_at %s NOT NULL
 		)`, id, stamp),
 		`CREATE INDEX IF NOT EXISTS artifact_created_at ON artifacts(created_at)`,
-		`CREATE INDEX IF NOT EXISTS doctyperevision_version_doc_type_revisions ON doc_type_revisions(version, doc_type_revisions)`,
 		`CREATE INDEX IF NOT EXISTS migration_scope_created_at ON migrations(scope, created_at)`,
 		`CREATE INDEX IF NOT EXISTS migration_doctype_created_at ON migrations(doctype, created_at)`,
 		`CREATE INDEX IF NOT EXISTS migration_status_created_at ON migrations(status, created_at)`,
