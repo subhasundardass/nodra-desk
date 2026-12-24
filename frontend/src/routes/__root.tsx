@@ -78,8 +78,6 @@ function RootComponent() {
   }, [pathname]);
 
   useEffect(() => {
-    let active = true;
-
     const validateSession = (token: string) => {
       if (!token) {
         sessionValidation.current = null;
@@ -109,12 +107,12 @@ function RootComponent() {
 
       void validation
         .then((session) => {
-          if (!active) return;
+          if (readSession().token !== token) return;
           saveSession(token, session.user, session.expires_at);
           setAuthReady(true);
         })
         .catch(() => {
-          if (!active) return;
+          if (readSession().token !== token) return;
           validatedToken.current = "";
           sessionValidation.current = null;
           clearSession();
@@ -139,7 +137,6 @@ function RootComponent() {
     window.addEventListener("nodra:session-updated", checkStoredSession);
 
     return () => {
-      active = false;
       window.removeEventListener("nodra:session-updated", checkStoredSession);
     };
   }, [navigate]);
