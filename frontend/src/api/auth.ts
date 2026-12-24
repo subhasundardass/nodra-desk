@@ -74,14 +74,25 @@ export function createAdminUser(request: CreateUserRequest): Promise<AdminUser> 
 export function updateAdminUser(request: UpdateUserRequest): Promise<AdminUser> {
   return nodra.call<AdminUser>("Auth", "update_user", request);
 }
-export function listAdminRoles(): Promise<AdminRole[]> {
-  return nodra.call<AdminRole[]>("Auth", "list_roles");
+function normalizeAdminRole(role: AdminRole): AdminRole {
+  return {
+    ...role,
+    permissions: Array.isArray(role.permissions) ? role.permissions : [],
+    user_count: Number.isFinite(role.user_count) ? role.user_count : 0,
+  };
 }
-export function createAdminRole(name: string, permissions: string[]): Promise<AdminRole> {
-  return nodra.call<AdminRole>("Auth", "create_role", { name, permissions });
+
+export async function listAdminRoles(): Promise<AdminRole[]> {
+  const roles = await nodra.call<AdminRole[]>("Auth", "list_roles");
+  return Array.isArray(roles) ? roles.map(normalizeAdminRole) : [];
 }
-export function updateAdminRole(roleName: string, permissions: string[]): Promise<AdminRole> {
-  return nodra.call<AdminRole>("Auth", "update_role", { role_name: roleName, permissions });
+export async function createAdminRole(name: string, permissions: string[]): Promise<AdminRole> {
+  const role = await nodra.call<AdminRole>("Auth", "create_role", { name, permissions });
+  return normalizeAdminRole(role);
+}
+export async function updateAdminRole(roleName: string, permissions: string[]): Promise<AdminRole> {
+  const role = await nodra.call<AdminRole>("Auth", "update_role", { role_name: roleName, permissions });
+  return normalizeAdminRole(role);
 }
 export function deleteAdminRole(roleName: string): Promise<void> {
   return nodra.call<void>("Auth", "delete_role", { role_name: roleName });
