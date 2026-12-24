@@ -40,7 +40,7 @@ function AdminRolesPage() {
       await queryClient.invalidateQueries({ queryKey: ["admin", "roles"] });
       setSelectedRole(role.name);
       setRoleName(role.name);
-      setPermissions([...role.permissions]);
+      setPermissions([...(role.permissions ?? [])]);
       setError("");
       setSuccess(`Saved role ${role.name}.`);
     },
@@ -176,7 +176,7 @@ function AdminRolesPage() {
                   <tr className="erp-data-table-row" key={role.name}>
                     <td className="erp-data-table-cell font-medium">{role.name}</td>
                     <td className="erp-data-table-cell">{role.user_count}</td>
-                    <td className="erp-data-table-cell">{role.permissions.length}</td>
+                    <td className="erp-data-table-cell">{(role.permissions ?? []).length}</td>
                     <td className="erp-data-table-cell"><Button type="button" size="sm" variant="secondary" onClick={() => editRole(role)}><ShieldCheck size={12} /> Edit</Button></td>
                   </tr>
                 ))}
