@@ -35,6 +35,7 @@ The current `ModuleContext` exposes:
 
 | Field | Purpose |
 | --- | --- |
+| `Database` | Shared database wrapper; use its Ent client, SQL pool, and dialect rather than opening another connection pool. |
 | `Metadata` | Shared DocType metadata service. |
 | `Documents` | Shared document service. |
 | `Resources` | Resource registry for module-owned resource handlers. |
@@ -59,6 +60,8 @@ A module whose `Initialize` fails is not added to the initialized list; its own 
 ## Dependency and ownership rules
 
 - Use platform services through `ModuleContext`; do not construct a second metadata/document runtime inside a module.
+- Use `ModuleContext.Database` for module repositories and transactions; never open a private database pool.
+- Authenticated methods that read or modify a resource must declare the appropriate `Action`. The runtime checks the action against resource permissions and role grants before the handler runs.
 - Keep business-specific behavior in the module, not in HTTP handlers or desktop transport adapters.
 - Register callable behavior through the resource/method/hook registries rather than exposing arbitrary functions.
 - Do not create module-owned database pools or duplicate framework tables.
