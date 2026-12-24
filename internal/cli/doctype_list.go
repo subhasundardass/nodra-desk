@@ -45,7 +45,7 @@ func newDocTypeListCommand() *cobra.Command {
 			}
 			defer db.Close()
 
-			repository := metadata.NewRepository(db.Client())
+			repository := metadata.NewRepository(db.SQLDB(), db.Dialect())
 			items, err := repository.ListPublished(ctx)
 			if err != nil {
 				return fmt.Errorf("list published DocTypes: %w", err)
