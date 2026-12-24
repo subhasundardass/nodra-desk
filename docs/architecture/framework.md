@@ -15,7 +15,7 @@ Modules are packages in the application. They are not independently deployed ser
 | `cmd/` | Executable entry points for desktop, HTTP server, and CLI. |
 | `internal/app/` | Composition root, service wiring, module lifecycle, and shutdown coordination. |
 | `internal/transport/` | HTTP and desktop adapters; transport concerns only. |
-| `internal/infrastructure/database/` | Database configuration, Ent client, SQL handle, and dialect. |
+| `internal/infrastructure/database/` | Database configuration, SQL handle, framework schema, and dialect. |
 | `internal/modules/` | Application-owned modules, such as Settings and System. |
 | `platform/auth/` | User authentication, password handling, and session services. |
 | `platform/metadata/` | DocType definitions, validation, publication, and metadata snapshots. |
@@ -76,7 +76,7 @@ Avoid adding business-specific policy to transport packages or turning a module 
 
 ## Database responsibilities
 
-Ent provides the stable framework/catalog models and database client. Runtime DocType tables are created and synchronized by the schema subsystem. The document repository uses the shared SQL database handle for physical DocType storage and uses a compatibility backend for DocTypes with child-table fields.
+Framework tables are managed with Go structs and `database/sql`. Runtime DocType tables are created and synchronized by the schema subsystem. The document repository uses the shared SQL database handle for physical DocType storage and uses a compatibility backend for DocTypes with child-table fields.
 
 See [Storage architecture](storage.md).
 
