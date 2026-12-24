@@ -1,0 +1,133 @@
+{
+  "name": "TDSChallan",
+  "module": "Accounting",
+  "description": "TDS payment challan and deposit reconciliation.",
+  "naming_rule": "series",
+  "naming_series": "TDS-#####",
+  "is_submittable": true,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "name",
+  "search_fields": [
+    "name",
+    "cin",
+    "challan_serial_number"
+  ],
+  "fields": [
+    {
+      "fieldname": "challan_date",
+      "label": "Challan Date",
+      "fieldtype": "Date",
+      "options": null,
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "bank_ledger",
+      "label": "Bank Ledger",
+      "fieldtype": "Link",
+      "options": "AccountLedger",
+      "reqd": true
+    },
+    {
+      "fieldname": "bsr_code",
+      "label": "BSR Code",
+      "fieldtype": "Data",
+      "options": null,
+      "reqd": true
+    },
+    {
+      "fieldname": "challan_serial_number",
+      "label": "Challan Serial Number",
+      "fieldtype": "Data",
+      "options": null,
+      "reqd": true
+    },
+    {
+      "fieldname": "cin",
+      "label": "Challan Identification Number",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "assessment_year",
+      "label": "Assessment Year",
+      "fieldtype": "Data",
+      "options": null,
+      "reqd": true
+    },
+    {
+      "fieldname": "tds_section",
+      "label": "TDS Section",
+      "fieldtype": "Link",
+      "options": "TDSSection"
+    },
+    {
+      "fieldname": "tax_amount",
+      "label": "Tax Amount",
+      "fieldtype": "Currency",
+      "options": null,
+      "precision": 2,
+      "default": 0
+    },
+    {
+      "fieldname": "surcharge",
+      "label": "Surcharge",
+      "fieldtype": "Currency",
+      "options": null,
+      "precision": 2,
+      "default": 0
+    },
+    {
+      "fieldname": "cess",
+      "label": "Cess",
+      "fieldtype": "Currency",
+      "options": null,
+      "precision": 2,
+      "default": 0
+    },
+    {
+      "fieldname": "interest",
+      "label": "Interest",
+      "fieldtype": "Currency",
+      "options": null,
+      "precision": 2,
+      "default": 0
+    },
+    {
+      "fieldname": "late_fee",
+      "label": "Late Fee",
+      "fieldtype": "Currency",
+      "options": null,
+      "precision": 2,
+      "default": 0
+    },
+    {
+      "fieldname": "total_paid",
+      "label": "Total Paid",
+      "fieldtype": "Currency",
+      "options": null,
+      "precision": 2,
+      "default": 0
+    },
+    {
+      "fieldname": "deduction_records_reference",
+      "label": "Deduction Records Reference",
+      "fieldtype": "SmallText"
+    },
+    {
+      "fieldname": "status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "options": [
+        "Draft",
+        "Paid",
+        "Reconciled"
+      ],
+      "default": "Draft",
+      "reqd": true,
+      "in_list_view": true
+    }
+  ]
+}
