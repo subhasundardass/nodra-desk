@@ -12,10 +12,19 @@
   "title_field": "rule_name",
   "search_fields": [
     "name",
+    "gst_registration",
     "rule_name",
     "tax_type"
   ],
   "fields": [
+    {
+      "fieldname": "gst_registration",
+      "label": "GST Registration",
+      "fieldtype": "Link",
+      "options": "GSTSettings",
+      "reqd": false,
+      "in_list_view": false
+    },
     {
       "fieldname": "rule_name",
       "label": "Rule Name",
