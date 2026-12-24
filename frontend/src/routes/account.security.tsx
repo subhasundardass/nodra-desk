@@ -7,6 +7,7 @@ import { getApiErrorMessage } from "../api/client";
 import { clearSession } from "../auth/session";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
+import { InlineFormField } from "../components/ui/inline-form-field";
 import { WorkspaceHeader, WorkspaceSection } from "../components/ui/workspace";
 
 export const Route = createFileRoute("/account/security")({
@@ -103,9 +104,8 @@ function AccountSecurityPage() {
             <p>Choose a strong password that you do not use elsewhere.</p>
           </div>
         </div>
-        <form className="account-security-form" onSubmit={submit}>
-          <label className="auth-field" htmlFor="current-password">
-            <span>Current password</span>
+        <form className="account-security-form inline-document-grid" onSubmit={submit}>
+          <InlineFormField label="Current password" htmlFor="current-password" required>
             <Input
               id="current-password"
               type="password"
@@ -114,9 +114,8 @@ function AccountSecurityPage() {
               value={currentPassword}
               onChange={(event) => setCurrentPassword(event.target.value)}
             />
-          </label>
-          <label className="auth-field" htmlFor="new-password">
-            <span>New password</span>
+          </InlineFormField>
+          <InlineFormField label="New password" htmlFor="new-password" required hint="Use at least 8 characters.">
             <Input
               id="new-password"
               type="password"
@@ -126,12 +125,8 @@ function AccountSecurityPage() {
               value={newPassword}
               onChange={(event) => setNewPassword(event.target.value)}
             />
-            <small className="account-security-help">
-              Use at least 8 characters.
-            </small>
-          </label>
-          <label className="auth-field" htmlFor="confirm-password">
-            <span>Confirm new password</span>
+          </InlineFormField>
+          <InlineFormField label="Confirm new password" htmlFor="confirm-password" required>
             <Input
               id="confirm-password"
               type="password"
@@ -141,18 +136,14 @@ function AccountSecurityPage() {
               value={confirmPassword}
               onChange={(event) => setConfirmPassword(event.target.value)}
             />
-          </label>
-          {error && (
-            <p className="auth-error" role="alert">
-              {error}
-            </p>
-          )}
+          </InlineFormField>
+          {error && <p className="auth-error inline-document-wide" role="alert">{error}</p>}
           {success && (
-            <p className="account-security-success" role="status">
+            <p className="account-security-success inline-document-wide" role="status">
               <CheckCircle2 size={14} /> Password updated.
             </p>
           )}
-          <div className="account-security-actions">
+          <div className="account-security-actions inline-document-wide">
             <Button
               type="submit"
               disabled={
