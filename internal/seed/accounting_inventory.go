@@ -219,14 +219,17 @@ func AccountingInventory(ctx context.Context, runtime AccountingInventoryRuntime
 		{"Stock Items", "", true}, {"Raw Materials", "Stock Items", false},
 		{"Finished Goods", "Stock Items", false}, {"Consumables", "Stock Items", false},
 	}
+	itemGroupNames := make(map[string]string, len(itemGroups))
 	for _, itemGroup := range itemGroups {
 		values := map[string]any{"item_group_name": itemGroup.title, "is_group": itemGroup.group, "is_active": true}
 		if itemGroup.parent != "" {
-			values["parent_item_group"] = itemGroup.parent
+			values["parent_item_group"] = itemGroupNames[itemGroup.parent]
 		}
-		if _, err := create("ItemGroup", map[string]string{"item_group_name": itemGroup.title}, values); err != nil {
+		name, err := create("ItemGroup", map[string]string{"item_group_name": itemGroup.title}, values)
+		if err != nil {
 			return summary, err
 		}
+		itemGroupNames[itemGroup.title] = name
 	}
 
 	allWarehouses, err := create("Warehouse", map[string]string{"warehouse_name": "All Warehouses"}, map[string]any{
