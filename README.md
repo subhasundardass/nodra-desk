@@ -180,15 +180,12 @@ The original framework plan and Phase 1 API description are retained as historic
 - Node.js 20 or newer.
 - pnpm 12.10.1.
 - Wails v3 CLI and the native dependencies required by your operating system.
-- Atlas CLI when creating or applying versioned production database migrations.
 
 Install the Wails CLI:
 
 ```sh
 go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0
 ```
-
-Install Atlas using the instructions in the [Atlas documentation](https://atlasgo.io/docs).
 
 ## Getting started
 
