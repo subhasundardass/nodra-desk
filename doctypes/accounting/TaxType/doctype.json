@@ -1,0 +1,105 @@
+{
+  "name": "TaxType",
+  "module": "Accounting",
+  "description": "Configurable indirect or statutory tax type for taxes beyond GST.",
+  "naming_rule": "series",
+  "naming_series": "TAX-#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "tax_name",
+  "search_fields": [
+    "name",
+    "tax_name",
+    "tax_code"
+  ],
+  "fields": [
+    {
+      "fieldname": "tax_name",
+      "label": "Tax Name",
+      "fieldtype": "Data",
+      "options": null,
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "tax_code",
+      "label": "Tax Code",
+      "fieldtype": "Data",
+      "options": null,
+      "reqd": true
+    },
+    {
+      "fieldname": "tax_family",
+      "label": "Tax Family",
+      "fieldtype": "Select",
+      "options": [
+        "GST",
+        "TDS",
+        "TCS",
+        "Custom",
+        "Other"
+      ],
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "calculation_method",
+      "label": "Calculation Method",
+      "fieldtype": "Select",
+      "options": [
+        "Percentage",
+        "Fixed Amount",
+        "Per Unit"
+      ],
+      "reqd": true
+    },
+    {
+      "fieldname": "default_rate",
+      "label": "Default Rate (%)",
+      "fieldtype": "Float",
+      "options": null,
+      "precision": 4,
+      "default": 0
+    },
+    {
+      "fieldname": "recoverable",
+      "label": "Recoverable/Input Credit",
+      "fieldtype": "Check",
+      "options": null,
+      "default": false
+    },
+    {
+      "fieldname": "payable_ledger",
+      "label": "Tax Payable Ledger",
+      "fieldtype": "Link",
+      "options": "AccountLedger"
+    },
+    {
+      "fieldname": "receivable_ledger",
+      "label": "Tax Receivable Ledger",
+      "fieldtype": "Link",
+      "options": "AccountLedger"
+    },
+    {
+      "fieldname": "effective_from",
+      "label": "Effective From",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "effective_to",
+      "label": "Effective To",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "is_active",
+      "label": "Active",
+      "fieldtype": "Check",
+      "options": null,
+      "default": true,
+      "in_list_view": true
+    }
+  ]
+}
