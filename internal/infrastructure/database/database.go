@@ -9,16 +9,12 @@ import (
 	"path/filepath"
 	"strings"
 
-	"entgo.io/ent/dialect"
-	entsql "entgo.io/ent/dialect/sql"
-	"github.com/incurl/nodra-desk/ent"
 	"github.com/incurl/nodra-desk/internal/config"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	_ "modernc.org/sqlite"
 )
 
 type Database struct {
-	client        *ent.Client
 	sqlDB         *sql.DB
 	dialectName   string
 	filesPath     string
@@ -37,7 +33,7 @@ func Open(ctx context.Context, cfg config.Config) (*Database, error) {
 	var driverName, dialectName, dsn string
 	switch cfg.Database.Driver {
 	case "sqlite":
-		driverName, dialectName = "sqlite", dialect.SQLite
+		driverName, dialectName = "sqlite", "sqlite"
 		dsn = sqliteDSN(cfg.Database.DSN)
 	case "postgres":
 		driverName, dialectName, dsn = "pgx", dialect.Postgres, cfg.Database.DSN
@@ -66,18 +62,17 @@ func Open(ctx context.Context, cfg config.Config) (*Database, error) {
 			return nil, fmt.Errorf("secure production SQLite database: %w", err)
 		}
 	}
-	client := ent.NewClient(ent.Driver(entsql.OpenDB(dialectName, db)))
 	if cfg.Database.AutoMigrate {
-		if err := client.Schema.Create(ctx); err != nil {
-			client.Close()
-			return nil, fmt.Errorf("apply development schema: %w", err)
+		if err := MigrateFramework(ctx, db, dialectName); err != nil {
+			_ = db.Close()
+			return nil, fmt.Errorf("apply framework schema: %w", err)
 		}
 	}
 	filesPath := cfg.Storage.FilesPath
 	if filesPath == "" {
 		filesPath = "./data/files"
 	}
-	return &Database{client: client, sqlDB: db, dialectName: dialectName, filesPath: filesPath, storageDriver: cfg.Storage.Driver, s3Endpoint: cfg.Storage.S3Endpoint, s3Bucket: cfg.Storage.S3Bucket, s3Region: cfg.Storage.S3Region, s3AccessKey: cfg.Storage.S3AccessKey, s3SecretKey: cfg.Storage.S3SecretKey}, nil
+	return &Database{sqlDB: db, dialectName: dialectName, filesPath: filesPath, storageDriver: cfg.Storage.Driver, s3Endpoint: cfg.Storage.S3Endpoint, s3Bucket: cfg.Storage.S3Bucket, s3Region: cfg.Storage.S3Region, s3AccessKey: cfg.Storage.S3AccessKey, s3SecretKey: cfg.Storage.S3SecretKey}, nil
 }
 
 func secureSQLiteFile(name string) error {
@@ -123,7 +118,6 @@ func secureSQLiteFile(name string) error {
 	return nil
 }
 
-func (d *Database) Client() *ent.Client   { return d.client }
 func (d *Database) SQLDB() *sql.DB        { return d.sqlDB }
 func (d *Database) Dialect() string       { return d.dialectName }
 func (d *Database) FilesPath() string     { return d.filesPath }
@@ -133,11 +127,18 @@ func (d *Database) S3Bucket() string      { return d.s3Bucket }
 func (d *Database) S3Region() string      { return d.s3Region }
 func (d *Database) S3AccessKey() string   { return d.s3AccessKey }
 func (d *Database) S3SecretKey() string   { return d.s3SecretKey }
+func (d *Database) MigrateFramework(ctx context.Context) error {
+	if d == nil || d.sqlDB == nil {
+		return fmt.Errorf("database is not open")
+	}
+	return MigrateFramework(ctx, d.sqlDB, d.dialectName)
+}
+
 func (d *Database) Close() error {
-	if d == nil || d.client == nil {
+	if d == nil || d.sqlDB == nil {
 		return nil
 	}
-	return d.client.Close()
+	return d.sqlDB.Close()
 }
 
 func sqliteDSN(name string) string {
