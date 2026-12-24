@@ -2,322 +2,178 @@ package metadata
 
 import (
 	"context"
+	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
-
-	"github.com/incurl/nodra-desk/ent"
-	"github.com/incurl/nodra-desk/ent/doctype"
-	"github.com/incurl/nodra-desk/ent/doctyperevision"
 )
 
 const revisionStatePublished = "published"
 
 var ErrNotFound = errors.New("DocType not found")
 
-// Repository handles metadata persistence using Ent.
 type Repository struct {
-	client *ent.Client
+	db      *sql.DB
+	dialect string
 }
 
-func NewRepository(client *ent.Client) *Repository {
-	return &Repository{
-		client: client,
-	}
+func NewRepository(db *sql.DB, dialect string) *Repository {
+	return &Repository{db: db, dialect: strings.ToLower(strings.TrimSpace(dialect))}
 }
 
-// EnsurePublished creates the initial published revision if the DocType
-// does not already exist. Existing published definitions are not overwritten.
-func (r *Repository) EnsurePublished(
-	ctx context.Context,
-	def Definition,
-) (VersionedDefinition, error) {
-	if r == nil || r.client == nil {
-		return VersionedDefinition{}, errors.New("metadata database is not configured")
-	}
+func (r *Repository) check() error {
+	if r == nil || r.db == nil { return errors.New("metadata database is not configured") }
+	return nil
+}
 
-	def = Normalize(def)
-	if err := def.Validate(); err != nil {
-		return VersionedDefinition{}, err
-	}
+func (r *Repository) bind(query string) string {
+	if r.dialect != "postgres" && r.dialect != "pgx" { return query }
+	var b strings.Builder
+	n:=1
+	for _,ch:=range query { if ch=='?' { fmt.Fprintf(&b,"$%d",n);n++ } else { b.WriteRune(ch) } }
+	return b.String()
+}
 
-	checksum, err := Checksum(def)
-	if err != nil {
-		return VersionedDefinition{}, fmt.Errorf("calculate DocType checksum: %w", err)
-	}
+type metadataTx interface {
+	ExecContext(context.Context,string,...any)(sql.Result,error)
+	QueryRowContext(context.Context,string,...any)*sql.Row
+}
 
+func (r *Repository) insertID(ctx context.Context, tx metadataTx, query string, args ...any) (int64,error) {
+	query=r.bind(query)
+	if r.dialect=="postgres" || r.dialect=="pgx" {
+		var id int64
+		err:=tx.QueryRowContext(ctx,query+" RETURNING id",args...).Scan(&id)
+		return id,err
+	}
+	result,err:=tx.ExecContext(ctx,query,args...)
+	if err!=nil{return 0,err}
+	return result.LastInsertId()
+}
+
+// EnsurePublished creates the initial published revision if the DocType does
+// not already exist. Existing published definitions are never overwritten.
+func (r *Repository) EnsurePublished(ctx context.Context, def Definition) (VersionedDefinition,error) {
+	if err:=r.check();err!=nil{return VersionedDefinition{},err}
+	def=Normalize(def)
+	if err:=def.Validate();err!=nil{return VersionedDefinition{},err}
+	checksum,err:=Checksum(def);if err!=nil{return VersionedDefinition{},fmt.Errorf("calculate DocType checksum: %w",err)}
+	tx,err:=r.db.BeginTx(ctx,nil);if err!=nil{return VersionedDefinition{},fmt.Errorf("begin metadata transaction: %w",err)}
+	defer tx.Rollback()
+	var id,version int
+	err=tx.QueryRowContext(ctx,r.bind("SELECT id,published_version FROM doc_types WHERE name=?"),def.Name).Scan(&id,&version)
+	if err==nil {
+		result,loadErr:=r.getPublishedByID(ctx,tx,id,version)
+		if loadErr!=nil{return VersionedDefinition{},loadErr}
+		if err:=tx.Commit();err!=nil{return VersionedDefinition{},fmt.Errorf("commit metadata transaction: %w",err)}
+		return result,nil
+	}
+	if !errors.Is(err,sql.ErrNoRows){return VersionedDefinition{},fmt.Errorf("find DocType: %w",err)}
+	now:=time.Now().UTC()
+	id64,err:=r.insertID(ctx,tx,"INSERT INTO doc_types (name,module,description,published_version,created_at,updated_at) VALUES (?,?,?,?,?,?)",
+		def.Name,def.Module,def.Description,1,now,now)
+	if err!=nil{return VersionedDefinition{},fmt.Errorf("create DocType: %w",err)}
+	raw,err:=ToJSONMap(def);if err!=nil{return VersionedDefinition{},fmt.Errorf("encode DocType definition: %w",err)}
+	definition,err:=json.Marshal(raw);if err!=nil{return VersionedDefinition{},err}
+	_,err=tx.ExecContext(ctx,r.bind("INSERT INTO doc_type_revisions (version,state,checksum,definition,created_at,published_at,doc_type_revisions) VALUES (?,?,?,?,?,?,?)"),
+		1,revisionStatePublished,checksum,string(definition),now,now,id64)
+	if err!=nil{return VersionedDefinition{},fmt.Errorf("create initial DocType revision: %w",err)}
+	if err:=tx.Commit();err!=nil{return VersionedDefinition{},fmt.Errorf("commit metadata transaction: %w",err)}
+	return VersionedDefinition{Definition:def,Version:1,Checksum:checksum},nil
+}
+
+// Publish stores a new immutable published revision. Publishing an unchanged
+// definition is idempotent.
+func (r *Repository) Publish(ctx context.Context, def Definition) (VersionedDefinition,error) {
+	if err:=r.check();err!=nil{return VersionedDefinition{},err}
+	def=Normalize(def)
+	if err:=def.Validate();err!=nil{return VersionedDefinition{},err}
+	checksum,err:=Checksum(def);if err!=nil{return VersionedDefinition{},fmt.Errorf("calculate DocType checksum: %w",err)}
+	tx,err:=r.db.BeginTx(ctx,nil);if err!=nil{return VersionedDefinition{},fmt.Errorf("begin metadata transaction: %w",err)}
+	defer tx.Rollback()
+	var id,currentVersion int
+	err=tx.QueryRowContext(ctx,r.bind("SELECT id,published_version FROM doc_types WHERE name=?"),def.Name).Scan(&id,&currentVersion)
+	if errors.Is(err,sql.ErrNoRows) {
+		now:=time.Now().UTC()
+		id64,insertErr:=r.insertID(ctx,tx,"INSERT INTO doc_types (name,module,description,published_version,created_at,updated_at) VALUES (?,?,?,?,?,?)",
+			def.Name,def.Module,def.Description,1,now,now)
+		if insertErr!=nil{return VersionedDefinition{},fmt.Errorf("create DocType: %w",insertErr)}
+		if err:=r.insertRevision(ctx,tx,int(id64),1,def,checksum,now);err!=nil{return VersionedDefinition{},err}
+		if err:=tx.Commit();err!=nil{return VersionedDefinition{},fmt.Errorf("commit metadata transaction: %w",err)}
+		return VersionedDefinition{Definition:def,Version:1,Checksum:checksum},nil
+	}
+	if err!=nil{return VersionedDefinition{},fmt.Errorf("find DocType: %w",err)}
+	current,err:=r.getPublishedByID(ctx,tx,id,currentVersion)
+	if err!=nil{return VersionedDefinition{},fmt.Errorf("load current published revision: %w",err)}
+	if current.Checksum==checksum {
+		if err:=tx.Commit();err!=nil{return VersionedDefinition{},fmt.Errorf("commit metadata transaction: %w",err)}
+		return current,nil
+	}
+	next:=currentVersion+1
+	now:=time.Now().UTC()
+	if _,err:=tx.ExecContext(ctx,r.bind("UPDATE doc_types SET module=?,description=?,published_version=?,updated_at=? WHERE id=?"),
+		def.Module,def.Description,next,now,id);err!=nil{return VersionedDefinition{},fmt.Errorf("update DocType publication: %w",err)}
+	if err:=r.insertRevision(ctx,tx,id,next,def,checksum,now);err!=nil{return VersionedDefinition{},err}
+	if err:=tx.Commit();err!=nil{return VersionedDefinition{},fmt.Errorf("commit metadata transaction: %w",err)}
+	return VersionedDefinition{Definition:def,Version:next,Checksum:checksum},nil
+}
+
+func (r *Repository) insertRevision(ctx context.Context, tx *sql.Tx, doctypeID, version int, def Definition, checksum string, now time.Time) error {
+	raw,err:=ToJSONMap(def);if err!=nil{return fmt.Errorf("encode DocType definition: %w",err)}
+	data,err:=json.Marshal(raw);if err!=nil{return fmt.Errorf("encode DocType revision: %w",err)}
+	_,err=tx.ExecContext(ctx,r.bind("INSERT INTO doc_type_revisions (version,state,checksum,definition,created_at,published_at,doc_type_revisions) VALUES (?,?,?,?,?,?,?)"),
+		version,revisionStatePublished,checksum,string(data),now,now,doctypeID)
+	if err!=nil{return fmt.Errorf("create published revision %d: %w",version,err)}
+	return nil
+}
+
+func (r *Repository) getPublishedByID(ctx context.Context, q interface{ QueryRowContext(context.Context,string,...any)*sql.Row }, doctypeID, version int) (VersionedDefinition,error) {
 	var result VersionedDefinition
-
-	err = withTx(ctx, r.client, func(tx *ent.Tx) error {
-		record, err := tx.DocType.Query().
-			Where(doctype.NameEQ(def.Name)).
-			Only(ctx)
-
-		if err == nil {
-			revision, err := tx.DocTypeRevision.Query().
-				Where(
-					doctyperevision.HasDoctypeWith(doctype.IDEQ(record.ID)),
-					doctyperevision.VersionEQ(record.PublishedVersion),
-					doctyperevision.StateEQ(revisionStatePublished),
-				).
-				Only(ctx)
-			if err != nil {
-				return fmt.Errorf("load published revision: %w", err)
-			}
-
-			result, err = mapVersionedDefinition(revision)
-			return err
-		}
-
-		if !ent.IsNotFound(err) {
-			return fmt.Errorf("find DocType: %w", err)
-		}
-
-		record, err = tx.DocType.Create().
-			SetName(def.Name).
-			SetModule(def.Module).
-			SetDescription(def.Description).
-			SetPublishedVersion(1).
-			Save(ctx)
-		if err != nil {
-			return fmt.Errorf("create DocType: %w", err)
-		}
-
-		now := time.Now()
-
-		revision, err := tx.DocTypeRevision.Create().
-			SetVersion(1).
-			SetState(revisionStatePublished).
-			SetChecksum(checksum).
-			SetDefinition(mustDefinitionMap(def)).
-			SetDoctype(record).
-			SetPublishedAt(now).
-			Save(ctx)
-		if err != nil {
-			return fmt.Errorf("create initial DocType revision: %w", err)
-		}
-
-		result, err = mapVersionedDefinition(revision)
-		return err
-	})
-
-	if err != nil {
-		return VersionedDefinition{}, err
-	}
-
-	return result, nil
-}
-
-// Publish stores a new immutable published revision for a DocType.
-// Publishing an unchanged definition is idempotent and does not create a revision.
-func (r *Repository) Publish(ctx context.Context, def Definition) (VersionedDefinition, error) {
-	if r == nil || r.client == nil {
-		return VersionedDefinition{}, errors.New("metadata database is not configured")
-	}
-
-	def = Normalize(def)
-	if err := def.Validate(); err != nil {
-		return VersionedDefinition{}, err
-	}
-	checksum, err := Checksum(def)
-	if err != nil {
-		return VersionedDefinition{}, fmt.Errorf("calculate DocType checksum: %w", err)
-	}
-
-	var result VersionedDefinition
-	err = withTx(ctx, r.client, func(tx *ent.Tx) error {
-		record, err := tx.DocType.Query().Where(doctype.NameEQ(def.Name)).Only(ctx)
-		if err != nil && !ent.IsNotFound(err) {
-			return fmt.Errorf("find DocType: %w", err)
-		}
-
-		if ent.IsNotFound(err) {
-			record, err = tx.DocType.Create().
-				SetName(def.Name).
-				SetModule(def.Module).
-				SetDescription(def.Description).
-				SetPublishedVersion(1).
-				Save(ctx)
-			if err != nil {
-				return fmt.Errorf("create DocType: %w", err)
-			}
-			revision, err := tx.DocTypeRevision.Create().
-				SetVersion(1).
-				SetState(revisionStatePublished).
-				SetChecksum(checksum).
-				SetDefinition(mustDefinitionMap(def)).
-				SetDoctype(record).
-				SetPublishedAt(time.Now()).
-				Save(ctx)
-			if err != nil {
-				return fmt.Errorf("create initial published revision: %w", err)
-			}
-			result, err = mapVersionedDefinition(revision)
-			return err
-		}
-
-		current, err := tx.DocTypeRevision.Query().
-			Where(
-				doctyperevision.HasDoctypeWith(doctype.IDEQ(record.ID)),
-				doctyperevision.VersionEQ(record.PublishedVersion),
-				doctyperevision.StateEQ(revisionStatePublished),
-			).Only(ctx)
-		if err != nil {
-			return fmt.Errorf("load current published revision: %w", err)
-		}
-		if current.Checksum == checksum {
-			result, err = mapVersionedDefinition(current)
-			return err
-		}
-
-		nextVersion := record.PublishedVersion + 1
-		if _, err := tx.DocType.UpdateOne(record).
-			SetModule(def.Module).
-			SetDescription(def.Description).
-			SetPublishedVersion(nextVersion).
-			Save(ctx); err != nil {
-			return fmt.Errorf("update DocType publication: %w", err)
-		}
-
-		revision, err := tx.DocTypeRevision.Create().
-			SetVersion(nextVersion).
-			SetState(revisionStatePublished).
-			SetChecksum(checksum).
-			SetDefinition(mustDefinitionMap(def)).
-			SetDoctype(record).
-			SetPublishedAt(time.Now()).
-			Save(ctx)
-		if err != nil {
-			return fmt.Errorf("create published revision %d: %w", nextVersion, err)
-		}
-		result, err = mapVersionedDefinition(revision)
-		return err
-	})
-	if err != nil {
-		return VersionedDefinition{}, err
-	}
-	return result, nil
+	var raw []byte
+	err:=q.QueryRowContext(ctx,r.bind(`SELECT version,checksum,definition FROM doc_type_revisions
+		WHERE doc_type_revisions=? AND version=? AND state=?`),doctypeID,version,revisionStatePublished).
+		Scan(&result.Version,&result.Checksum,&raw)
+	if errors.Is(err,sql.ErrNoRows){return VersionedDefinition{},ErrNotFound}
+	if err!=nil{return VersionedDefinition{},fmt.Errorf("load published revision: %w",err)}
+	var definition map[string]any
+	if err:=json.Unmarshal(raw,&definition);err!=nil{return VersionedDefinition{},fmt.Errorf("decode DocType revision JSON: %w",err)}
+	result.Definition,err=FromJSONMap(definition)
+	if err!=nil{return VersionedDefinition{},fmt.Errorf("decode DocType revision: %w",err)}
+	return result,nil
 }
 
 // ListPublished returns the current published revision of every DocType.
-func (r *Repository) ListPublished(
-	ctx context.Context,
-) ([]VersionedDefinition, error) {
-	if r == nil || r.client == nil {
-		return nil, errors.New("metadata database is not configured")
+func (r *Repository) ListPublished(ctx context.Context) ([]VersionedDefinition,error) {
+	if err:=r.check();err!=nil{return nil,err}
+	rows,err:=r.db.QueryContext(ctx,`SELECT d.id,d.published_version,r.version,r.checksum,r.definition
+		FROM doc_types d INNER JOIN doc_type_revisions r
+		ON r.doc_type_revisions=d.id AND r.version=d.published_version AND r.state=?
+		ORDER BY d.name`,revisionStatePublished)
+	if err!=nil{return nil,fmt.Errorf("list published DocTypes: %w",err)}
+	defer rows.Close()
+	result:=make([]VersionedDefinition,0)
+	for rows.Next(){
+		var id,version int
+		var item VersionedDefinition
+		var raw []byte
+		if err:=rows.Scan(&id,&version,&item.Version,&item.Checksum,&raw);err!=nil{return nil,fmt.Errorf("scan published DocType: %w",err)}
+		var definition map[string]any
+		if err:=json.Unmarshal(raw,&definition);err!=nil{return nil,fmt.Errorf("decode published DocType JSON: %w",err)}
+		item.Definition,err=FromJSONMap(definition);if err!=nil{return nil,fmt.Errorf("decode published DocType: %w",err)}
+		result=append(result,item)
 	}
-
-	records, err := r.client.DocType.Query().
-		Order(ent.Asc(doctype.FieldName)).
-		All(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("list DocTypes: %w", err)
-	}
-
-	result := make([]VersionedDefinition, 0, len(records))
-
-	for _, record := range records {
-		revision, err := r.client.DocTypeRevision.Query().
-			Where(
-				doctyperevision.HasDoctypeWith(doctype.IDEQ(record.ID)),
-				doctyperevision.VersionEQ(record.PublishedVersion),
-				doctyperevision.StateEQ(revisionStatePublished),
-			).
-			Only(ctx)
-		if err != nil {
-			return nil, fmt.Errorf(
-				"load published revision for DocType %q: %w",
-				record.Name,
-				err,
-			)
-		}
-
-		item, err := mapVersionedDefinition(revision)
-		if err != nil {
-			return nil, err
-		}
-
-		result = append(result, item)
-	}
-
-	return result, nil
+	if err:=rows.Err();err!=nil{return nil,fmt.Errorf("iterate published DocTypes: %w",err)}
+	return result,nil
 }
 
 // GetPublished returns the current published revision of a DocType.
-func (r *Repository) GetPublished(
-	ctx context.Context,
-	name string,
-) (VersionedDefinition, error) {
-	if r == nil || r.client == nil {
-		return VersionedDefinition{}, errors.New("metadata database is not configured")
-	}
-
-	record, err := r.client.DocType.Query().
-		Where(doctype.NameEQ(name)).
-		Only(ctx)
-	if err != nil {
-		if ent.IsNotFound(err) {
-			return VersionedDefinition{}, ErrNotFound
-		}
-		return VersionedDefinition{}, fmt.Errorf("find DocType: %w", err)
-	}
-
-	revision, err := r.client.DocTypeRevision.Query().
-		Where(
-			doctyperevision.HasDoctypeWith(doctype.IDEQ(record.ID)),
-			doctyperevision.VersionEQ(record.PublishedVersion),
-			doctyperevision.StateEQ(revisionStatePublished),
-		).
-		Only(ctx)
-	if err != nil {
-		if ent.IsNotFound(err) {
-			return VersionedDefinition{}, ErrNotFound
-		}
-		return VersionedDefinition{}, fmt.Errorf("load published revision: %w", err)
-	}
-
-	return mapVersionedDefinition(revision)
-}
-
-func mapVersionedDefinition(
-	record *ent.DocTypeRevision,
-) (VersionedDefinition, error) {
-	def, err := FromJSONMap(record.Definition)
-	if err != nil {
-		return VersionedDefinition{}, fmt.Errorf("decode DocType revision: %w", err)
-	}
-
-	return VersionedDefinition{
-		Definition: def,
-		Version:    record.Version,
-		Checksum:   record.Checksum,
-	}, nil
-}
-
-func mustDefinitionMap(def Definition) map[string]any {
-	result, _ := ToJSONMap(def)
-	return result
-}
-
-func withTx(
-	ctx context.Context,
-	client *ent.Client,
-	fn func(*ent.Tx) error,
-) error {
-	tx, err := client.Tx(ctx)
-	if err != nil {
-		return fmt.Errorf("begin metadata transaction: %w", err)
-	}
-
-	defer tx.Rollback()
-
-	if err := fn(tx); err != nil {
-		return err
-	}
-
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit metadata transaction: %w", err)
-	}
-
-	return nil
+func (r *Repository) GetPublished(ctx context.Context,name string)(VersionedDefinition,error){
+	if err:=r.check();err!=nil{return VersionedDefinition{},err}
+	var id,version int
+	err:=r.db.QueryRowContext(ctx,r.bind("SELECT id,published_version FROM doc_types WHERE name=?"),name).Scan(&id,&version)
+	if errors.Is(err,sql.ErrNoRows){return VersionedDefinition{},ErrNotFound}
+	if err!=nil{return VersionedDefinition{},fmt.Errorf("find DocType: %w",err)}
+	return r.getPublishedByID(ctx,r.db,id,version)
 }
