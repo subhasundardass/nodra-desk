@@ -233,31 +233,5 @@
         ]
       }
     ]
-  },
-  "permissions": [
-    {
-      "role": "System Manager",
-      "read": true,
-      "write": true,
-      "create": true,
-      "delete": true,
-      "cancel": true
-    },
-    {
-      "role": "Administrator",
-      "read": true,
-      "write": true,
-      "create": true,
-      "delete": true,
-      "cancel": true
-    },
-    {
-      "role": "Operator",
-      "read": true,
-      "write": true,
-      "create": true,
-      "delete": false,
-      "cancel": false
-    }
-  ]
+  }
 }
