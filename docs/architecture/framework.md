@@ -56,6 +56,8 @@ The current `ModuleContext` exposes:
 - `Methods`
 - `Hooks`
 
+Modules must reuse this shared database handle rather than opening their own pool. Authenticated registered methods with a non-empty `Action` are authorized against the resource's published permissions or the authenticated user's role grants before their handler executes.
+
 The background job engine is platform infrastructure owned by the runtime. It is deliberately not exposed as a field on `ModuleContext` in the current contract.
 
 ## Application module lifecycle
