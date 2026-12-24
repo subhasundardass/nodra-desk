@@ -147,10 +147,10 @@ func (r *Repository) getPublishedByID(ctx context.Context, q interface{ QueryRow
 // ListPublished returns the current published revision of every DocType.
 func (r *Repository) ListPublished(ctx context.Context) ([]VersionedDefinition,error) {
 	if err:=r.check();err!=nil{return nil,err}
-	rows,err:=r.db.QueryContext(ctx,`SELECT d.id,d.published_version,r.version,r.checksum,r.definition
+	rows,err:=r.db.QueryContext(ctx,r.bind(`SELECT d.id,d.published_version,r.version,r.checksum,r.definition
 		FROM doc_types d INNER JOIN doc_type_revisions r
 		ON r.doc_type_revisions=d.id AND r.version=d.published_version AND r.state=?
-		ORDER BY d.name`,revisionStatePublished)
+		ORDER BY d.name`),revisionStatePublished)
 	if err!=nil{return nil,fmt.Errorf("list published DocTypes: %w",err)}
 	defer rows.Close()
 	result:=make([]VersionedDefinition,0)
