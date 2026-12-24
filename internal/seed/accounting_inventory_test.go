@@ -2,7 +2,9 @@ package seed
 
 import (
 	"context"
+	"fmt"
 	"testing"
+	"time"
 )
 
 func TestAccountingInventoryCreatesStarterMastersAndIsIdempotent(t *testing.T) {
@@ -17,7 +19,11 @@ func TestAccountingInventoryCreatesStarterMastersAndIsIdempotent(t *testing.T) {
 	if got := runtime.records["LED-CASH"].Values["account_group"]; got != "AG-CASH-BANK" {
 		t.Fatalf("cash ledger group = %#v", got)
 	}
-	if got := runtime.records["AP-2026-01"].Values["fiscal_year"]; got == nil {
+	now := time.Now()
+	startYear := now.Year()
+	if now.Month() < time.April { startYear-- }
+	periodID := fmt.Sprintf("AP-%04d-01", startYear)
+	if got := runtime.records[periodID].Values["fiscal_year"]; got == nil {
 		t.Fatal("accounting period should link to a fiscal year")
 	}
 	if got := runtime.records["UOMC-KG-GRAM"].Values["conversion_factor"]; got != float64(1000) {
