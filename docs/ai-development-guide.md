@@ -22,7 +22,6 @@ Nodra Desk is a modular monolith with one shared runtime.
 | `internal/infrastructure/database/` | Database connection, SQL handle, framework schema migration and dialect |
 | `internal/modules/` | Application-specific business behavior |
 | `platform/` | Reusable framework capabilities |
-| `internal/infrastructure/database/framework_schema.go` | Stable framework SQL schema |
 | `frontend/` | React/TypeScript application and generated desktop bindings |
 | `migrations/` | Reviewed SQL migration documentation |
 
