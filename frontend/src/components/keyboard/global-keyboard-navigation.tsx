@@ -99,14 +99,16 @@ export function GlobalKeyboardNavigation() {
         event.defaultPrevented ||
         event.isComposing ||
         event.altKey ||
-        event.metaKey ||
-        event.ctrlKey
+        event.metaKey
       ) {
         return;
       }
 
       const target = event.target;
       if (!(target instanceof HTMLElement)) return;
+      if (event.ctrlKey && !(target instanceof HTMLTextAreaElement && event.key === "Enter")) {
+        return;
+      }
       if (!target.matches(INPUT_SELECTOR)) return;
       if (isManualNavigation(target)) return;
 
