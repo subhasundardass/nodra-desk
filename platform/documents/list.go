@@ -2,7 +2,6 @@ package documents
 
 import (
 	"context"
-	"entgo.io/ent/dialect"
 	"errors"
 	"fmt"
 	"github.com/incurl/nodra-desk/platform/metadata"
@@ -76,7 +75,7 @@ func (r *Repository) List(ctx context.Context, definition metadata.Definition, o
 	}
 
 	dialectName := query.SQLite
-	if r.dialect == dialect.Postgres {
+	if r.dialect == "postgres" {
 		dialectName = query.Postgres
 	}
 	table := "tbl_" + strings.ToLower(definition.Name)
