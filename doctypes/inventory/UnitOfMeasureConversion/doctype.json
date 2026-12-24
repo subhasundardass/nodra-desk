@@ -1,0 +1,50 @@
+{
+  "name": "UnitOfMeasureConversion",
+  "module": "Inventory",
+  "description": "Conversion factor between two units of measure.",
+  "naming_rule": "series",
+  "naming_series": "UOMC-#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "name",
+  "search_fields": [
+    "name",
+    "from_unit",
+    "to_unit"
+  ],
+  "fields": [
+    {
+      "fieldname": "from_unit",
+      "label": "From Unit",
+      "fieldtype": "Link",
+      "options": "UnitOfMeasure",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "to_unit",
+      "label": "To Unit",
+      "fieldtype": "Link",
+      "options": "UnitOfMeasure",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "conversion_factor",
+      "label": "Conversion Factor",
+      "fieldtype": "Float",
+      "precision": 6,
+      "reqd": true
+    },
+    {
+      "fieldname": "is_active",
+      "label": "Active",
+      "fieldtype": "Check",
+      "default": true,
+      "in_list_view": true
+    }
+  ]
+}
