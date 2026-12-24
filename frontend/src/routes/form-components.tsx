@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { FormField } from "../components/ui/form-field";
+import { InlineFormField } from "../components/ui/inline-form-field";
 import { WorkspaceHeader, WorkspaceSection } from "../components/ui/workspace";
 import {
   FieldRenderer,
@@ -222,18 +223,34 @@ function Sample({
       <div className="field-sample-meta">
         <code>{field.fieldtype}</code>
       </div>
-      <FormField
-        label={field.label}
-        required={field.required}
-        hint={field.description}
-      >
-        <FieldRenderer
-          field={field}
-          value={value}
-          onChange={onChange}
-          linkOptions={field.fieldtype === "Link" ? customerOptions : undefined}
-        />
-      </FormField>
+      {field.fieldtype === "Text" || field.fieldtype === "JSON" ? (
+        <FormField
+          label={field.label}
+          required={field.required}
+          hint={field.description}
+        >
+          <FieldRenderer
+            field={field}
+            value={value}
+            onChange={onChange}
+            linkOptions={field.fieldtype === "Link" ? customerOptions : undefined}
+          />
+        </FormField>
+      ) : (
+        <InlineFormField
+          label={field.label}
+          required={field.required}
+          hint={field.description}
+          labelWidth={112}
+        >
+          <FieldRenderer
+            field={field}
+            value={value}
+            onChange={onChange}
+            linkOptions={field.fieldtype === "Link" ? customerOptions : undefined}
+          />
+        </InlineFormField>
+      )}
     </div>
   );
 }
