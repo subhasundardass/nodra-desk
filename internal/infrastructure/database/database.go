@@ -36,7 +36,7 @@ func Open(ctx context.Context, cfg config.Config) (*Database, error) {
 		driverName, dialectName = "sqlite", "sqlite"
 		dsn = sqliteDSN(cfg.Database.DSN)
 	case "postgres":
-		driverName, dialectName, dsn = "pgx", dialect.Postgres, cfg.Database.DSN
+		driverName, dialectName, dsn = "pgx", "postgres", cfg.Database.DSN
 	default:
 		return nil, fmt.Errorf("unsupported database driver %q", cfg.Database.Driver)
 	}
