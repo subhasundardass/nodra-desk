@@ -1,0 +1,126 @@
+{
+  "name": "GSTReturn",
+  "module": "Accounting",
+  "description": "GST return period summary and filing references.",
+  "naming_rule": "series",
+  "naming_series": "GST-#####",
+  "is_submittable": false,
+  "is_child": false,
+  "is_single": false,
+  "is_tree": false,
+  "is_virtual": false,
+  "title_field": "name",
+  "search_fields": [
+    "name",
+    "return_type",
+    "acknowledgement_number"
+  ],
+  "fields": [
+    {
+      "fieldname": "return_type",
+      "label": "Return Type",
+      "fieldtype": "Select",
+      "options": [
+        "GSTR-1",
+        "GSTR-3B",
+        "GSTR-9",
+        "GSTR-9C",
+        "Other"
+      ],
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "financial_year",
+      "label": "Financial Year",
+      "fieldtype": "Link",
+      "options": "FiscalYear",
+      "reqd": true
+    },
+    {
+      "fieldname": "period_from",
+      "label": "Period From",
+      "fieldtype": "Date",
+      "options": null,
+      "reqd": true
+    },
+    {
+      "fieldname": "period_to",
+      "label": "Period To",
+      "fieldtype": "Date",
+      "options": null,
+      "reqd": true
+    },
+    {
+      "fieldname": "filing_due_date",
+      "label": "Filing Due Date",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "outward_taxable_value",
+      "label": "Outward Taxable Value",
+      "fieldtype": "Currency",
+      "options": null,
+      "precision": 2,
+      "default": 0
+    },
+    {
+      "fieldname": "outward_tax",
+      "label": "Outward Tax",
+      "fieldtype": "Currency",
+      "options": null,
+      "precision": 2,
+      "default": 0
+    },
+    {
+      "fieldname": "input_tax_credit",
+      "label": "Input Tax Credit",
+      "fieldtype": "Currency",
+      "options": null,
+      "precision": 2,
+      "default": 0
+    },
+    {
+      "fieldname": "tax_payable",
+      "label": "Net Tax Payable",
+      "fieldtype": "Currency",
+      "options": null,
+      "precision": 2,
+      "default": 0
+    },
+    {
+      "fieldname": "challan_reference",
+      "label": "Challan Reference",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "acknowledgement_number",
+      "label": "Acknowledgement Number",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "filed_on",
+      "label": "Filed On",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "filing_status",
+      "label": "Filing Status",
+      "fieldtype": "Select",
+      "options": [
+        "Draft",
+        "Prepared",
+        "Filed",
+        "Revised"
+      ],
+      "reqd": true,
+      "default": "Draft",
+      "in_list_view": true
+    },
+    {
+      "fieldname": "remarks",
+      "label": "Remarks",
+      "fieldtype": "SmallText"
+    }
+  ]
+}
