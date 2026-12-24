@@ -48,7 +48,7 @@ func TestNewServiceDoesNotSeedExamples(t *testing.T) {
 
 func TestSeedBundledExamplesIsExplicit(t *testing.T) {
 	db := openMetadataTestDatabase(t)
-	repo := metadata.NewRepository(db.Client())
+	repo := metadata.NewRepository(db.SQLDB(), db.Dialect())
 	seeded, err := metadata.SeedBundledExamples(context.Background(), repo)
 	if err != nil {
 		t.Fatalf("seed bundled examples: %v", err)
