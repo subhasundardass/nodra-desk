@@ -1,152 +1,136 @@
 # Nodra Desk
 
-Nodra Desk is a Go application framework for building metadata-driven desktop and server applications.
+Nodra Desk is a Go-based, metadata-driven application framework for building business applications with a desktop client and an HTTP API. It is structured as a **modular monolith**: reusable framework capabilities live in the platform, while application-specific business functionality lives in independent application modules.
 
-It uses:
+The repository currently provides:
 
-- **Go** for application and platform services.
-- **TanStack Start, React, and TypeScript** for the frontend.
-- **Wails v3** to package the frontend as a native desktop application.
-- **HTTP** for browser and server-based clients.
-- **Ent ORM** for type-safe database access.
-- **SQLite** for standalone installations.
-- **PostgreSQL** for shared deployments.
+- A Go application runtime shared by desktop and HTTP transports.
+- DocType metadata and a metadata-driven document workspace.
+- Document CRUD, list/search, Link-field lookup, and submit/cancel lifecycle operations.
+- Database-backed user sessions and role-based DocType permissions.
+- A Wails v3 desktop application and a standalone HTTP server.
+- A background job engine, with a separate Jobs demo module.
+- A Cobra-based `nodra` CLI for DocType generation/publication, database inspection, schema synchronization, diagnostics, and initial Administrator account setup/recovery.
 
-The frontend uses TanStack Start in SPA mode. It is built as static assets, so the Wails desktop application does not need a separate Node.js SSR process. The frontend communicates with the Go application through Wails bindings on desktop and the Go HTTP API in browser deployments.
+## Technology
 
-Desktop and HTTP transports use the same application runtime. Business operations, resource registration, method dispatch, and permission validation are handled by the platform rather than duplicated across transports.
+| Area                         | Technology                              |
+| ---------------------------- | --------------------------------------- |
+| Backend                      | Go 1.26+                                |
+| Persistence                  | Go structs and database/sql             |
+| Databases                    | SQLite and PostgreSQL                   |
+| Desktop                      | Wails v3                                |
+| Frontend                     | React, TypeScript, Vite                 |
+| Frontend libraries           | TanStack Router, Query, Form, and Table |
+| Styling                      | Tailwind CSS and shared UI components   |
+| CLI                          | Cobra                                   |
+| Framework schema migrations  | SQL framework schema                    |
+
+The frontend is built as static assets and embedded into the desktop application. Desktop calls are exposed through generated Wails bindings; browser deployments use the Go HTTP API. Neither client contains a separate copy of the business runtime.
 
 ## Architecture
 
+Nodra Desk follows a modular-monolith architecture. The desktop and HTTP transports are adapters around the same runtime; they do not own business rules.
+
+![Nodra Desk Architecture](architecture.png)
+
 ```mermaid
 flowchart TD
-    React[TanStack Start + React]
+    UI[React + TypeScript frontend]
+    UI --> Desktop[Wails transport]
+    UI --> HTTP[HTTP transport]
 
-    React --> Desktop[Wails Desktop Transport]
-    React --> HTTP[HTTP Transport]
-
-    Desktop --> Runtime[Shared Runtime]
+    Desktop --> Runtime[Shared application runtime]
     HTTP --> Runtime
 
-    Runtime --> Methods[Method Registry]
-    Runtime --> Resources[Resource Registry]
-    Runtime --> Permissions[Permission Service]
-    Runtime --> Documents[Document Service]
-    Runtime --> Metadata[Metadata Service]
-    Runtime --> Hooks[Hook Registry]
+    Runtime --> Metadata[Metadata service]
+    Runtime --> Documents[Document service]
+    Runtime --> Registry[Resource registry]
+    Runtime --> Methods[Method registry]
+    Runtime --> Permissions[Permission service]
+    Runtime --> Hooks[Hook registry]
+    Runtime --> Jobs[Background job engine]
+    Runtime --> Files[File service]
+    Runtime --> Auth[Authentication service]
 
-    Methods --> Modules[Application Modules]
-    Documents --> Ent[Ent ORM]
-    Metadata --> Ent
-    Modules --> Ent
+    Modules[Application modules] --> Metadata
+    Modules --> Documents
+    Modules --> Registry
+    Modules --> Methods
+    Modules --> Hooks
 
-    Ent --> SQLite
-    Ent --> PostgreSQL
+    Metadata --> DB[(SQL database)]
+    Documents --> DB
+    Jobs --> DB
 ```
 
-## Project structure
+### Repository layout
 
 ```text
 .
 ├── cmd/
-│   ├── desktop/             # Wails desktop entry point
-│   └── server/              # HTTP server entry point
-│
-├── ent/
-│   └── schema/              # Ent database schemas
-│
+│   ├── desktop/                 # Wails desktop entry point
+│   ├── server/                  # Standalone HTTP server
+│   └── nodra/                   # Nodra CLI
 ├── frontend/
-│   ├── src/                 # TanStack Start routes and React components
-│   └── bindings/             # Generated Wails bindings
-│
+│   ├── src/
+│   │   ├── api/                 # Shared API client and resource APIs
+│   │   ├── components/          # Workspace, document and field UI
+│   │   └── routes/              # Frontend routes
+│   └── bindings/                # Generated Wails TypeScript bindings
 ├── internal/
-│   ├── app/                 # Application initialization
-│   │
-│   ├── config/              # Application configuration
-│   │
+│   ├── app/                     # Composition, runtime and module lifecycle
+│   ├── config/                  # Application configuration
 │   ├── infrastructure/
-│   │   └── database/        # Database infrastructure
-│   │
-│   ├── modules/             # Application-specific modules
-│   │
-│   ├── platform/            # Framework capabilities
-│   │   ├── auth/
-│   │   ├── documents/
-│   │   ├── hooks/
-│   │   ├── metadata/
-│   │   ├── methods/
-│   │   ├── permissions/
-│   │   ├── registry/
-│   │   └── runtime/
-│   │
+│   │   └── database/            # Database setup and SQL repositories
+│   ├── modules/                 # Application-specific modules (e.g. Jobs)
 │   └── transport/
-│       ├── desktop/         # Wails adapter
-│       └── http/            # HTTP adapter
-│
-├── migrations/              # Versioned database migrations
-└── Makefile
+│       ├── desktop/             # Wails-facing adapter
+│       ├── http/                # HTTP API adapter
+│       └── jobs/                # Transport-facing Jobs contract
+├── platform/
+│   ├── auth/                    # Users, password hashing and sessions
+│   ├── documents/               # Document service and storage strategies
+│   ├── hooks/                   # Application hook registry
+│   ├── job/                     # Background job engine
+│   ├── metadata/                # DocType definitions and publication
+│   ├── methods/                 # Method registry and dispatch
+│   ├── permissions/             # Role/resource permission evaluation
+│   ├── registry/                # Resource registry
+│   └── runtime/                 # Shared request execution
+├── migrations/                  # SQL schema management guide
+├── Makefile
+└── config.example.yaml
 ```
 
 ## Core concepts
 
-### Runtime
+### DocTypes and metadata
 
-The runtime is the shared execution layer of Nodra Desk.
+A DocType is the metadata definition for an application resource. Its definition describes fields, module, permissions, and document behavior such as Single and Submittable.
 
-It coordinates:
+Published DocTypes are loaded into a metadata snapshot during runtime initialization. Publishing a definition validates and stores a new metadata revision, then refreshes the in-memory snapshot. The CLI's `doctype publish` command does not itself synchronize the physical database schema; run `nodra db migrate` after publishing when the definition requires a schema change.
 
-- Resource registration.
-- Method registration and dispatch.
-- Metadata services.
-- Document operations.
-- Permission validation.
-- Application hooks.
+The Resources workspace lists published DocTypes and opens their document workspace. Child and virtual DocTypes are not presented as standalone resources.
 
-Both desktop and HTTP transports call the same runtime.
+### Document storage
 
-The runtime is initialized through:
+Every published DocType uses its own physical table, named `tbl_<DocType>`. Child DocTypes also have their own physical tables and are persisted as physical records; there is no generic document table, generic repository, or JSON document fallback. System/framework tables are separate from application DocType tables and do not use the `tbl_` prefix.
 
-```go
-runtimeService, err := app.NewRuntime(ctx, db)
-if err != nil {
-    return err
-}
-```
+### Runtime and methods
 
-### Resources and methods
+The runtime is the shared execution boundary for resource operations. It coordinates metadata, document operations, resource and method registries, permission evaluation, hooks, and the background job engine.
 
-Resources represent registered application DocTypes.
+Document operations are addressed through qualified methods such as:
 
-Methods represent operations that can be executed against those resources.
+- `Customer.get`
+- `Customer.create`
+- `Customer.update`
+- `Customer.delete`
+- `Customer.submit`
+- `Customer.cancel`
 
-Standard document operations include:
-
-- `get`
-- `create`
-- `update`
-- `delete`
-- `submit`
-- `cancel`
-
-Application-defined methods can also be registered with handlers.
-
-### Metadata
-
-DocType definitions describe application resources and their fields, permissions, and other metadata.
-
-Published, non-child, non-virtual DocTypes are registered as runtime resources during initialization.
-
-Ent provides the persistence layer for metadata and application documents.
-
-### Authentication and permissions
-
-Nodra Desk uses database-backed sessions.
-
-Authentication validates the session token and retrieves the current user and assigned roles from the database.
-
-The desktop adapter does not trust role information supplied by the frontend. It derives roles from the authenticated session before calling the runtime.
-
-Permissions are evaluated by the runtime using the authenticated user's roles and the resource's permission definitions.
+Application modules can register their own resources and methods. Platform resources are dispatched through the same `nodra.call(resource, method, args)` contract on desktop and HTTP. Registered platform resources include `Auth`, `Meta`, `Link`, `File`, and `BackgroundJob`; `Auth.login` is the only public method. All other calls require a valid session, and resource-specific permission checks remain in the runtime or method service.
 
 ### Application modules
 
@@ -156,18 +140,46 @@ Application-specific functionality belongs under:
 internal/modules/<module>
 ```
 
-Modules can register resources, methods, services, and handlers without making their business logic part of the universal platform.
+A module implements the module registration contract and can optionally provide initialization and shutdown hooks. The application composes modules through `ModuleContext`, which exposes the platform services and registries needed during registration.
 
-The Jobs module currently serves as a demonstration of application-specific functionality. It is not part of the Nodra Desk core.
+Modules are initialized in registration order and shut down in reverse order. The HTTP and desktop transport packages do not directly depend on application modules; application adapters bridge application services to transport-facing contracts.
+
+The Jobs module under `internal/modules/jobs` is demo application functionality. The background job engine under `platform/job` is a platform capability; these are separate responsibilities.
+
+### Authentication and permissions
+
+Authentication uses database-backed sessions. Passwords are hashed, session tokens are generated for clients, and only token hashes are persisted. Sessions are checked against the current user record and expire according to the session policy.
+
+HTTP clients send the session token as a bearer token:
+
+```http
+Authorization: Bearer <session-token>
+```
+
+The server loads the authenticated user's roles from the database. Roles supplied by the frontend are not used as the source of authorization. DocType permissions are evaluated by the runtime for document operations.
+
+## Documentation
+
+Engineering documentation is maintained in [`docs/`](docs/README.md).
+
+Start with these guides:
+
+- [Platform and module standard](docs/platform-standard.md) — required frontend, backend, API, database, permission, and module conventions.
+- [UI design system](docs/ui-design-system.md) — required standards for custom module UI and AI coding agents.
+- [Application modules](docs/application-modules.md) — module registration and lifecycle.
+- [Framework architecture](docs/architecture/framework.md) — current runtime and package boundaries.
+- [Metadata architecture](docs/architecture/metadata.md) — DocTypes, fields, validation, and publication.
+- [Storage architecture](docs/architecture/storage.md) — physical DocType tables and current compatibility limitations.
+- [Development seeding](docs/development-seeding.md) — explicit TestDocument demo data.
+
+The original framework plan and Phase 1 API description are retained as historical references; consult the current architecture and route implementation for actual behavior.
 
 ## Requirements
 
 - Go 1.26 or newer.
 - Node.js 20 or newer.
 - pnpm 12.10.1.
-- Wails v3 CLI.
-- Wails v3 platform prerequisites.
-- Atlas CLI for versioned production schema migrations.
+- Wails v3 CLI and the native dependencies required by your operating system.
 
 Install the Wails CLI:
 
@@ -175,7 +187,7 @@ Install the Wails CLI:
 go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0
 ```
 
-## Development
+## Getting started
 
 Copy the example configuration:
 
@@ -183,117 +195,105 @@ Copy the example configuration:
 cp config.example.yaml config.yaml
 ```
 
-Install frontend dependencies and build:
+The example configuration uses SQLite and stores application data under `./data`:
+
+```yaml
+app:
+  name: nodra-desk
+  environment: development
+  data_dir: ./data
+http:
+  address: 127.0.0.1:8080
+database:
+  driver: sqlite
+  dsn: ./data/nodra-desk.db
+  max_open_connections: 1
+  max_idle_connections: 1
+  auto_migrate: true
+storage:
+  driver: local
+  path: ./data/artifacts
+```
+
+Install frontend dependencies:
 
 ```sh
 make frontend-install
-make frontend-build
 ```
 
-Run tests:
+### Run the HTTP API and frontend
 
-```sh
-make test
-```
-
-Run the HTTP API and frontend together:
+Start the API and Vite development server together:
 
 ```sh
 make dev
 ```
 
-The API is available at:
+Default development addresses:
 
-```text
-http://127.0.0.1:8080
-```
+- HTTP API: `http://127.0.0.1:8080`
+- Frontend: `http://127.0.0.1:5173`
+- Health check: `http://127.0.0.1:8080/healthz`
 
-The frontend is available at:
-
-```text
-http://127.0.0.1:5173
-```
-
-Run the HTTP server separately:
+To run them separately:
 
 ```sh
 NODRA_DESK_CONFIG=config.yaml make server
+cd frontend && pnpm dev
 ```
 
-Run the frontend separately:
+### Run the desktop application
 
-```sh
-cd frontend
-pnpm dev
-```
-
-### Desktop development
-
-Start the desktop application with frontend hot reload:
+Start Wails with the frontend development server and hot reload:
 
 ```sh
 make desktop-dev
 ```
 
-Build the desktop executable:
+Build and launch the desktop application:
 
 ```sh
 make desktop-build
-```
-
-Launch the desktop application:
-
-```sh
 make desktop
 ```
 
-The desktop build requires the native Wails dependencies for the target operating system.
+Desktop builds require the native Wails platform dependencies. On Linux, install the GTK and WebKitGTK development packages required by the installed Wails release.
 
 ## HTTP API
 
-The current HTTP transport provides the following routes.
+The standalone server exposes these route groups:
 
-| Method | Route                                         | Purpose                   |
-| ------ | --------------------------------------------- | ------------------------- |
-| GET    | `/healthz`                                    | Health check              |
-| POST   | `/api/v1/auth/login`                          | Authenticate              |
-| POST   | `/api/v1/auth/change-password`                | Change password           |
-| GET    | `/api/v1/jobs`                                | List demo jobs            |
-| POST   | `/api/v1/jobs`                                | Create demo job           |
-| GET    | `/api/v1/jobs/{id}`                           | Get demo job              |
-| POST   | `/api/v1/jobs/{id}/cancel`                    | Cancel demo job           |
-| GET    | `/api/v1/meta/doctypes`                       | List DocTypes             |
-| GET    | `/api/v1/meta/doctypes/{name}`                | Get DocType metadata      |
-| POST   | `/api/v1/meta/doctypes/validate`              | Validate DocType metadata |
-| POST   | `/api/v1/meta/doctypes/{name}/migration-plan` | Plan schema migration     |
-| GET    | `/api/v1/documents/{doctype}/{name}`          | Get document              |
-| POST   | `/api/v1/documents/{doctype}`                 | Create document           |
-| PUT    | `/api/v1/documents/{doctype}/{name}`          | Update document           |
-| DELETE | `/api/v1/documents/{doctype}/{name}`          | Delete document           |
-| POST   | `/api/v1/methods/{method}`                    | Execute registered method |
-| POST   | `/api/v1/documents/{doctype}/{name}/submit`   | Submit document           |
-| POST   | `/api/v1/documents/{doctype}/{name}/cancel`   | Cancel document           |
+| Method    | Route                                         | Purpose                                        |
+| --------- | --------------------------------------------- | ---------------------------------------------- |
+| GET       | `/healthz`                                    | Health check                                   |
+| POST      | `/api/v1/auth/login`                          | Authenticate and create a session              |
+| POST      | `/api/v1/auth/change-password`                | Change password and revoke the user's sessions |
+| GET, POST | `/api/v1/background-jobs`                     | Legacy background-job endpoints                |
+| GET       | `/api/v1/background-jobs/{id}`                | Legacy background-job lookup                   |
+| POST      | `/api/v1/background-jobs/{id}/cancel`         | Legacy background-job cancellation             |
+| POST      | `/api/v1/background-schedules`                | Legacy schedule creation                       |
+| DELETE    | `/api/v1/background-schedules/{id}`           | Legacy schedule cancellation                   |
+| GET       | `/api/v1/meta/doctypes`                       | List published DocTypes                        |
+| GET       | `/api/v1/meta/doctypes/{name}`                | Get published DocType metadata                 |
+| GET       | `/api/v1/meta/doctypes/catalog`               | List local DocType catalog entries             |
+| POST      | `/api/v1/meta/doctypes/publish`               | Publish DocType metadata                       |
+| POST      | `/api/v1/meta/doctypes/validate`              | Validate DocType metadata                      |
+| POST      | `/api/v1/meta/doctypes/{name}/migration-plan` | Plan a DocType schema change                   |
+| GET       | `/api/v1/links/{doctype}`                     | Legacy Link-field search                       |
+| POST      | `/api/v1/methods/{method}`                   | Shared registered-method dispatch              |
+| GET       | `/api/v1/documents/{doctype}`                 | List documents                                 |
+| GET       | `/api/v1/documents/{doctype}/{name}`          | Get a document                                 |
+| POST      | `/api/v1/documents/{doctype}`                 | Create a document                              |
+| PUT       | `/api/v1/documents/{doctype}/{name}`          | Update a document                              |
+| DELETE    | `/api/v1/documents/{doctype}/{name}`          | Delete a document                              |
+| POST      | `/api/v1/documents/{doctype}/{name}/submit`   | Submit a document                              |
+| POST      | `/api/v1/documents/{doctype}/{name}/cancel`   | Cancel a document                              |
 
-Authenticated HTTP requests use a bearer token:
+Except for the public health check and login operation, application requests require bearer-session authentication. The preferred frontend contract is `POST /api/v1/methods/{resource.method}` with a JSON body containing `document` and `values`. The same registered method is used by the Wails desktop adapter. `Auth.login` is the only unauthenticated method; all other registered methods require a valid session. Legacy feature endpoints remain available for compatibility while clients migrate.
 
-```http
-Authorization: Bearer <session-token>
-```
+## Database and schema management
 
-## Database
-
-SQLite is the default database for standalone development.
-
-The default configuration creates:
-
-```text
-./data/nodra-desk.db
-./data/artifacts/
-```
-
-PostgreSQL can be configured for shared deployments.
-
-Database configuration is managed through `config.yaml` and environment variables using the `NODRA_DESK_` prefix.
+SQLite is the default for local development and standalone use. PostgreSQL can be selected in application configuration for shared deployments. Database settings are loaded from `config.yaml` and can be overridden using the `NODRA_DESK_` environment-variable prefix.
 
 For example:
 
@@ -302,77 +302,182 @@ NODRA_DESK_CONFIG=config.yaml
 NODRA_DESK_DATABASE_DSN=<database-dsn>
 ```
 
-Never commit database credentials.
+Do not commit database credentials or production connection strings.
 
-### Schema changes
+### Framework SQL schema
 
-Ent schemas are located in:
+Framework tables are defined in `internal/infrastructure/database/framework_schema.go`. The SQL migration creates missing framework tables for SQLite and PostgreSQL using `CREATE TABLE IF NOT EXISTS`. It does not drop, rename, or recreate existing tables.
 
-```text
-ent/schema/
-```
+The `database.auto_migrate` setting controls framework SQL schema creation during startup. Production deployments should disable automatic migration and run the explicit database setup/migration command during deployment.
 
-Generate Ent code after modifying schemas:
+### DocType schema synchronization
+
+The CLI's `nodra db migrate` command ensures framework tables exist, then synchronizes physical tables, columns, and indexes for published DocTypes. It does not use an ORM or generated schema client. See [migrations/README.md](migrations/README.md) for the workflow.
+
+## Nodra CLI
+
+The standalone `nodra` CLI is built from `cmd/nodra`.
+
+Build it:
 
 ```sh
-go run entgo.io/ent/cmd/ent generate ./ent/schema
+make cli-build
 ```
 
-Development auto migration is controlled by:
+The binary is created at `build/nodra`:
 
-```yaml
-database:
-  auto_migrate: true
+```sh
+./build/nodra --help
 ```
 
-Production deployments should use reviewed, versioned Atlas migrations with automatic migration disabled.
+Run a command through Make:
 
-See [migrations/README.md](migrations/README.md).
-
-## Adding an application module
-
-Application modules belong under:
-
-```text
-internal/modules/<module>
+```sh
+make cli CLI_ARGS="--help"
+make cli CLI_ARGS="doctor"
+make cli CLI_ARGS="doctype list"
 ```
 
-A module should contain its own domain logic, services, and application-facing DTOs.
+Install it into `GOBIN` or `GOPATH/bin`:
 
-Recommended responsibilities:
+```sh
+make cli-install
+```
 
-1. Keep business rules inside the module.
-2. Keep database-specific operations behind repository boundaries.
-3. Register application methods through the method registry.
-4. Use the shared runtime for execution and permission validation.
-5. Expose operations through the appropriate transport.
+### Commands
 
-Transport adapters should remain thin. They translate incoming requests into runtime or application service calls and return the results.
+| Command                         | Description                                                |
+| ------------------------------- | ---------------------------------------------------------- |
+| `nodra version`                 | Print version, commit, and build date                      |
+| `nodra generate doctype <Name>` | Generate a starter DocType JSON file                       |
+| `nodra doctype validate <path>` | Validate a local DocType definition                        |
+| `nodra doctype publish <path>`  | Validate and publish a metadata revision                   |
+| `nodra doctype list`            | List published DocTypes                                    |
+| `nodra db status`               | Check database connectivity                                |
+| `nodra db migrate`              | Synchronize published DocType tables, columns, and indexes |
+| `nodra doctor`                  | Run configuration and database diagnostics                 |
+| `nodra admin create --email <email> --password-stdin` | Create the first Administrator account |
+| `nodra admin reset-password --email <email> --password-stdin` | Reset an existing Administrator account password |
 
-Application-specific functionality must not be added to the universal platform unless it is genuinely a reusable framework capability.
 
-## Verification
+### Create or reset the Administrator account
 
-Run the project checks:
+Create the first Administrator account after configuring the application database. Build the CLI if you have not already:
+
+```sh
+make cli-build
+```
+
+First apply the framework database schema (and any published DocType changes):
+
+```sh
+./build/nodra db migrate --config config.yaml
+```
+
+Then read the password without echoing it or placing it in shell history, and pipe it to the CLI:
+
+```sh
+read -rsp "Administrator password: " ADMIN_PASSWORD
+printf '\n'
+printf '%s\n' "$ADMIN_PASSWORD" | ./build/nodra admin create --email admin@example.com --password-stdin --config config.yaml
+unset ADMIN_PASSWORD
+```
+
+The command reads the password from standard input and requires at least 8 characters. It stores only an Argon2id password hash, creates or reuses the `Administrator` role, and refuses to create an account if any user already exists. Run `nodra db migrate` first so the framework tables are present. The command deliberately does not create a second Administrator through the initial-setup path.
+
+If the Administrator account already exists and you need to recover access, reset its password:
+
+```sh
+read -rsp "New Administrator password: " ADMIN_PASSWORD
+printf '\n'
+printf '%s\n' "$ADMIN_PASSWORD" | ./build/nodra admin reset-password --email admin@example.com --password-stdin --config config.yaml
+unset ADMIN_PASSWORD
+```
+
+The reset command only targets an existing user assigned to the `Administrator` role. It updates the password hash and revokes all sessions for that account, requiring it to sign in again. It does not print or store the supplied password.
+
+Both commands accept `--config`. If omitted, the CLI uses `NODRA_DESK_CONFIG` or the application's default configuration lookup. `--password-stdin` is mandatory; passwords are never accepted as command-line flag values. The reset operation is limited to an existing user who already has the `Administrator` role, updates the password hash, and deletes that user's active sessions so they must sign in again. These commands do not alter frontend/UI files or grant Administrator access to an existing non-Administrator user.
+
+
+### Generate, validate, and publish a DocType
+
+Generate a definition:
+
+```sh
+nodra generate doctype Customer
+```
+
+By default, the file is created at `doctypes/custom/Customer/doctype.json`. Specify a module, description, or output path:
+
+```sh
+nodra generate doctype Customer \
+  --module CRM \
+  --description "Customer records" \
+  --output doctypes/crm/Customer/doctype.json
+```
+
+Validate the local definition:
+
+```sh
+nodra doctype validate doctypes/crm/Customer/doctype.json
+```
+
+Publish it to the configured database:
+
+```sh
+nodra doctype publish doctypes/crm/Customer/doctype.json
+```
+
+Publishing stores a metadata revision. Synchronize the corresponding DocType schema afterward:
+
+```sh
+nodra db migrate
+```
+
+List published definitions:
+
+```sh
+nodra doctype list
+nodra doctype list --module CRM
+nodra doctype list --format json
+```
+
+Database-related commands accept `--config`. If omitted, the CLI checks `NODRA_DESK_CONFIG` and then the application's default configuration lookup.
+
+```sh
+nodra doctor --config config.yaml
+nodra db status --config config.yaml
+nodra doctype list --config config.yaml
+nodra db migrate --config config.yaml
+```
+
+## Development and verification
+
+Useful Make targets:
+
+| Target                  | Purpose                                             |
+| ----------------------- | --------------------------------------------------- |
+| `make generate`         | Regenerate Wails TypeScript bindings   |
+| `make bindings`         | Regenerate Wails TypeScript bindings                |
+| `make frontend-install` | Install frontend dependencies                       |
+| `make frontend-build`   | Generate bindings and build/type-check the frontend |
+| `make test`             | Run Go tests                                        |
+| `make vet`              | Run `go vet ./...`                                  |
+| `make server-build`     | Build the standalone HTTP server                    |
+| `make desktop-build`    | Build the Wails desktop application                 |
+| `make cli-build`        | Build the CLI                                       |
+
+Run the main checks:
 
 ```sh
 make test
 make vet
 make frontend-build
+make server-build
 ```
 
-Build the desktop application:
+A desktop build additionally requires the operating-system dependencies for Wails:
 
 ```sh
 make desktop-build
 ```
-
-Build the HTTP server:
-
-```sh
-make server-build
-```
-
-For Linux desktop builds, install the GTK and WebKitGTK development packages required by the selected Wails release.
-
-The HTTP server and frontend checks do not require desktop native libraries.

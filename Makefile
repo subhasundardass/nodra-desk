@@ -1,17 +1,20 @@
-
 GO ?= go
 PNPM ?= pnpm
-CONFIG ?= config.yaml
+CONFIG ?= config.yml
 DESKTOP_DEV_PORT ?= 5174
 
-.PHONY: generate bindings frontend-install frontend-build desktop-build desktop desktop-dev-build desktop-dev server-build server dev test fmt vet
+CLI_VERSION ?= dev
+CLI_COMMIT ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
+CLI_BUILD_DATE ?= $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
+CLI_LDFLAGS = -X github.com/incurl/nodra-desk/internal/cli.Version=$(CLI_VERSION) -X github.com/incurl/nodra-desk/internal/cli.Commit=$(CLI_COMMIT) -X github.com/incurl/nodra-desk/internal/cli.BuildDate=$(CLI_BUILD_DATE)
+
+.PHONY: generate bindings frontend-install frontend-build desktop-build desktop desktop-dev-build desktop-dev server-build server cli-build cli cli-install dev test fmt vet
 
 generate:
-	$(GO) run entgo.io/ent/cmd/ent generate ./ent/schema
 	$(MAKE) bindings
 
 bindings:
-	wails3 generate bindings -ts -f "-tags desktop" ./cmd/desktop
+	wails3 generate bindings -ts -f "-tags desktop" ./cmd/desktop ./internal/transport/desktop
 
 frontend-install:
 	cd frontend && $(PNPM) install
@@ -70,6 +73,19 @@ server-build:
 
 server: server-build
 	NODRA_DESK_CONFIG=$(CONFIG) ./build/nodra-desk-server
+
+# Build the standalone Nodra CLI.
+cli-build:
+	mkdir -p build
+	$(GO) build -buildvcs=false -ldflags "$(CLI_LDFLAGS)" -o build/nodra ./cmd/nodra
+
+# Build and execute the CLI. Pass arguments with CLI_ARGS, e.g. make cli CLI_ARGS="doctor".
+cli: cli-build
+	./build/nodra $(CLI_ARGS)
+
+# Install the CLI into GOBIN (or GOPATH/bin).
+cli-install:
+	$(GO) install -buildvcs=false -ldflags "$(CLI_LDFLAGS)" ./cmd/nodra
 
 # Start the API and frontend development servers.
 dev:

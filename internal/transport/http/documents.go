@@ -5,10 +5,15 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 
-	"github.com/incurl/nodra-desk/internal/platform/documents"
-	platformruntime "github.com/incurl/nodra-desk/internal/platform/runtime"
+	platformauth "github.com/incurl/nodra-desk/platform/auth"
+	"github.com/incurl/nodra-desk/platform/documents"
+	platformfiles "github.com/incurl/nodra-desk/platform/files"
+	platformjob "github.com/incurl/nodra-desk/platform/job"
+	platformmetadata "github.com/incurl/nodra-desk/platform/metadata"
+	platformruntime "github.com/incurl/nodra-desk/platform/runtime"
 )
 
 type documentRequest struct {
@@ -42,12 +47,61 @@ func (s *Server) documentRequest(
 		}
 	}
 
-	return platformruntime.Request{
+	request := platformruntime.Request{
 		Resource: doctype,
-		Method:   doctype + "." + method,
-		Roles:    roles,
+		Method: doctype + "." + method,
+		Roles: roles,
+		ActorID: user.ID,
 		Document: strings.TrimSpace(r.PathValue("name")),
-	}, nil
+	}
+	return platformruntime.WithRolePermissions(request, rolePermissionMap(user.Roles)), nil
+}
+
+func (s *Server) listDocuments(w http.ResponseWriter, r *http.Request) {
+	request, err := s.documentRequest(r, "get")
+	if err != nil {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return
+	}
+
+	limit, offset := 20, 0
+	if raw := r.URL.Query().Get("limit"); raw != "" {
+		value, parseErr := strconv.Atoi(raw)
+		if parseErr != nil || value < 1 || value > 100 {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "limit must be between 1 and 100"})
+			return
+		}
+		limit = value
+	}
+	if raw := r.URL.Query().Get("offset"); raw != "" {
+		value, parseErr := strconv.Atoi(raw)
+		if parseErr != nil || value < 0 {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "offset must be a non-negative integer"})
+			return
+		}
+		offset = value
+	}
+
+	filters := map[string]string{}
+	if raw := r.URL.Query().Get("filters"); raw != "" {
+		if err := json.Unmarshal([]byte(raw), &filters); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "filters must be a JSON object of string values"})
+			return
+		}
+	}
+	result, err := s.runtime.List(r.Context(), request, documents.ListOptions{
+		Search:    r.URL.Query().Get("q"),
+		Filters:   filters,
+		SortBy:    r.URL.Query().Get("sort_by"),
+		SortOrder: r.URL.Query().Get("sort_order"),
+		Limit:     limit,
+		Offset:    offset,
+	})
+	if err != nil {
+		writeDocumentError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
 }
 
 func (s *Server) getDocument(w http.ResponseWriter, r *http.Request) {
@@ -78,11 +132,6 @@ func (s *Server) createDocument(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if strings.TrimSpace(body.Name) == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "document name is required"})
-		return
-	}
-
 	if body.Values == nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "document values are required"})
 		return
@@ -91,14 +140,15 @@ func (s *Server) createDocument(w http.ResponseWriter, r *http.Request) {
 	request.Document = strings.TrimSpace(body.Name)
 	request.Values = body.Values
 
-	if err := s.runtime.Create(r.Context(), request); err != nil {
+	generatedName, err := s.runtime.CreateWithResult(r.Context(), request)
+	if err != nil {
 		writeDocumentError(w, err)
 		return
 	}
 
 	writeJSON(w, http.StatusCreated, map[string]string{
 		"doctype": request.Resource,
-		"name":    request.Document,
+		"name":    generatedName,
 	})
 }
 
@@ -196,16 +246,32 @@ func (s *Server) cancelDocument(w http.ResponseWriter, r *http.Request) {
 
 func writeDocumentError(w http.ResponseWriter, err error) {
 	switch {
+	case errors.Is(err, platformauth.ErrInvalidCredentials):
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid email or password"})
+	case errors.Is(err, platformauth.ErrInvalidSession):
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid or expired session"})
+	case errors.Is(err, platformauth.ErrInactiveUser):
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "user account is inactive"})
+	case errors.Is(err, platformauth.ErrInvalidProfile):
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+	case errors.Is(err, platformauth.ErrNotFound):
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "authentication resource not found"})
 	case errors.Is(err, platformruntime.ErrValidation):
 		writeJSON(w, http.StatusBadRequest, map[string]string{
 			"error": "document validation failed",
 		})
 
-	case errors.Is(err, documents.ErrNotFound):
-		writeJSON(w, http.StatusNotFound, map[string]string{
-			"error": "document not found",
-		})
+	case errors.Is(err, platformjob.ErrNotFound):
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "background job or schedule not found"})
+	case errors.Is(err, platformjob.ErrNoHandler):
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+	case errors.Is(err, platformfiles.ErrNotFound):
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "file not found"})
+	case errors.Is(err, platformmetadata.ErrNotFound), errors.Is(err, documents.ErrNotFound):
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "document not found"})
 
+	case errors.Is(err, platformfiles.ErrInvalid):
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 	case errors.Is(err, platformruntime.ErrPermissionDenied):
 		writeJSON(w, http.StatusForbidden, map[string]string{
 			"error": "permission denied",
@@ -262,59 +328,125 @@ func decodeDocumentRequest(w http.ResponseWriter, r *http.Request) (documentRequ
 
 // Call Method
 func (s *Server) callMethod(w http.ResponseWriter, r *http.Request) {
-	user, ok := authenticatedUser(r.Context())
-	if !ok {
-		writeJSON(w, http.StatusUnauthorized, map[string]string{
-			"error": "unauthorized",
+	methodName := strings.TrimSpace(r.PathValue("method"))
+	resource, operation, qualified := strings.Cut(methodName, ".")
+	if !qualified || strings.TrimSpace(resource) == "" || strings.TrimSpace(operation) == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{
+			"error": "method must be qualified as Resource.method",
 		})
 		return
 	}
 
-	methodName := strings.TrimSpace(r.PathValue("method"))
-	if methodName == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{
-			"error": "method is required",
-		})
+	if methodName != "Auth.login" && bearerToken(r) == "" {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return
+	}
+
+	user, authenticated := authenticatedUser(r.Context())
+	publicLogin := methodName == "Auth.login"
+	if !publicLogin && !authenticated {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
 		return
 	}
 
 	var body methodCallRequest
-	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
+	maxBodySize := int64(1 << 20)
+	if methodName == "File.upload" {
+		maxBodySize = 48 << 20
+	}
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodySize))
 	decoder.DisallowUnknownFields()
-
 	if err := decoder.Decode(&body); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{
-			"error": "invalid method request",
-		})
+		var maxBytesError *http.MaxBytesError
+		if errors.As(err, &maxBytesError) {
+			writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "method request is too large"})
+		} else {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid method request"})
+		}
 		return
 	}
-
 	if err := decoder.Decode(&struct{}{}); err != io.EOF {
-		writeJSON(w, http.StatusBadRequest, map[string]string{
-			"error": "invalid method request",
-		})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid method request"})
 		return
 	}
 
+	var roles []string
+	actorID := 0
+	if authenticated {
+		roles = make([]string, 0, len(user.Roles))
+		for _, role := range user.Roles {
+			if name := strings.TrimSpace(role.Name); name != "" {
+				roles = append(roles, name)
+			}
+		}
+		actorID = user.ID
+	}
+
+	request := platformruntime.Request{
+		Resource: strings.TrimSpace(resource),
+		Method: methodName,
+		Roles: roles,
+		ActorID: actorID,
+		SessionToken: bearerToken(r),
+		Document: strings.TrimSpace(body.Document),
+		Values: body.Values,
+	}
+	if authenticated {
+		request = platformruntime.WithRolePermissions(request, rolePermissionMap(user.Roles))
+	}
+	result, err := s.runtime.Call(r.Context(), request)
+	if err != nil {
+		writeDocumentError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"result": result})
+}
+
+// searchLinks returns reference options visible to the authenticated user.
+func (s *Server) searchLinks(w http.ResponseWriter, r *http.Request) {
+	user, ok := authenticatedUser(r.Context())
+	if !ok {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return
+	}
+	doctype := strings.TrimSpace(r.PathValue("doctype"))
+	if doctype == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "doctype is required"})
+		return
+	}
+	query := strings.TrimSpace(r.URL.Query().Get("q"))
+	if len(query) > 100 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "search query is too long"})
+		return
+	}
+	limit := 20
+	if raw := r.URL.Query().Get("limit"); raw != "" {
+		value, err := strconv.Atoi(raw)
+		if err != nil || value < 1 || value > 100 {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "limit must be between 1 and 100"})
+			return
+		}
+		limit = value
+	}
 	roles := make([]string, 0, len(user.Roles))
 	for _, role := range user.Roles {
 		if name := strings.TrimSpace(role.Name); name != "" {
 			roles = append(roles, name)
 		}
 	}
-
-	result, err := s.runtime.Call(r.Context(), platformruntime.Request{
-		Method:   methodName,
-		Roles:    roles,
-		Document: strings.TrimSpace(body.Document),
-		Values:   body.Values,
-	})
+	request := platformruntime.Request{Resource: doctype, Roles: roles, ActorID: user.ID}
+	request = platformruntime.WithRolePermissions(request, rolePermissionMap(user.Roles))
+	options, err := s.runtime.SearchLinks(r.Context(), request, query, limit)
 	if err != nil {
 		writeDocumentError(w, err)
 		return
 	}
+	writeJSON(w, http.StatusOK, options)
+}
 
-	writeJSON(w, http.StatusOK, map[string]any{
-		"result": result,
-	})
+
+func rolePermissionMap(roles []platformauth.Role) map[string][]string {
+	result := make(map[string][]string, len(roles))
+	for _, role := range roles { result[role.Name] = append([]string(nil), role.Permissions...) }
+	return result
 }

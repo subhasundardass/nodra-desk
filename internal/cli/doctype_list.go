@@ -10,7 +10,7 @@ import (
 
 	"github.com/incurl/nodra-desk/internal/config"
 	"github.com/incurl/nodra-desk/internal/infrastructure/database"
-	"github.com/incurl/nodra-desk/internal/platform/metadata"
+	"github.com/incurl/nodra-desk/platform/metadata"
 	"github.com/spf13/cobra"
 )
 
@@ -45,7 +45,7 @@ func newDocTypeListCommand() *cobra.Command {
 			}
 			defer db.Close()
 
-			repository := metadata.NewRepository(db.Client())
+			repository := metadata.NewRepository(db.SQLDB(), db.Dialect())
 			items, err := repository.ListPublished(ctx)
 			if err != nil {
 				return fmt.Errorf("list published DocTypes: %w", err)

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/incurl/nodra-desk/internal/platform/metadata"
+	"github.com/incurl/nodra-desk/platform/metadata"
 )
 
 func writeDocTypeFixture(t *testing.T, dir string, definition metadata.Definition) string {
