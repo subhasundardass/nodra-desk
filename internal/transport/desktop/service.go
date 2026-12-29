@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	platformauth "github.com/incurl/nodra-desk/platform/auth"
+	"github.com/incurl/nodra-desk/platform/diagnostics"
 	"github.com/incurl/nodra-desk/platform/documents"
 	"github.com/incurl/nodra-desk/platform/metadata"
 	platformruntime "github.com/incurl/nodra-desk/platform/runtime"
@@ -15,19 +16,32 @@ type Service struct {
 	metadata *metadata.Service
 	catalog  *metadata.Catalog
 	runtime  *platformruntime.Runtime
+	developerErrors bool
 }
 
 func NewService(
 	authService *platformauth.Service,
 	runtimeService *platformruntime.Runtime,
 	metadataService *metadata.Service,
+	developerErrors ...bool,
 ) *Service {
-	return &Service{
+	service := &Service{
 		auth:     authService,
 		runtime:  runtimeService,
 		metadata: metadataService,
 		catalog:  metadata.NewCatalog(""),
 	}
+	if len(developerErrors) > 0 {
+		service.developerErrors = developerErrors[0]
+	}
+	return service
+}
+
+func (s *Service) developerError(err error) error {
+	if err == nil || !s.developerErrors {
+		return err
+	}
+	return errors.New(diagnostics.Format(diagnostics.Capture(err)))
 }
 
 func (s *Service) Login(ctx context.Context, request platformauth.LoginRequest) (platformauth.LoginResponse, error) {
@@ -166,7 +180,7 @@ func (s *Service) Call(ctx context.Context, token string, request platformruntim
 	}
 	user, err := s.auth.Authenticate(ctx, token)
 	if err != nil {
-		return nil, err
+		return nil, s.developerError(err)
 	}
 	roles := make([]string, 0, len(user.Roles))
 	for _, role := range user.Roles {
@@ -176,7 +190,8 @@ func (s *Service) Call(ctx context.Context, token string, request platformruntim
 	request.Roles = roles
 	request.ActorID = user.ID
 	request = platformruntime.WithRolePermissions(request, rolePermissionMap(user.Roles))
-	return s.runtime.Call(ctx, request)
+	result, err := s.runtime.Call(ctx, request)
+	return result, s.developerError(err)
 }
 
 func (s *Service) SearchLinkOptions(ctx context.Context, token, doctype, query string, limit int) ([]documents.LinkOption, error) {
@@ -198,7 +213,8 @@ func (s *Service) SearchLinkOptions(ctx context.Context, token, doctype, query s
 
 	request := platformruntime.Request{Resource: doctype, Roles: roles, ActorID: user.ID}
 	request = platformruntime.WithRolePermissions(request, rolePermissionMap(user.Roles))
-	return s.runtime.SearchLinks(ctx, request, query, limit)
+	options, err := s.runtime.SearchLinks(ctx, request, query, limit)
+	return options, s.developerError(err)
 }
 
 func (s *Service) GetDocument(ctx context.Context, token, doctype, name string) (documents.Document, error) {
@@ -298,7 +314,7 @@ func (s *Service) ListDocuments(
 
 	request := platformruntime.Request{Resource: doctype, Roles: roles, ActorID: user.ID}
 	request = platformruntime.WithRolePermissions(request, rolePermissionMap(user.Roles))
-	return s.runtime.List(ctx, request, documents.ListOptions{
+	result, err := s.runtime.List(ctx, request, documents.ListOptions{
 		Search:    search,
 		Filters:   filters,
 		SortBy:    sortBy,
@@ -306,6 +322,7 @@ func (s *Service) ListDocuments(
 		Limit:     limit,
 		Offset:    offset,
 	})
+	return result, s.developerError(err)
 }
 
 func (s *Service) ValidateDocType(ctx context.Context, token string, definition metadata.Definition) (DocTypeValidationResult, error) {

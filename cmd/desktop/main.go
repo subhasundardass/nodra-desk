@@ -6,6 +6,7 @@ import (
 	"context"
 	"log"
 	"os"
+	"strings"
 
 	frontendassets "github.com/incurl/nodra-desk/frontend"
 	"github.com/incurl/nodra-desk/internal/app"
@@ -51,6 +52,7 @@ func main() {
 		authService,
 		runtimeService,
 		runtimeService.MetadataService(),
+		strings.EqualFold(strings.TrimSpace(cfg.App.Environment), "development"),
 	)
 
 	wailsApp := application.New(application.Options{

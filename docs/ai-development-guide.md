@@ -139,3 +139,14 @@ Use the repository Make targets when they provide the same check. A desktop buil
 - [Query builder](../platform/query/README.md)
 - [Database migration workflow](../migrations/README.md)
 - [Database backup and recovery](operations/database-backups.md)
+
+
+## 10. Error reporting and diagnostics
+
+- Keep errors understandable to new application users and useful to developers.
+- Preserve original causes with Go error wrapping (`%w`) and retain `errors.Is` / `errors.As` behavior.
+- Capture source frames at the layer where an unexpected error originates. Capturing only in an HTTP handler identifies the transport layer, not the failing operation.
+- HTTP and desktop adapters expose source paths and stack traces only when `app.environment: development`.
+- Production responses must not expose source paths, SQL messages, or stack traces. Full diagnostics remain in server logs.
+- Unexpected HTTP errors use a stable error code and a human-readable summary. The optional development-only `details` object contains the cause, source file, line, and stack frames.
+- Add tests for both development diagnostics and production redaction when introducing a new error path.

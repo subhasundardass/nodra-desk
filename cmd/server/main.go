@@ -29,7 +29,7 @@ func main() {
 		os.Exit(1)
 	}
 	defer db.Close()
-	server, lifecycle, err := app.NewServicesWithJobs(ctx, db, logger)
+	server, lifecycle, err := app.NewServicesWithJobsAndEnvironment(ctx, db, logger, cfg.App.Environment)
 	if err != nil {
 		logger.Error("application services startup failed", "error", err)
 		os.Exit(1)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/incurl/nodra-desk/platform/diagnostics"
 	"github.com/incurl/nodra-desk/platform/metadata"
 	"github.com/incurl/nodra-desk/platform/query"
 	"sort"
@@ -158,21 +159,21 @@ func (r *Repository) List(ctx context.Context, definition metadata.Definition, o
 
 	countQuery, err := buildBase().CountAll("total").Compile()
 	if err != nil {
-		return ListResult{}, fmt.Errorf("compile physical document count: %w", err)
+		return ListResult{}, diagnostics.Capture(fmt.Errorf("compile physical document count: %w", err))
 	}
 	var total int
 	if err := r.sqlDB.QueryRowContext(ctx, countQuery.SQL, countQuery.Args...).Scan(&total); err != nil {
-		return ListResult{}, fmt.Errorf("count physical documents: %w", err)
+		return ListResult{}, diagnostics.Capture(fmt.Errorf("count physical documents: %w", err))
 	}
 
 	listBuilder := buildBase().Select(selectFields...).OrderBy(strings.ToLower(sortField), direction).OrderBy("name", query.Asc).Limit(options.Limit).Offset(options.Offset)
 	listQuery, err := listBuilder.Compile()
 	if err != nil {
-		return ListResult{}, fmt.Errorf("compile physical document list: %w", err)
+		return ListResult{}, diagnostics.Capture(fmt.Errorf("compile physical document list: %w", err))
 	}
 	rows, err := r.sqlDB.QueryContext(ctx, listQuery.SQL, listQuery.Args...)
 	if err != nil {
-		return ListResult{}, fmt.Errorf("query physical documents: %w", err)
+		return ListResult{}, diagnostics.Capture(fmt.Errorf("query physical documents: %w", err))
 	}
 	defer rows.Close()
 
@@ -184,7 +185,7 @@ func (r *Repository) List(ctx context.Context, definition metadata.Definition, o
 			dest[i] = &values[i]
 		}
 		if err := rows.Scan(dest...); err != nil {
-			return ListResult{}, fmt.Errorf("scan physical document: %w", err)
+			return ListResult{}, diagnostics.Capture(fmt.Errorf("scan physical document: %w", err))
 		}
 		item := Document{DocType: definition.Name, Values: make(map[string]any, len(fields))}
 		item.Name = asString(values[0])
@@ -205,7 +206,7 @@ func (r *Repository) List(ctx context.Context, definition metadata.Definition, o
 			}
 			decoded, err := decodeValue(field, values[columnIndex])
 			if err != nil {
-				return ListResult{}, fmt.Errorf("decode %s.%s: %w", definition.Name, field.Fieldname, err)
+				return ListResult{}, diagnostics.Capture(fmt.Errorf("decode %s.%s: %w", definition.Name, field.Fieldname, err))
 			}
 			if decoded != nil {
 				item.Values[field.Fieldname] = decoded
@@ -214,7 +215,7 @@ func (r *Repository) List(ctx context.Context, definition metadata.Definition, o
 		items = append(items, item)
 	}
 	if err := rows.Err(); err != nil {
-		return ListResult{}, fmt.Errorf("iterate physical documents: %w", err)
+		return ListResult{}, diagnostics.Capture(fmt.Errorf("iterate physical documents: %w", err))
 	}
 	return ListResult{Items: items, Total: total, Limit: options.Limit, Offset: options.Offset}, nil
 }

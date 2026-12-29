@@ -127,7 +127,7 @@ func (s *Server) authenticate(next http.Handler) http.Handler {
 				})
 				return
 			}
-			internalError(w, err)
+			s.internalError(w, err)
 			return
 		}
 

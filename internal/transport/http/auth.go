@@ -32,7 +32,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 				"error": "user account is inactive",
 			})
 		default:
-			internalError(w, err)
+			s.internalError(w, err)
 		}
 		return
 	}
@@ -103,7 +103,7 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) {
 				})
 				return
 			}
-			internalError(w, err)
+			s.internalError(w, err)
 		}
 		return
 	}
@@ -135,7 +135,7 @@ func (s *Server) updateProfile(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, platformauth.ErrInactiveUser):
 			writeJSON(w, http.StatusForbidden, map[string]string{"error": "user account is inactive"})
 		default:
-			internalError(w, err)
+			s.internalError(w, err)
 		}
 		return
 	}
@@ -167,7 +167,7 @@ func (s *Server) revokeSession(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusNotFound, map[string]string{"error": "session not found"})
 			return
 		}
-		internalError(w, err)
+		s.internalError(w, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

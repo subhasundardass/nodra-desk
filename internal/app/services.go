@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/incurl/nodra-desk/internal/infrastructure/database"
@@ -29,7 +30,7 @@ func NewServices(
 	logger *slog.Logger,
 	modules ...Module,
 ) (*http.Server, error) {
-	server, _, err := buildServices(ctx, db, logger, false, modules...)
+	server, _, err := buildServices(ctx, db, logger, false, false, modules...)
 	return server, err
 }
 
@@ -39,7 +40,19 @@ func NewServicesWithJobs(
 	logger *slog.Logger,
 	modules ...Module,
 ) (*http.Server, *RuntimeShutdown, error) {
-	return buildServices(ctx, db, logger, true, modules...)
+	return buildServices(ctx, db, logger, true, false, modules...)
+}
+
+// NewServicesWithJobsAndEnvironment enables detailed diagnostics only in development.
+func NewServicesWithJobsAndEnvironment(
+	ctx context.Context,
+	db *database.Database,
+	logger *slog.Logger,
+	environment string,
+	modules ...Module,
+) (*http.Server, *RuntimeShutdown, error) {
+	developerErrors := strings.EqualFold(strings.TrimSpace(environment), "development")
+	return buildServices(ctx, db, logger, true, developerErrors, modules...)
 }
 
 func buildServices(
@@ -47,6 +60,7 @@ func buildServices(
 	db *database.Database,
 	logger *slog.Logger,
 	startJobs bool,
+	developerErrors bool,
 	modules ...Module,
 ) (*http.Server, *RuntimeShutdown, error) {
 	if db == nil {
@@ -72,11 +86,12 @@ func buildServices(
 	}
 
 	server := &http.Server{
-		Handler: httptransport.New(
+		Handler: httptransport.NewWithOptions(
 			runtimeService.MetadataService(),
 			authService,
 			runtimeService,
 			logger,
+			developerErrors,
 			transportJobEngine,
 		).Handler(),
 		ReadHeaderTimeout: 5 * time.Second,

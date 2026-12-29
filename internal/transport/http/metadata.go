@@ -15,7 +15,7 @@ func (s *Server) listDocTypes(w http.ResponseWriter, _ *http.Request) {
 func (s *Server) listDocTypeCatalog(w http.ResponseWriter, r *http.Request) {
 	items, err := s.catalog.List(r.Context(), s.metadata.ListPublished())
 	if err != nil {
-		internalError(w, err)
+		s.internalError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, items)
@@ -59,7 +59,7 @@ func (s *Server) getDocType(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		internalError(w, err)
+		s.internalError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, item)

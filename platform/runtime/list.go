@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 
+	"github.com/incurl/nodra-desk/platform/diagnostics"
 	"github.com/incurl/nodra-desk/platform/documents"
 	"github.com/incurl/nodra-desk/platform/metadata"
 )
@@ -82,7 +83,11 @@ func (r *Runtime) List(ctx context.Context, request Request, options documents.L
 	if err := r.Validate(request, "read"); err != nil {
 		return documents.ListResult{}, err
 	}
-	return r.documents.ListForDefinition(ctx, published.Definition, options)
+	result, err := r.documents.ListForDefinition(ctx, published.Definition, options)
+	if err != nil {
+		return documents.ListResult{}, diagnostics.Capture(err)
+	}
+	return result, nil
 }
 
 func findDefinitionField(fields []metadata.Field, name string) (metadata.Field, bool) {

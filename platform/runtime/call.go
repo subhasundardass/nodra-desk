@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/incurl/nodra-desk/platform/diagnostics"
 	"github.com/incurl/nodra-desk/platform/documents"
 
 	"github.com/incurl/nodra-desk/platform/methods"
@@ -15,7 +16,8 @@ import (
 // Call executes a registered method while accepting canonical qualified names
 // and legacy operation-only registrations. Standard operations on published
 // DocTypes can also be resolved directly from the current metadata snapshot.
-func (r *Runtime) Call(ctx context.Context, request Request) (any, error) {
+func (r *Runtime) Call(ctx context.Context, request Request) (result any, callErr error) {
+	defer func() { if callErr != nil { callErr = diagnostics.Capture(callErr) } }()
 	if r == nil {
 		return nil, errors.New("runtime is required")
 	}

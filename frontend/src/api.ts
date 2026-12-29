@@ -8,4 +8,4 @@ export * from "./api/files";
 export * from "./api/jobs";
 export { nodra, createNodraClient } from "./api/nodra";
 export type { NodraClient, MethodArguments } from "./api/nodra";
-export { ApiError, getApiErrorMessage, isDesktop, sessionToken, setSessionToken } from "./api/client";
+export { ApiError, getApiErrorDetails, getApiErrorMessage, isDesktop, sessionToken, setSessionToken } from "./api/client";

@@ -101,11 +101,11 @@ func (s *Server) uploadFile(w http.ResponseWriter, r *http.Request) {
 			Document: documentName,
 		}
 		if err := s.runtime.Validate(request, "update"); err != nil {
-			writeDocumentError(w, err)
+			s.writeDocumentError(w, err)
 			return
 		}
 		if _, err := s.runtime.Get(r.Context(), request); err != nil {
-			writeDocumentError(w, err)
+			s.writeDocumentError(w, err)
 			return
 		}
 	}
@@ -129,7 +129,7 @@ func (s *Server) uploadFile(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 			return
 		}
-		internalError(w, err)
+		s.internalError(w, err)
 		return
 	}
 
@@ -155,7 +155,7 @@ func (s *Server) downloadFile(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimSpace(r.PathValue("name"))
 	file, err := service.Get(r.Context(), name)
 	if err != nil {
-		writeFileError(w, err)
+		s.writeFileError(w, err)
 		return
 	}
 	if !canAccessFile(user, file) {
@@ -167,7 +167,7 @@ func (s *Server) downloadFile(w http.ResponseWriter, r *http.Request) {
 
 	file, reader, err := service.Open(r.Context(), name)
 	if err != nil {
-		writeFileError(w, err)
+		s.writeFileError(w, err)
 		return
 	}
 	defer reader.Close()
@@ -201,7 +201,7 @@ func (s *Server) deleteFile(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimSpace(r.PathValue("name"))
 	file, err := service.Get(r.Context(), name)
 	if err != nil {
-		writeFileError(w, err)
+		s.writeFileError(w, err)
 		return
 	}
 	if !canManageFile(user, file) {
@@ -209,7 +209,7 @@ func (s *Server) deleteFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := service.Delete(r.Context(), name); err != nil {
-		writeFileError(w, err)
+		s.writeFileError(w, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -254,10 +254,10 @@ func canReadAttachedDocument(s *Server, r *http.Request, user platformauth.User,
 	return err == nil
 }
 
-func writeFileError(w http.ResponseWriter, err error) {
+func (s *Server) writeFileError(w http.ResponseWriter, err error) {
 	if errors.Is(err, platformfiles.ErrNotFound) {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "file not found"})
 		return
 	}
-	internalError(w, fmt.Errorf("file operation: %w", err))
+	s.writeDocumentError(w, fmt.Errorf("file operation: %w", err))
 }

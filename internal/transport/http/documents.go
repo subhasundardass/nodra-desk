@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"log/slog"
 	"strconv"
 	"strings"
 
@@ -98,7 +99,7 @@ func (s *Server) listDocuments(w http.ResponseWriter, r *http.Request) {
 		Offset:    offset,
 	})
 	if err != nil {
-		writeDocumentError(w, err)
+		s.writeDocumentError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, result)
@@ -113,7 +114,7 @@ func (s *Server) getDocument(w http.ResponseWriter, r *http.Request) {
 
 	document, err := s.runtime.Get(r.Context(), request)
 	if err != nil {
-		writeDocumentError(w, err)
+		s.writeDocumentError(w, err)
 		return
 	}
 
@@ -142,7 +143,7 @@ func (s *Server) createDocument(w http.ResponseWriter, r *http.Request) {
 
 	generatedName, err := s.runtime.CreateWithResult(r.Context(), request)
 	if err != nil {
-		writeDocumentError(w, err)
+		s.writeDocumentError(w, err)
 		return
 	}
 
@@ -177,7 +178,7 @@ func (s *Server) updateDocument(w http.ResponseWriter, r *http.Request) {
 	request.Values = body.Values
 
 	if err := s.runtime.Update(r.Context(), request); err != nil {
-		writeDocumentError(w, err)
+		s.writeDocumentError(w, err)
 		return
 	}
 
@@ -197,7 +198,7 @@ func (s *Server) deleteDocument(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := s.runtime.Delete(r.Context(), request); err != nil {
-		writeDocumentError(w, err)
+		s.writeDocumentError(w, err)
 		return
 	}
 
@@ -217,7 +218,7 @@ func (s *Server) submitDocument(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := s.runtime.Submit(r.Context(), request); err != nil {
-		writeDocumentError(w, err)
+		s.writeDocumentError(w, err)
 		return
 	}
 
@@ -237,14 +238,22 @@ func (s *Server) cancelDocument(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := s.runtime.Cancel(r.Context(), request); err != nil {
-		writeDocumentError(w, err)
+		s.writeDocumentError(w, err)
 		return
 	}
 
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func (s *Server) writeDocumentError(w http.ResponseWriter, err error) {
+	writeDocumentErrorWithOptions(w, err, s.developerErrors, s.logger)
+}
+
 func writeDocumentError(w http.ResponseWriter, err error) {
+	writeDocumentErrorWithOptions(w, err, false, slog.Default())
+}
+
+func writeDocumentErrorWithOptions(w http.ResponseWriter, err error, developerErrors bool, logger *slog.Logger) {
 	switch {
 	case errors.Is(err, platformauth.ErrInvalidCredentials):
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid email or password"})
@@ -289,9 +298,7 @@ func writeDocumentError(w http.ResponseWriter, err error) {
 		})
 
 	default:
-		writeJSON(w, http.StatusInternalServerError, map[string]string{
-			"error": "internal server error",
-		})
+		writeInternalErrorWithOptions(w, err, developerErrors, logger)
 	}
 }
 
@@ -396,7 +403,7 @@ func (s *Server) callMethod(w http.ResponseWriter, r *http.Request) {
 	}
 	result, err := s.runtime.Call(r.Context(), request)
 	if err != nil {
-		writeDocumentError(w, err)
+		s.writeDocumentError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"result": result})
@@ -438,7 +445,7 @@ func (s *Server) searchLinks(w http.ResponseWriter, r *http.Request) {
 	request = platformruntime.WithRolePermissions(request, rolePermissionMap(user.Roles))
 	options, err := s.runtime.SearchLinks(r.Context(), request, query, limit)
 	if err != nil {
-		writeDocumentError(w, err)
+		s.writeDocumentError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, options)
@@ -449,4 +456,13 @@ func rolePermissionMap(roles []platformauth.Role) map[string][]string {
 	result := make(map[string][]string, len(roles))
 	for _, role := range roles { result[role.Name] = append([]string(nil), role.Permissions...) }
 	return result
+}
+
+func humanizeInternalError(err error) string {
+	message := strings.ToLower(err.Error())
+	if strings.Contains(message, "no such table") ||
+		(strings.Contains(message, "does not exist") && strings.Contains(message, "relation")) {
+		return "A required DocType database table is missing. Run `nodra db migrate` and try again."
+	}
+	return "Nodra could not complete this request because an unexpected error occurred. Expand Developer details to find the source location."
 }

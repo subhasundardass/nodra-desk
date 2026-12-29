@@ -23,7 +23,7 @@ func (s *Server) listBackgroundJobs(w http.ResponseWriter, r *http.Request) {
 	status := platformjob.Status(r.URL.Query().Get("status"))
 	rows, err := s.backgroundJobs.List(r.Context(), limit, offset, status)
 	if err != nil {
-		internalError(w, err)
+		s.internalError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, rows)
@@ -60,7 +60,7 @@ func (s *Server) enqueueBackgroundJob(w http.ResponseWriter, r *http.Request) {
 	}
 	row, err := s.backgroundJobs.Get(r.Context(), id)
 	if err != nil {
-		internalError(w, err)
+		s.internalError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusAccepted, row)
@@ -80,7 +80,7 @@ func (s *Server) getBackgroundJob(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		internalError(w, err)
+		s.internalError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, row)
@@ -100,7 +100,7 @@ func (s *Server) cancelBackgroundJob(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		internalError(w, err)
+		s.internalError(w, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -152,7 +152,7 @@ func (s *Server) cancelBackgroundSchedule(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if err != nil {
-		internalError(w, err)
+		s.internalError(w, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
