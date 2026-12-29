@@ -34,8 +34,7 @@ func Capture(err error) error {
 	stack := make([]Frame, 0, 12)
 	for {
 		frame, more := frames.Next()
-		if strings.HasPrefix(frame.Function, "github.com/incurl/nodra-desk/") &&
-			!strings.Contains(frame.Function, "/platform/diagnostics.") {
+		if strings.HasPrefix(frame.Function, "github.com/incurl/nodra-desk/") {
 			stack = append(stack, Frame{
 				Function: strings.TrimPrefix(frame.Function, "github.com/incurl/nodra-desk/"),
 				File: repositoryPath(frame.File), Line: frame.Line,
