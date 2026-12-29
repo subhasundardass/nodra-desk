@@ -183,10 +183,15 @@ export function getApiErrorDetails(error: unknown): ApiErrorDetails | null {
   if (!source) return null;
   const stackStart = error.message.indexOf("\n\nStack trace:");
   const stackText = stackStart >= 0 ? error.message.slice(stackStart + 14).trim() : "";
-  const stack = stackText ? stackText.split("\n").map((line) => {
-    const match = line.trim().match(/^(.+):(\d+)\s+(.*)$/);
-    return match ? { file: match[1], line: Number(match[2]), function: match[3] } : null;
-  }).filter((frame): frame is ApiErrorFrame => frame !== null) : [];
+  const stack: ApiErrorFrame[] = [];
+  if (stackText) {
+    for (const line of stackText.split("\n")) {
+      const match = line.trim().match(/^(.+):(\d+)\s+(.*)$/);
+      if (match) {
+        stack.push({ file: match[1], line: Number(match[2]), function: match[3] });
+      }
+    }
+  }
   const cause = error.message.match(/\nCause: (.*)/)?.[1];
   return { message: cause, file: source[1], line: Number(source[2]), stack };
 }
