@@ -77,7 +77,7 @@ function AuditLogPage() {
             <Input id="audit-action" value={draft.action} onChange={(event) => setDraft({ ...draft, action: event.target.value })} placeholder="create, update, submit…" maxLength={64} />
           </InlineFormField>
           <InlineFormField label="Resource" htmlFor="audit-resource">
-            <Input id="audit-resource" value={draft.resource} onChange={(event) => setDraft({ ...draft, resource: event.target.value })} placeholder="SalesInvoice" maxLength={128} />
+            <Input id="audit-resource" value={draft.resource} onChange={(event) => setDraft({ ...draft, resource: event.target.value })} placeholder="Resource name" maxLength={128} />
           </InlineFormField>
           <InlineFormField label="Document" htmlFor="audit-document">
             <Input id="audit-document" value={draft.document} onChange={(event) => setDraft({ ...draft, document: event.target.value })} placeholder="Document name" maxLength={160} />

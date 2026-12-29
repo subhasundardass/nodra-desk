@@ -356,7 +356,7 @@ function FormComponentsPage() {
         <div className="p-2">
           <FormField
             label="Invoice items"
-            hint="Sample child table · SalesInvoiceItem"
+            hint="Example child table"
           >
             <FieldRenderer
               field={{

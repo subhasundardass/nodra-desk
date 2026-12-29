@@ -14,17 +14,17 @@ The repository currently provides:
 
 ## Technology
 
-| Area                         | Technology                              |
-| ---------------------------- | --------------------------------------- |
-| Backend                      | Go 1.26+                                |
-| Persistence                  | Go structs and database/sql             |
-| Databases                    | SQLite and PostgreSQL                   |
-| Desktop                      | Wails v3                                |
-| Frontend                     | React, TypeScript, Vite                 |
-| Frontend libraries           | TanStack Router, Query, Form, and Table |
-| Styling                      | Tailwind CSS and shared UI components   |
-| CLI                          | Cobra                                   |
-| Framework schema migrations  | SQL framework schema                    |
+| Area                        | Technology                              |
+| --------------------------- | --------------------------------------- |
+| Backend                     | Go 1.26+                                |
+| Persistence                 | Go structs and database/sql             |
+| Databases                   | SQLite and PostgreSQL                   |
+| Desktop                     | Wails v3                                |
+| Frontend                    | React, TypeScript, Vite                 |
+| Frontend libraries          | TanStack Router, Query, Form, and Table |
+| Styling                     | Tailwind CSS and shared UI components   |
+| CLI                         | Cobra                                   |
+| Framework schema migrations | SQL framework schema                    |
 
 The frontend is built as static assets and embedded into the desktop application. Desktop calls are exposed through generated Wails bindings; browser deployments use the Go HTTP API. Neither client contains a separate copy of the business runtime.
 
@@ -280,7 +280,7 @@ The standalone server exposes these route groups:
 | POST      | `/api/v1/meta/doctypes/validate`              | Validate DocType metadata                      |
 | POST      | `/api/v1/meta/doctypes/{name}/migration-plan` | Plan a DocType schema change                   |
 | GET       | `/api/v1/links/{doctype}`                     | Legacy Link-field search                       |
-| POST      | `/api/v1/methods/{method}`                   | Shared registered-method dispatch              |
+| POST      | `/api/v1/methods/{method}`                    | Shared registered-method dispatch              |
 | GET       | `/api/v1/documents/{doctype}`                 | List documents                                 |
 | GET       | `/api/v1/documents/{doctype}/{name}`          | Get a document                                 |
 | POST      | `/api/v1/documents/{doctype}`                 | Create a document                              |
@@ -346,19 +346,18 @@ make cli-install
 
 ### Commands
 
-| Command                         | Description                                                |
-| ------------------------------- | ---------------------------------------------------------- |
-| `nodra version`                 | Print version, commit, and build date                      |
-| `nodra generate doctype <Name>` | Generate a starter DocType JSON file                       |
-| `nodra doctype validate <path>` | Validate a local DocType definition                        |
-| `nodra doctype publish <path>`  | Validate and publish a metadata revision                   |
-| `nodra doctype list`            | List published DocTypes                                    |
-| `nodra db status`               | Check database connectivity                                |
-| `nodra db migrate`              | Synchronize published DocType tables, columns, and indexes |
-| `nodra doctor`                  | Run configuration and database diagnostics                 |
-| `nodra admin create --email <email> --password-stdin` | Create the first Administrator account |
-| `nodra admin reset-password --email <email> --password-stdin` | Reset an existing Administrator account password |
-
+| Command                                                       | Description                                                |
+| ------------------------------------------------------------- | ---------------------------------------------------------- |
+| `nodra version`                                               | Print version, commit, and build date                      |
+| `nodra generate doctype <Name>`                               | Generate a starter DocType JSON file                       |
+| `nodra doctype validate <path>`                               | Validate a local DocType definition                        |
+| `nodra doctype publish <path>`                                | Validate and publish a metadata revision                   |
+| `nodra doctype list`                                          | List published DocTypes                                    |
+| `nodra db status`                                             | Check database connectivity                                |
+| `nodra db migrate`                                            | Synchronize published DocType tables, columns, and indexes |
+| `nodra doctor`                                                | Run configuration and database diagnostics                 |
+| `nodra admin create --email <email> --password-stdin`         | Create the first Administrator account                     |
+| `nodra admin reset-password --email <email> --password-stdin` | Reset an existing Administrator account password           |
 
 ### Create or reset the Administrator account
 
@@ -397,7 +396,6 @@ unset ADMIN_PASSWORD
 The reset command only targets an existing user assigned to the `Administrator` role. It updates the password hash and revokes all sessions for that account, requiring it to sign in again. It does not print or store the supplied password.
 
 Both commands accept `--config`. If omitted, the CLI uses `NODRA_DESK_CONFIG` or the application's default configuration lookup. `--password-stdin` is mandatory; passwords are never accepted as command-line flag values. The reset operation is limited to an existing user who already has the `Administrator` role, updates the password hash, and deletes that user's active sessions so they must sign in again. These commands do not alter frontend/UI files or grant Administrator access to an existing non-Administrator user.
-
 
 ### Generate, validate, and publish a DocType
 
@@ -457,7 +455,7 @@ Useful Make targets:
 
 | Target                  | Purpose                                             |
 | ----------------------- | --------------------------------------------------- |
-| `make generate`         | Regenerate Wails TypeScript bindings   |
+| `make generate`         | Regenerate Wails TypeScript bindings                |
 | `make bindings`         | Regenerate Wails TypeScript bindings                |
 | `make frontend-install` | Install frontend dependencies                       |
 | `make frontend-build`   | Generate bindings and build/type-check the frontend |
@@ -481,3 +479,10 @@ A desktop build additionally requires the operating-system dependencies for Wail
 ```sh
 make desktop-build
 ```
+
+# Create Admin
+
+read -rsp "Administrator password: " ADMIN_PASSWORD
+echo
+printf '%s\n' "$ADMIN_PASSWORD" | make cli CLI_ARGS="admin create --email admin@example.com --password-stdin"
+unset ADMIN_PASSWORD

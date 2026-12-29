@@ -2,14 +2,10 @@ package metadata
 
 import (
 	"context"
-	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
 )
-
-//go:embed examples/SalesInvoice.json
-var exampleFiles embed.FS
 
 // Service handles DocType metadata operations.
 type Service struct {
@@ -36,42 +32,6 @@ func NewService(ctx context.Context, repo *Repository) (*Service, error) {
 		repo:     repo,
 		registry: NewRegistry(snapshot),
 	}, nil
-}
-
-func loadExampleDefinition() (Definition, error) {
-	data, err := exampleFiles.ReadFile("examples/SalesInvoice.json")
-	if err != nil {
-		return Definition{}, fmt.Errorf("read SalesInvoice example: %w", err)
-	}
-
-	var def Definition
-	if err := json.Unmarshal(data, &def); err != nil {
-		return Definition{}, fmt.Errorf("decode SalesInvoice example: %w", err)
-	}
-
-	def = Normalize(def)
-	if err := def.Validate(); err != nil {
-		return Definition{}, fmt.Errorf("validate SalesInvoice example: %w", err)
-	}
-
-	return def, nil
-}
-
-// SeedBundledExamples explicitly publishes bundled example DocTypes.
-// It is intended for development and demo bootstrap flows, not normal service startup.
-func SeedBundledExamples(ctx context.Context, repo *Repository) ([]VersionedDefinition, error) {
-	if repo == nil {
-		return nil, errors.New("metadata repository is required")
-	}
-	example, err := loadExampleDefinition()
-	if err != nil {
-		return nil, err
-	}
-	published, err := repo.EnsurePublished(ctx, example)
-	if err != nil {
-		return nil, fmt.Errorf("seed example DocType %q: %w", example.Name, err)
-	}
-	return []VersionedDefinition{published}, nil
 }
 
 // ListPublished returns all published DocTypes from the current snapshot.

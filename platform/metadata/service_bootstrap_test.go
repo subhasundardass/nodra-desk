@@ -27,16 +27,15 @@ func openMetadataTestDatabase(t *testing.T) *database.Database {
 	return db
 }
 
-func TestNewServiceDoesNotSeedExamples(t *testing.T) {
+func TestNewServiceStartsWithEmptyCatalog(t *testing.T) {
 	db := openMetadataTestDatabase(t)
 	repo := metadata.NewRepository(db.SQLDB(), db.Dialect())
+
 	service, err := metadata.NewService(context.Background(), repo)
 	if err != nil {
 		t.Fatalf("create metadata service: %v", err)
 	}
-	if _, err := service.GetPublished("SalesInvoice"); err == nil {
-		t.Fatal("normal metadata service startup must not seed bundled examples")
-	}
+
 	items, err := repo.ListPublished(context.Background())
 	if err != nil {
 		t.Fatalf("list published DocTypes: %v", err)
@@ -44,23 +43,7 @@ func TestNewServiceDoesNotSeedExamples(t *testing.T) {
 	if len(items) != 0 {
 		t.Fatalf("expected empty metadata catalog, got %d definitions", len(items))
 	}
-}
-
-func TestSeedBundledExamplesIsExplicit(t *testing.T) {
-	db := openMetadataTestDatabase(t)
-	repo := metadata.NewRepository(db.SQLDB(), db.Dialect())
-	seeded, err := metadata.SeedBundledExamples(context.Background(), repo)
-	if err != nil {
-		t.Fatalf("seed bundled examples: %v", err)
-	}
-	if len(seeded) != 1 || seeded[0].Definition.Name != "SalesInvoice" {
-		t.Fatalf("unexpected seeded examples: %#v", seeded)
-	}
-	service, err := metadata.NewService(context.Background(), repo)
-	if err != nil {
-		t.Fatalf("create metadata service: %v", err)
-	}
-	if _, err := service.GetPublished("SalesInvoice"); err != nil {
-		t.Fatalf("explicitly seeded example is not visible: %v", err)
+	if len(service.ListPublished()) != 0 {
+		t.Fatal("new metadata service should start with an empty catalog")
 	}
 }

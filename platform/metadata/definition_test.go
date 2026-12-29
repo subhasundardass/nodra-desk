@@ -11,17 +11,32 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-func TestBundledSalesInvoiceDefinitionValidates(t *testing.T) {
-	definition, err := loadExampleDefinition()
-	if err != nil {
-		t.Fatal(err)
+func definitionWithTableField() Definition {
+	return Definition{
+		Name: "ParentExample",
+		Module: "Testing",
+		Fields: []Field{
+			{Fieldname: "items", Label: "Items", Fieldtype: "Table", Options: "ChildExample"},
+		},
 	}
-	if definition.Name != "SalesInvoice" || len(definition.Fields) != 24 {
-		t.Fatalf("unexpected bundled definition: name=%q fields=%d", definition.Name, len(definition.Fields))
+}
+
+func snapshotTestDefinition() Definition {
+	fields := make([]Field, 9)
+	for i := 0; i < 8; i++ {
+		fields[i] = Field{
+			Fieldname: "field_" + string(rune('0'+i)),
+			Label: "Field",
+			Fieldtype: "Data",
+		}
 	}
-	if definition.Workflow == nil || len(definition.Workflow.Transitions) != 3 {
-		t.Fatalf("workflow metadata was not loaded: %#v", definition.Workflow)
+	fields[8] = Field{
+		Fieldname: "choice",
+		Label: "Choice",
+		Fieldtype: "Select",
+		Options: []string{"One", "Two"},
 	}
+	return Definition{Name: "SnapshotExample", Module: "Testing", Fields: fields}
 }
 
 func TestValidateRejectsInvalidWorkflowAndDuplicateFields(t *testing.T) {
@@ -36,10 +51,7 @@ func TestValidateRejectsInvalidWorkflowAndDuplicateFields(t *testing.T) {
 }
 
 func TestSnapshotReturnsIndependentDefinitions(t *testing.T) {
-	definition, err := loadExampleDefinition()
-	if err != nil {
-		t.Fatal(err)
-	}
+	definition := snapshotTestDefinition()
 	checksum, err := Checksum(definition)
 	if err != nil {
 		t.Fatal(err)
@@ -59,11 +71,8 @@ func TestSnapshotReturnsIndependentDefinitions(t *testing.T) {
 }
 
 func TestMigrationPlanIsPreviewOnly(t *testing.T) {
-	bundled, err := loadExampleDefinition()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := Plan(nil, bundled); err == nil || !strings.Contains(err.Error(), "physical child-row persistence is not implemented") {
+	tableDefinition := definitionWithTableField()
+	if _, err := Plan(nil, tableDefinition); err == nil || !strings.Contains(err.Error(), "physical child-row persistence is not implemented") {
 		t.Fatalf("Plan() error = %v, want explicit child-row storage rejection", err)
 	}
 
@@ -123,8 +132,8 @@ func TestServicePlansAgainstPublishedRevision(t *testing.T) {
 	defer db.Close()
 	repo := NewRepository(db, "sqlite")
 
-	if _, err := SeedBundledExamples(ctx, repo); err != nil {
-		t.Fatalf("seed bundled examples: %v", err)
+	if _, err := repo.EnsurePublished(ctx, definitionWithTableField()); err != nil {
+		t.Fatalf("publish test definition: %v", err)
 	}
 
 	service, err := NewService(ctx, repo)
@@ -132,7 +141,7 @@ func TestServicePlansAgainstPublishedRevision(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	current, err := service.GetPublished("SalesInvoice")
+	current, err := service.GetPublished("ParentExample")
 	if err != nil {
 		t.Fatal(err)
 	}
