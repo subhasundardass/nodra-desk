@@ -464,5 +464,5 @@ func humanizeInternalError(err error) string {
 		(strings.Contains(message, "does not exist") && strings.Contains(message, "relation")) {
 		return "A required DocType database table is missing. Run `nodra db migrate` and try again."
 	}
-	return "Nodra could not complete this request because an unexpected error occurred. Expand Developer details to find the source location."
+	return "Nodra could not complete this request because an unexpected error occurred. Check the source location shown with this message."
 }

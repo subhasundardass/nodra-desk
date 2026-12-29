@@ -165,9 +165,17 @@ export function getApiErrorMessage(error: unknown, fallback: string): string {
       if (error.message.toLowerCase().includes("user account is inactive")) return error.message;
       return "You do not have permission to perform this action.";
     }
-    return error.message || fallback;
+    const details = getApiErrorDetails(error);
+    const location = details?.file ? ` (${details.file}:${details.line ?? 0})` : "";
+    return error.message ? `${error.message}${location}` : fallback;
   }
-  return error instanceof Error ? (getApiErrorDetails(error) ? "Nodra could not complete this request." : error.message) : fallback;
+  if (error instanceof Error) {
+    const details = getApiErrorDetails(error);
+    return details
+      ? `Nodra could not complete this request. (${details.file}:${details.line ?? 0})`
+      : error.message;
+  }
+  return fallback;
 }
 
 
