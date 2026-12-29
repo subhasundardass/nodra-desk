@@ -2,7 +2,9 @@ import type { ApiErrorBody } from "./types";
 
 declare global {
   interface Window {
-    NodraDesk?: { apiBase?: string };
+    NodraDesk?: {
+      apiBase?: string;
+    };
   }
 }
 
@@ -32,7 +34,17 @@ export function isDesktop(): boolean {
   );
 }
 
-export function platformRequest<T>(desktop: () => Promise<T>, web: () => Promise<T>): Promise<T> {
+/**
+ * Runs a platform operation through the active transport.
+ *
+ * Keep desktop bindings and HTTP endpoint details in API modules, while
+ * centralizing the environment decision here. Both transports continue to
+ * call the same application services/runtime on the backend.
+ */
+export function platformRequest<T>(
+  desktop: () => Promise<T>,
+  web: () => Promise<T>,
+): Promise<T> {
   return isDesktop() ? desktop() : web();
 }
 
@@ -41,12 +53,16 @@ function getApiBase(): string {
   return window.NodraDesk?.apiBase ?? "";
 }
 
+// Desktop session tokens stay in module memory so they are not persisted in
+// WebView storage. Browser sessions retain sessionStorage behavior.
 let desktopToken = "";
 const desktopSessionValues = new Map<string, string>();
 
 export function getSessionValue(key: string): string | null {
   if (typeof window === "undefined") return null;
-  return isDesktop() ? desktopSessionValues.get(key) ?? null : sessionStorage.getItem(key);
+  return isDesktop()
+    ? desktopSessionValues.get(key) ?? null
+    : sessionStorage.getItem(key);
 }
 
 export function setSessionValue(key: string, value: string | null): void {
@@ -71,23 +87,32 @@ export function setSessionToken(token: string | null): void {
     desktopToken = token ?? "";
     return;
   }
-  if (token) sessionStorage.setItem("session_token", token);
-  else sessionStorage.removeItem("session_token");
+  if (token) {
+    sessionStorage.setItem("session_token", token);
+  } else {
+    sessionStorage.removeItem("session_token");
+  }
 }
 
 type ApiRequestOptions = RequestInit & { auth?: boolean; token?: string };
 
 export async function apiRequest(path: string, options: ApiRequestOptions = {}): Promise<Response> {
-  if (typeof window === "undefined") throw new ApiError("Browser API cannot be called during server rendering.");
+  if (typeof window === "undefined") {
+    throw new ApiError("Browser API cannot be called during server rendering.");
+  }
+
   const { auth = true, token: requestToken, ...requestOptions } = options;
   const headers = new Headers(requestOptions.headers);
+
   if (requestOptions.body && !(requestOptions.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
+
   if (auth) {
     const token = requestToken ?? sessionToken();
     if (token) headers.set("Authorization", `Bearer ${token}`);
   }
+
   const response = await fetch(`${getApiBase()}${path}`, { ...requestOptions, headers });
   if (response.status === 401 && auth && path !== "/api/v1/auth/change-password") {
     setSessionToken(null);
@@ -107,7 +132,9 @@ export async function desktopService() {
 async function errorFromResponse(response: Response, fallback: string): Promise<ApiError> {
   const body = await response.json().catch(() => null) as ApiErrorBody | null;
   return new ApiError(body?.error || fallback, {
-    status: response.status, code: body?.code, details: body?.details,
+    status: response.status,
+    code: body?.code,
+    details: body?.details,
   });
 }
 
@@ -128,8 +155,10 @@ export async function readBlob(response: Response, fallback: string): Promise<Bl
 export function getApiErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof ApiError) {
     if (error.status === 401) {
-      if (error.message.toLowerCase().includes("current password") ||
-        error.message.toLowerCase().includes("invalid email or password")) return error.message;
+      if (
+        error.message.toLowerCase().includes("current password") ||
+        error.message.toLowerCase().includes("invalid email or password")
+      ) return error.message;
       return "Your session has expired or is invalid. Please sign in again.";
     }
     if (error.status === 403) {
@@ -138,15 +167,16 @@ export function getApiErrorMessage(error: unknown, fallback: string): string {
     }
     return error.message || fallback;
   }
-  if (error instanceof Error) return getApiErrorDetails(error) ? "Nodra could not complete this request." : error.message;
-  return fallback;
+  return error instanceof Error ? (getApiErrorDetails(error) ? "Nodra could not complete this request." : error.message) : fallback;
 }
+
 
 export function getApiErrorDetails(error: unknown): ApiErrorDetails | null {
   if (error instanceof ApiError && error.details && typeof error.details === "object") {
     const details = error.details as ApiErrorDetails;
     return details.file || details.stack?.length ? details : null;
   }
+
   // Wails transports Go errors as Error messages; parse the development-only representation.
   if (!(error instanceof Error)) return null;
   const source = error.message.match(/\n\nSource: (.+):(\d+)/);
