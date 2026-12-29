@@ -21,8 +21,19 @@ type Summary struct {
 	Skipped int
 }
 
+const seedRole = "Administrator"
+
+func withSeedPermissions(request platformruntime.Request) platformruntime.Request {
+	return platformruntime.WithRolePermissions(request, map[string][]string{
+		seedRole: {
+			"TestDocument:read",
+			"TestDocument:create",
+		},
+	})
+}
+
 // TestDocuments creates deterministic demo records through the normal runtime
-// so metadata validation and DocType permissions are applied.
+// so metadata validation and runtime permission checks are applied.
 func TestDocuments(ctx context.Context, runtime DocumentRuntime, count int) (Summary, error) {
 	if runtime == nil {
 		return Summary{}, errors.New("document runtime is required")
@@ -40,12 +51,14 @@ func TestDocuments(ctx context.Context, runtime DocumentRuntime, count int) (Sum
 
 	for i := 1; i <= count; i++ {
 		name := fmt.Sprintf("TD-DEMO-%04d", i)
-		request := platformruntime.Request{
+
+		request := withSeedPermissions(platformruntime.Request{
 			Resource: "TestDocument",
 			Method:   "TestDocument.get",
-			Role:     "Administrator",
+			Role:     seedRole,
 			Document: name,
-		}
+		})
+
 		_, err := runtime.Get(ctx, request)
 		if err == nil {
 			summary.Skipped++
@@ -71,13 +84,14 @@ func TestDocuments(ctx context.Context, runtime DocumentRuntime, count int) (Sum
 			values["review_notes"] = "Please revise the submitted details and send them for review again."
 		}
 
-		createRequest := platformruntime.Request{
+		createRequest := withSeedPermissions(platformruntime.Request{
 			Resource: "TestDocument",
 			Method:   "TestDocument.create",
-			Role:     "Administrator",
+			Role:     seedRole,
 			Document: name,
 			Values:   values,
-		}
+		})
+
 		if err := runtime.Create(ctx, createRequest); err != nil {
 			return summary, fmt.Errorf("create demo document %s: %w", name, err)
 		}
