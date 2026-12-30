@@ -16,7 +16,9 @@ export type AppRoute =
   | "/admin/users"
   | "/admin/roles"
   | "/admin/audit"
-  | "/accounting";
+  | "/accounting"
+  | "/base"
+  | "/base/company";
 
 export interface NavigationDefinition {
   id: string;
