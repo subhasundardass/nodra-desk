@@ -11,7 +11,7 @@ import type { DocField, DocTypeFieldDefinition, FieldRendererProps, TableColumn 
 
 function toChildField(field: DocTypeFieldDefinition): DocField {
   const supported = new Set<DocField["fieldtype"]>([
-    "Data", "SmallText", "Text", "Link", "Date", "Select", "Table",
+    "Data", "SmallText", "Text", "Link", "DynamicLink", "Date", "Select", "Table",
     "Int", "Float", "Currency", "Check", "Datetime", "JSON",
   ]);
   const fieldtype = supported.has(field.fieldtype as DocField["fieldtype"])
@@ -21,7 +21,7 @@ function toChildField(field: DocTypeFieldDefinition): DocField {
     ? field.options.filter((item): item is string => typeof item === "string")
     : typeof field.options === "string" && field.fieldtype === "Select"
       ? field.options.split(/\r?\n/).map((item) => item.trim()).filter(Boolean)
-      : typeof field.options === "string" && (field.fieldtype === "Link" || field.fieldtype === "Table")
+      : typeof field.options === "string" && (field.fieldtype === "Link" || field.fieldtype === "DynamicLink" || field.fieldtype === "Table")
         ? field.options
         : undefined;
 
@@ -92,9 +92,16 @@ export function TableField(props: FieldRendererProps) {
   const disabled = isFieldDisabled(props);
 
   function updateRow(index: number, key: string, value: unknown) {
-    props.onChange(rows.map((row, rowIndex) =>
-      rowIndex === index ? { ...row, __rowId: getRowIdentity(row), [key]: value } : row,
-    ));
+    props.onChange(rows.map((row, rowIndex) => {
+      if (rowIndex !== index) return row;
+      const updated = { ...row, __rowId: getRowIdentity(row), [key]: value };
+      for (const dependentField of childFields) {
+        if (dependentField.fieldtype === "DynamicLink" && dependentField.options === key) {
+          updated[dependentField.fieldname] = "";
+        }
+      }
+      return updated;
+    }));
   }
 
   function addRow() {
@@ -151,6 +158,9 @@ export function TableField(props: FieldRendererProps) {
                             <FieldRenderer
                               field={column}
                               value={row[column.fieldname]}
+                              linkTarget={column.fieldtype === "DynamicLink" && typeof column.options === "string"
+                                ? String(row[column.options] ?? "")
+                                : undefined}
                               onChange={(value) => updateRow(index, column.fieldname, value)}
                               disabled={disabled}
                               error={props.rowErrors?.[`${index}.${column.fieldname}`]}
