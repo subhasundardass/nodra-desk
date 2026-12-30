@@ -51,6 +51,13 @@ func (r *Runtime) validateDocument(
 		return fmt.Errorf("%w: %w", ErrValidation, err)
 	}
 
+	if err := r.validateTreeRules(ctx, published.Definition, document); err != nil {
+		if errors.Is(err, ErrInfrastructure) {
+			return err
+		}
+		return fmt.Errorf("%w: %w", ErrValidation, err)
+	}
+
 	return nil
 }
 
