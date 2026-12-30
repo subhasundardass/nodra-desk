@@ -2,6 +2,7 @@ package runtime
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 )
@@ -48,7 +49,12 @@ func (r *Runtime) Submit(ctx context.Context, request Request) error {
 	}
 
 	// Persist both hook changes and the new document status.
-	if err := r.documents.UpdateForDefinition(ctx, publishedDefinition, document); err != nil {
+	if err := r.documents.UpdateForDefinitionWithTransaction(ctx, publishedDefinition, document, func(tx *sql.Tx) error {
+		if r.hooks == nil {
+			return nil
+		}
+		return r.hooks.RunTransactional(ctx, tx, "before_submit", &document)
+	}); err != nil {
 		return err
 	}
 
@@ -103,7 +109,12 @@ func (r *Runtime) Cancel(ctx context.Context, request Request) error {
 	}
 
 	// Persist both hook changes and the new document status.
-	if err := r.documents.UpdateForDefinition(ctx, publishedDefinition, document); err != nil {
+	if err := r.documents.UpdateForDefinitionWithTransaction(ctx, publishedDefinition, document, func(tx *sql.Tx) error {
+		if r.hooks == nil {
+			return nil
+		}
+		return r.hooks.RunTransactional(ctx, tx, "before_cancel", &document)
+	}); err != nil {
 		return err
 	}
 
