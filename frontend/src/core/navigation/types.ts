@@ -18,6 +18,7 @@ export type AppRoute =
   | "/admin/audit"
   | "/accounting"
   | "/accounting/chart-of-accounts"
+  | "/accounting/receipt-entry"
   | "/base"
   | "/base/company";
 
