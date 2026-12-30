@@ -11,6 +11,7 @@ export type DocTypeFieldDefinition = {
   fieldname: string;
   label: string;
   fieldtype: string;
+  unique?: boolean;
   options?: unknown;
   reqd?: boolean;
   read_only?: boolean;
