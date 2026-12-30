@@ -6,7 +6,7 @@ export const Route = createFileRoute("/doctype-form")({
   validateSearch: (search: Record<string, unknown>) => ({
     doctype: typeof search.doctype === "string" ? search.doctype : undefined,
     name: typeof search.name === "string" ? search.name : undefined,
-    company: typeof search.company === "string" ? search.company : undefined,
+    ...(typeof search.company === "string" ? { company: search.company } : {}),
   }),
   component: DocTypeFormRoute,
 });
