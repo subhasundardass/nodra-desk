@@ -160,3 +160,21 @@ func TestAccountingGuardsProtectLedgerAndPostedTransactions(t *testing.T) {
 		t.Fatalf("draft accounting transaction should remain deletable: %v", err)
 	}
 }
+
+
+func TestPostingFailureRollsBackPartialLedgerWrites(t *testing.T) {
+	ctx := context.Background()
+	service, db := newAccountingTestService(t)
+	if _, err := db.Exec(`CREATE TRIGGER reject_sales_ledger BEFORE INSERT ON tbl_accountledgerentry
+		WHEN NEW.account = 'SALES' BEGIN SELECT RAISE(ABORT, 'forced ledger failure'); END;`); err != nil {
+		t.Fatal(err)
+	}
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil { t.Fatal(err) }
+	err = service.post(ctx, tx, transactionDocument())
+	if err == nil { t.Fatal("expected forced ledger insert failure") }
+	if rollbackErr := tx.Rollback(); rollbackErr != nil { t.Fatal(rollbackErr) }
+	var count int
+	if err := db.QueryRow("SELECT COUNT(*) FROM tbl_accountledgerentry").Scan(&count); err != nil { t.Fatal(err) }
+	if count != 0 { t.Fatalf("partial ledger entries remained after rollback: %d", count) }
+}
