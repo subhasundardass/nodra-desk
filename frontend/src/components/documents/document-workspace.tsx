@@ -10,7 +10,7 @@ import {
   ApiError, cancelDocument, createDocument, deleteDocument, getApiErrorMessage, getDocument,
   getDocType, listDocTypes, searchLinkOptions, submitDocument, updateDocument,
 } from "../../api";
-import type { DocTypeFieldDefinition } from "../../api";
+import type { DocTypeFieldDefinition, LinkOption } from "../../api";
 import { FieldRenderer, type DocField } from "../fields";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -77,8 +77,12 @@ function isValidDatetimeValue(value: string): boolean {
   return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) && Number.isFinite(Date.parse(value));
 }
 
-function initialValues(fields: DocTypeFieldDefinition[]): Record<string, unknown> {
-  return Object.fromEntries(fields.map((field) => [field.fieldname, initialFieldValue(field)]));
+function initialValues(fields: DocTypeFieldDefinition[], overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return { ...Object.fromEntries(fields.map((field) => [field.fieldname, initialFieldValue(field)])), ...overrides };
+}
+
+function isGroupAccount(value: unknown): boolean {
+  return value === true || value === 1 || value === "1" || value === "true";
 }
 
 function statusLabel(status: number): string {
@@ -87,9 +91,9 @@ function statusLabel(status: number): string {
   return "Draft";
 }
 
-export type DocumentWorkspaceProps = { initialDocType?: string; initialDocumentName?: string; showDocTypeSelector?: boolean; showDocumentList?: boolean };
+export type DocumentWorkspaceProps = { initialDocType?: string; initialDocumentName?: string; initialFieldValues?: Record<string, unknown>; showDocTypeSelector?: boolean; showDocumentList?: boolean };
 
-export function DocumentWorkspace({ initialDocType, initialDocumentName, showDocTypeSelector = true, showDocumentList = true }: DocumentWorkspaceProps = {}) {
+export function DocumentWorkspace({ initialDocType, initialDocumentName, initialFieldValues: initialFieldOverrides, showDocTypeSelector = true, showDocumentList = true }: DocumentWorkspaceProps = {}) {
   const [selectedName, setSelectedName] = useState(initialDocType ?? "");
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [documentName, setDocumentName] = useState("");
@@ -137,14 +141,14 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
 
   useEffect(() => {
     if (!definition) return;
-    setValues(initialValues(definition.fields));
+    setValues(initialValues(definition.fields, initialFieldOverrides));
     setDocumentName(definition.is_single ? definition.name : "");
     setDocStatus(0);
     setIsExisting(false);
     setFeedback(null);
     setFieldErrors({});
     setIsDirty(false);
-  }, [definition?.name, definitionQuery.data?.checksum]);
+  }, [definition?.name, definitionQuery.data?.checksum, initialFieldOverrides]);
 
   useEffect(() => {
     if (definition?.is_single) {
@@ -156,7 +160,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
   }, [definition?.name, definitionQuery.data?.checksum, initialDocumentName]);
 
   function updateValue(fieldname: string, value: unknown) {
-    setValues((current) => ({ ...current, [fieldname]: value }));
+    setValues((current) => ({ ...current, [fieldname]: value, ...(activeName === "Account" && fieldname === "company" ? { parent_account: "" } : {}) }));
     setIsDirty(true);
     setFieldErrors((current) => {
       const next = { ...current };
@@ -172,7 +176,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
   function startNewDocument() {
     if (!definition || busy) return;
     if (isDirty && !window.confirm("Discard your unsaved changes and start a new document?")) return;
-    setValues(initialValues(definition.fields));
+    setValues(initialValues(definition.fields, initialFieldOverrides));
     setDocumentName(definition.is_single ? definition.name : "");
     setDocStatus(0);
     setIsExisting(false);
@@ -209,7 +213,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
       setFeedback({ kind: "success", message: "Document loaded." });
     } catch (error) {
       if (definition?.is_single && error instanceof ApiError && error.status === 404) {
-        setValues(initialValues(definition.fields));
+        setValues(initialValues(definition.fields, initialFieldOverrides));
         setDocStatus(0);
         setIsExisting(false);
         setIsDirty(false);
@@ -635,7 +639,28 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, showDoc
                           .filter(([key]) => key.startsWith(`${field.fieldname}.`))
                           .map(([key, message]) => [key.slice(field.fieldname.length + 1), message]),
                       )}
-                      linkSearch={searchLinkOptions}
+                      linkSearch={async (doctype, query, limit) => {
+                        if (activeName === "Account" && field.fieldname === "parent_account" && doctype === "Account") {
+                          const company = String(values.company ?? "").trim();
+                          if (!company) return [];
+                          const result = await listDocuments("Account", {
+                            filters: { company__eq: company },
+                            search: query,
+                            sortBy: "name",
+                            sortOrder: "asc",
+                            limit: 500,
+                          });
+                          return result.items
+                            .filter((account) => isGroupAccount(account.values.is_group))
+                            .slice(0, limit)
+                            .map((account) => ({
+                              value: account.name,
+                              label: String(account.values.account_name ?? account.name),
+                              description: String(account.values.account_number ?? ""),
+                            }));
+                        }
+                        return searchLinkOptions(doctype, query, limit);
+                      }}
                     />
                   </InlineFormField>
                 ))}
