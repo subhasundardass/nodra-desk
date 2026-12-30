@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/incurl/nodra-desk/internal/infrastructure/database"
+	accountingmodule "github.com/incurl/nodra-desk/internal/modules/accounting"
 	platformauth "github.com/incurl/nodra-desk/platform/auth"
 	platformdocuments "github.com/incurl/nodra-desk/platform/documents"
 	platformfiles "github.com/incurl/nodra-desk/platform/files"
@@ -43,6 +44,13 @@ func NewRuntimeWithModules(ctx context.Context, db *database.Database, modules .
 		return nil, fmt.Errorf("initialize name series: %w", err)
 	}
 	hookRegistry := hooks.NewRegistry()
+	accountingService, err := accountingmodule.NewService(db.SQLDB(), db.Dialect())
+	if err != nil {
+		return nil, fmt.Errorf("initialize accounting service: %w", err)
+	}
+	if err := accountingService.RegisterHooks(hookRegistry); err != nil {
+		return nil, fmt.Errorf("register accounting lifecycle hooks: %w", err)
+	}
 	fileRepository, err := platformfiles.NewRepository(db.SQLDB(), db.Dialect())
 	if err != nil {
 		return nil, fmt.Errorf("initialize file repository: %w", err)
