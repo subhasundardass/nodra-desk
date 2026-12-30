@@ -147,6 +147,12 @@ func (m *Mapper) MapChild(definition metadata.Definition) (TableSchema, error) {
 			{Name: childOrderColumn, DataType: TypeInteger, Nullable: false, System: true},
 		},
 	}
+	table.Indexes = []IndexSchema{
+		{Name: indexName(tableName, childParentIDColumn), Columns: []string{childParentIDColumn}},
+		{Name: indexName(tableName, childParentFieldColumn), Columns: []string{childParentFieldColumn}},
+		{Name: indexName(tableName, childParentIDColumn+"_"+childParentFieldColumn+"_"+childOrderColumn),
+			Columns: []string{childParentIDColumn, childParentFieldColumn, childOrderColumn}, Unique: true},
+	}
 	for _, field := range definition.Fields {
 		if field.Fieldtype == "Table" {
 			return TableSchema{}, fmt.Errorf("child DocType %q cannot contain nested Table field %q", definition.Name, field.Fieldname)
@@ -166,12 +172,6 @@ func (m *Mapper) MapChild(definition metadata.Definition) (TableSchema, error) {
 		if field.Unique {
 			table.Indexes = append(table.Indexes, IndexSchema{Name: indexName(tableName, columnName), Columns: []string{columnName}, Unique: true})
 		}
-	}
-	table.Indexes = []IndexSchema{
-		{Name: indexName(tableName, childParentIDColumn), Columns: []string{childParentIDColumn}},
-		{Name: indexName(tableName, childParentFieldColumn), Columns: []string{childParentFieldColumn}},
-		{Name: indexName(tableName, childParentIDColumn+"_"+childParentFieldColumn+"_"+childOrderColumn),
-			Columns: []string{childParentIDColumn, childParentFieldColumn, childOrderColumn}, Unique: true},
 	}
 	return table, nil
 }
