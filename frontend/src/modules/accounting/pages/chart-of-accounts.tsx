@@ -91,7 +91,7 @@ export function ChartOfAccountsPage() {
               <option value="">Select company</option>
               {companies.map((company) => <option key={company.name} value={company.name}>{String(company.values.company_name ?? company.name)}</option>)}
             </select>
-            <Link to="/doctype-form" search={{ doctype: "Account" }} className="inline-flex h-9 items-center gap-1.5 rounded bg-[#242424] px-3 text-xs font-medium text-white hover:bg-[#444]"><Plus size={14} /> New Account</Link>
+            <Link to="/doctype-form" search={{ doctype: "Account", name: undefined }} className="inline-flex h-9 items-center gap-1.5 rounded bg-[#242424] px-3 text-xs font-medium text-white hover:bg-[#444]"><Plus size={14} /> New Account</Link>
           </div>
         </div>
         {companiesQuery.isLoading ? <p className="p-5 text-xs text-[#777]">Loading companies…</p> :
@@ -100,7 +100,7 @@ export function ChartOfAccountsPage() {
           !companyName ? <p className="p-5 text-xs text-[#777]">Select a company to view its account hierarchy.</p> :
           accountsQuery.isLoading ? <p className="p-5 text-xs text-[#777]">Loading accounts…</p> :
           accountsQuery.isError ? <div className="p-5"><p className="text-xs text-red-700">{getApiErrorMessage(accountsQuery.error, "Could not load accounts.")}</p><button type="button" className="mt-2 inline-flex items-center gap-1 text-xs underline" onClick={() => void accountsQuery.refetch()}><RefreshCw size={12} /> Retry</button></div> :
-          tree.length === 0 ? <div className="p-8 text-center"><p className="text-sm font-medium text-[#333]">No accounts created yet</p><p className="mt-1 text-xs text-[#777]">Start by creating a group account, then add ledger accounts under it.</p><Link to="/doctype-form" search={{ doctype: "Account" }} className="mt-3 inline-flex items-center gap-1 text-xs font-medium underline"><Plus size={13} /> Create first account</Link></div> :
+          tree.length === 0 ? <div className="p-8 text-center"><p className="text-sm font-medium text-[#333]">No accounts created yet</p><p className="mt-1 text-xs text-[#777]">Start by creating a group account, then add ledger accounts under it.</p><Link to="/doctype-form" search={{ doctype: "Account", name: undefined }} className="mt-3 inline-flex items-center gap-1 text-xs font-medium underline"><Plus size={13} /> Create first account</Link></div> :
           <div className="px-2 py-3"><AccountBranch nodes={tree} /></div>}
         {accountsQuery.data ? <p className="border-t border-[#e5e5e5] px-3 py-2 text-[11px] text-[#777]">{accountsQuery.data.total} accounts · Group accounts organize the tree; ledger accounts are used for transactions.</p> : null}
       </section>
