@@ -89,3 +89,44 @@ func TestExecutorCreatesCompleteSQLiteDocTypeTable(t *testing.T) {
 		t.Errorf("expected unique index SQL, got %q", indexSQL)
 	}
 }
+
+func TestExecutorEnforcesUniqueDocTypeField(t *testing.T) {
+	ctx := context.Background()
+	db, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		t.Fatalf("open SQLite database: %v", err)
+	}
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+
+	dialect, err := NewDialect(DialectSQLite)
+	if err != nil {
+		t.Fatalf("create SQLite dialect: %v", err)
+	}
+	definition := metadata.Definition{
+		Name: "Company",
+		Module: "Base",
+		Fields: []metadata.Field{
+			{Fieldname: "gstin", Label: "GSTIN", Fieldtype: "Data", Required: true, Unique: true},
+		},
+	}
+	mapped, err := NewMapper().Map(definition)
+	if err != nil {
+		t.Fatalf("map Company DocType: %v", err)
+	}
+	plan, err := NewPlanner().Plan(mapped.Table, nil)
+	if err != nil {
+		t.Fatalf("plan Company table: %v", err)
+	}
+	if err := NewExecutor(db, dialect).Execute(ctx, plan, true, false); err != nil {
+		t.Fatalf("execute Company schema: %v", err)
+	}
+
+	insert := `INSERT INTO tbl_company (name, created_at, updated_at, gstin) VALUES (?, ?, ?, ?)`
+	if _, err := db.ExecContext(ctx, insert, "Company A", "2026-12-30", "2026-12-30", "22AAAAA0000A1Z5"); err != nil {
+		t.Fatalf("insert first Company: %v", err)
+	}
+	if _, err := db.ExecContext(ctx, insert, "Company B", "2026-12-30", "2026-12-30", "22AAAAA0000A1Z5"); err == nil {
+		t.Fatal("duplicate GSTIN insert succeeded; expected database unique constraint failure")
+	}
+}
