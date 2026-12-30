@@ -61,6 +61,51 @@ func (s *Service) RegisterHooks(registry *hooks.Registry) error {
 	if err := registry.RegisterTransactional("before_cancel", s.beforeCancel); err != nil {
 		return fmt.Errorf("register accounting cancel hook: %w", err)
 	}
+	if err := registry.Register("before_create", s.protectLedgerCreate); err != nil {
+		return fmt.Errorf("register ledger create guard: %w", err)
+	}
+	if err := registry.Register("before_update", s.protectUpdates); err != nil {
+		return fmt.Errorf("register accounting update guard: %w", err)
+	}
+	if err := registry.Register("before_delete", s.protectDeletes); err != nil {
+		return fmt.Errorf("register accounting delete guard: %w", err)
+	}
+	return nil
+}
+
+func (s *Service) protectLedgerCreate(value any) error {
+	doc, ok := value.(*documents.Document)
+	if ok && doc != nil && doc.DocType == accountLedgerEntryDocType {
+		return errors.New("AccountLedgerEntry is system-managed and cannot be created directly")
+	}
+	return nil
+}
+
+func (s *Service) protectUpdates(value any) error {
+	doc, ok := value.(*documents.Document)
+	if !ok || doc == nil {
+		return nil
+	}
+	if doc.DocType == accountLedgerEntryDocType {
+		return errors.New("AccountLedgerEntry is append-only and cannot be modified")
+	}
+	if doc.DocType == accountTransactionDocType && doc.DocStatus != documents.DocStatusDraft {
+		return errors.New("submitted or cancelled accounting transactions cannot be modified")
+	}
+	return nil
+}
+
+func (s *Service) protectDeletes(value any) error {
+	doc, ok := value.(*documents.Document)
+	if !ok || doc == nil {
+		return nil
+	}
+	if doc.DocType == accountLedgerEntryDocType {
+		return errors.New("AccountLedgerEntry is append-only and cannot be deleted")
+	}
+	if doc.DocType == accountTransactionDocType && doc.DocStatus != documents.DocStatusDraft {
+		return errors.New("submitted or cancelled accounting transactions cannot be deleted")
+	}
 	return nil
 }
 
