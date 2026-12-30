@@ -64,9 +64,8 @@ func (r *Runtime) validateTreeRules(
 			return fmt.Errorf("%s: group account %q cannot be used for transactions; select a ledger account", field.Fieldname, accountName)
 		}
 
-		company := treeString(document.Values["company"])
 		accountCompany := treeString(account.Values["company"])
-		if company != "" && company != accountCompany {
+		if hasCompanyField(definition) && treeString(document.Values["company"]) != accountCompany {
 			return fmt.Errorf("%s: account %q belongs to a different company", field.Fieldname, accountName)
 		}
 	}
@@ -148,4 +147,13 @@ func treeBool(value any) bool {
 	default:
 		return false
 	}
+}
+
+func hasCompanyField(definition metadata.Definition) bool {
+	for _, field := range definition.Fields {
+		if field.Fieldname == "company" {
+			return true
+		}
+	}
+	return false
 }
