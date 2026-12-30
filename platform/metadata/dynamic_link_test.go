@@ -11,7 +11,7 @@ func TestDynamicLinkRequiresSelectTargetField(t *testing.T) {
 		Module: "Testing",
 		Fields: []Field{
 			{Fieldname: "party_type", Label: "Party Type", Fieldtype: "Select", Options: []string{"Buyer", "Broker"}},
-			{Fieldname: "party", Label: "Party", Fieldtype: "Dynamic Link", Options: "party_type"},
+			{Fieldname: "party", Label: "Party", Fieldtype: "DynamicLink", Options: "party_type"},
 		},
 	}
 	if err := definition.Validate(); err != nil {
@@ -27,21 +27,21 @@ func TestDynamicLinkRejectsMissingOrNonSelectTargetField(t *testing.T) {
 		{
 			name: "missing target",
 			fields: []Field{
-				{Fieldname: "party", Label: "Party", Fieldtype: "Dynamic Link", Options: "party_type"},
+				{Fieldname: "party", Label: "Party", Fieldtype: "DynamicLink", Options: "party_type"},
 			},
 		},
 		{
 			name: "non-select target",
 			fields: []Field{
 				{Fieldname: "party_type", Label: "Party Type", Fieldtype: "Data"},
-				{Fieldname: "party", Label: "Party", Fieldtype: "Dynamic Link", Options: "party_type"},
+				{Fieldname: "party", Label: "Party", Fieldtype: "DynamicLink", Options: "party_type"},
 			},
 		},
 		{
 			name: "invalid target field name",
 			fields: []Field{
 				{Fieldname: "party_type", Label: "Party Type", Fieldtype: "Select", Options: []string{"Buyer"}},
-				{Fieldname: "party", Label: "Party", Fieldtype: "Dynamic Link", Options: "Party Type"},
+				{Fieldname: "party", Label: "Party", Fieldtype: "DynamicLink", Options: "Party Type"},
 			},
 		},
 	}
@@ -56,7 +56,7 @@ func TestDynamicLinkRejectsMissingOrNonSelectTargetField(t *testing.T) {
 }
 
 func TestDynamicLinkIsRegisteredAsRelation(t *testing.T) {
-	info, ok := LookupFieldType("Dynamic Link")
+	info, ok := LookupFieldType("DynamicLink")
 	if !ok {
 		t.Fatal("Dynamic Link is not registered")
 	}
