@@ -240,10 +240,12 @@ func (s *Service) reverse(ctx context.Context, tx *sql.Tx, doc *documents.Docume
 	for rows.Next() {
 		var entry originalEntry
 		var debitValue, creditValue any
-		if err := rows.Scan(&entry.name, &entry.company, &entry.account, &entry.postingDate, &entry.detailNo, &debitValue, &creditValue, &entry.remarks); err != nil {
+		var remarks sql.NullString
+		if err := rows.Scan(&entry.name, &entry.company, &entry.account, &entry.postingDate, &entry.detailNo, &debitValue, &creditValue, &remarks); err != nil {
 			rows.Close()
 			return fmt.Errorf("read original account ledger entry: %w", err)
 		}
+		entry.remarks = remarks.String
 		entry.debit, err = minorValue(debitValue)
 		if err != nil {
 			rows.Close()
