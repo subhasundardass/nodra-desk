@@ -515,3 +515,29 @@ func TestPlannerPreservesCustomIndexes(t *testing.T) {
 		t.Fatalf("unexpected operation: %#v", plan.Operations[0])
 	}
 }
+
+func TestMapperMapsUniqueFieldToUniqueIndex(t *testing.T) {
+	definition := metadata.Definition{
+		Name: "Company",
+		Module: "Base",
+		Fields: []metadata.Field{
+			{Fieldname: "gstin", Label: "GSTIN", Fieldtype: "Data", Required: true, Unique: true},
+		},
+	}
+	result, err := NewMapper().Map(definition)
+	if err != nil {
+		t.Fatalf("Map() error = %v", err)
+	}
+	found := false
+	for _, index := range result.Table.Indexes {
+		if len(index.Columns) == 1 && index.Columns[0] == "gstin" {
+			found = true
+			if !index.Unique {
+				t.Fatal("GSTIN index must be unique")
+			}
+		}
+	}
+	if !found {
+		t.Fatal("expected a unique index for GSTIN")
+	}
+}
