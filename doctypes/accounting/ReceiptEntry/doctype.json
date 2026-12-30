@@ -1,0 +1,69 @@
+{
+  "name": "ReceiptEntry",
+  "module": "Accounting",
+  "description": "Records money received into a cash or bank ledger account against an existing ledger account.",
+  "naming_rule": "series",
+  "naming_series": "RCP-YY-#####",
+  "is_submittable": true,
+  "title_field": "name",
+  "search_fields": [
+    "name",
+    "company",
+    "posting_date",
+    "reference_number"
+  ],
+  "fields": [
+    {
+      "fieldname": "company",
+      "label": "Company",
+      "fieldtype": "Link",
+      "options": "Company",
+      "reqd": true,
+      "in_list_view": true,
+      "in_standard_filter": true
+    },
+    {
+      "fieldname": "posting_date",
+      "label": "Posting Date",
+      "fieldtype": "Date",
+      "reqd": true,
+      "in_list_view": true,
+      "in_standard_filter": true
+    },
+    {
+      "fieldname": "cash_bank_account",
+      "label": "Cash / Bank Account",
+      "fieldtype": "Link",
+      "options": "Account",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "received_from_account",
+      "label": "Received From Account",
+      "fieldtype": "Link",
+      "options": "Account",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "amount",
+      "label": "Amount",
+      "fieldtype": "Currency",
+      "precision": 2,
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "reference_number",
+      "label": "Reference Number",
+      "fieldtype": "Data",
+      "in_list_view": true
+    },
+    {
+      "fieldname": "remarks",
+      "label": "Remarks",
+      "fieldtype": "SmallText"
+    }
+  ]
+}
