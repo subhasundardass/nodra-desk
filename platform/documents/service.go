@@ -144,3 +144,25 @@ func (s *Service) MigrateNameSeries(ctx context.Context) error {
 	}
 	return s.repo.MigrateNameSeries(ctx)
 }
+
+
+// UpdateForDefinitionWithTransaction persists a document and invokes callback
+// with the active SQL transaction before the document update is written.
+func (s *Service) UpdateForDefinitionWithTransaction(
+	ctx context.Context,
+	definition metadata.Definition,
+	doc Document,
+	beforePersist func(*sql.Tx) error,
+) error {
+	if s == nil || s.repo == nil {
+		return ErrNotConfigured
+	}
+	if err := ValidateDocument(doc); err != nil {
+		return err
+	}
+	children, err := s.resolveChildDefinitions(definition)
+	if err != nil {
+		return err
+	}
+	return s.repo.UpdateWithTransaction(ctx, definition, doc, beforePersist, children)
+}
