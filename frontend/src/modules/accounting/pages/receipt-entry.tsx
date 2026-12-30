@@ -7,6 +7,7 @@ import {
   getApiErrorMessage,
   listDocuments,
   submitDocument,
+  updateDocument,
 } from "../../../api";
 import type { DocumentRecord } from "../../../api";
 import { WorkspaceHeader } from "../../../components/ui/workspace";
@@ -113,17 +114,20 @@ export function ReceiptEntryPage() {
     setBusy(true);
     setFeedback(null);
     try {
+      const values = {
+        company: selectedCompany,
+        posting_date: postingDate,
+        cash_bank_account: cashAccount,
+        received_from_account: receivedFrom,
+        amount: numericAmount,
+        reference_number: referenceNumber.trim(),
+        remarks: remarks.trim(),
+      };
       let name = documentName;
-      if (!name) {
-        name = await createDocument("ReceiptEntry", "", {
-          company: selectedCompany,
-          posting_date: postingDate,
-          cash_bank_account: cashAccount,
-          received_from_account: receivedFrom,
-          amount: numericAmount,
-          reference_number: referenceNumber.trim(),
-          remarks: remarks.trim(),
-        });
+      if (name) {
+        await updateDocument("ReceiptEntry", name, values);
+      } else {
+        name = await createDocument("ReceiptEntry", "", values);
         setDocumentName(name);
       }
       if (submit && !isSubmitted) {
@@ -168,14 +172,14 @@ export function ReceiptEntryPage() {
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block space-y-1.5">
                 <span className="text-xs font-medium text-[#444]">Company <span className="text-red-600">*</span></span>
-                <select className="erp-input h-9 w-full px-2 text-xs" value={selectedCompany} onChange={(event) => { setCompany(event.target.value); setCashAccount(""); setReceivedFrom(""); }} disabled={busy || Boolean(documentName)}>
+                <select className="erp-input h-9 w-full px-2 text-xs" value={selectedCompany} onChange={(event) => { setCompany(event.target.value); setCashAccount(""); setReceivedFrom(""); }} disabled={busy || isSubmitted}>
                   <option value="">Select company</option>
                   {companies.map((item) => <option key={item.name} value={item.name}>{String(item.values.company_name ?? item.name)}</option>)}
                 </select>
               </label>
               <label className="block space-y-1.5">
                 <span className="text-xs font-medium text-[#444]">Posting Date <span className="text-red-600">*</span></span>
-                <input className="erp-input h-9 w-full px-2 text-xs" type="date" value={postingDate} onChange={(event) => setPostingDate(event.target.value)} disabled={busy || Boolean(documentName)} />
+                <input className="erp-input h-9 w-full px-2 text-xs" type="date" value={postingDate} onChange={(event) => setPostingDate(event.target.value)} disabled={busy || isSubmitted} />
               </label>
             </div>
 
@@ -185,7 +189,7 @@ export function ReceiptEntryPage() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block space-y-1.5">
                   <span className="text-xs font-medium text-[#444]">Cash / Bank Account <span className="text-red-600">*</span></span>
-                  <select className="erp-input h-9 w-full px-2 text-xs" value={cashAccount} onChange={(event) => { setCashAccount(event.target.value); if (event.target.value === receivedFrom) setReceivedFrom(""); }} disabled={busy || Boolean(documentName)}>
+                  <select className="erp-input h-9 w-full px-2 text-xs" value={cashAccount} onChange={(event) => { setCashAccount(event.target.value); if (event.target.value === receivedFrom) setReceivedFrom(""); }} disabled={busy || isSubmitted}>
                     <option value="">Select cash or bank ledger</option>
                     {cashAccounts.map((account) => <option key={account.name} value={account.name}>{account.label} · {account.accountType}</option>)}
                   </select>
@@ -193,7 +197,7 @@ export function ReceiptEntryPage() {
                 </label>
                 <label className="block space-y-1.5">
                   <span className="text-xs font-medium text-[#444]">Received From Account <span className="text-red-600">*</span></span>
-                  <select className="erp-input h-9 w-full px-2 text-xs" value={receivedFrom} onChange={(event) => setReceivedFrom(event.target.value)} disabled={busy || Boolean(documentName)}>
+                  <select className="erp-input h-9 w-full px-2 text-xs" value={receivedFrom} onChange={(event) => setReceivedFrom(event.target.value)} disabled={busy || isSubmitted}>
                     <option value="">Select ledger account</option>
                     {availableReceivedAccounts.map((account) => <option key={account.name} value={account.name}>{account.label}</option>)}
                   </select>
@@ -204,17 +208,17 @@ export function ReceiptEntryPage() {
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block space-y-1.5">
                 <span className="text-xs font-medium text-[#444]">Amount <span className="text-red-600">*</span></span>
-                <input className="erp-input h-9 w-full px-2 text-xs tabular-nums" type="number" min="0.01" step="0.01" placeholder="0.00" value={amount} onChange={(event) => setAmount(event.target.value)} disabled={busy || Boolean(documentName)} />
+                <input className="erp-input h-9 w-full px-2 text-xs tabular-nums" type="number" min="0.01" step="0.01" placeholder="0.00" value={amount} onChange={(event) => setAmount(event.target.value)} disabled={busy || isSubmitted} />
               </label>
               <label className="block space-y-1.5">
                 <span className="text-xs font-medium text-[#444]">Reference Number</span>
-                <input className="erp-input h-9 w-full px-2 text-xs" value={referenceNumber} onChange={(event) => setReferenceNumber(event.target.value)} placeholder="Cheque / UTR / transaction reference" disabled={busy || Boolean(documentName)} />
+                <input className="erp-input h-9 w-full px-2 text-xs" value={referenceNumber} onChange={(event) => setReferenceNumber(event.target.value)} placeholder="Cheque / UTR / transaction reference" disabled={busy || isSubmitted} />
               </label>
             </div>
 
             <label className="block space-y-1.5">
               <span className="text-xs font-medium text-[#444]">Remarks</span>
-              <textarea className="erp-input min-h-20 w-full resize-y px-2 py-2 text-xs" value={remarks} onChange={(event) => setRemarks(event.target.value)} placeholder="Optional receipt details" disabled={busy || Boolean(documentName)} />
+              <textarea className="erp-input min-h-20 w-full resize-y px-2 py-2 text-xs" value={remarks} onChange={(event) => setRemarks(event.target.value)} placeholder="Optional receipt details" disabled={busy || isSubmitted} />
             </label>
 
             {cashAccount && receivedFrom && amount && Number(amount) > 0 ? (
@@ -242,7 +246,7 @@ export function ReceiptEntryPage() {
               <p className="text-[11px] text-[#777]">Only submitted receipts affect account balances.</p>
               <div className="flex items-center gap-2">
                 {documentName ? <button type="button" className="inline-flex h-9 items-center gap-1.5 rounded border border-[#d5d5d5] px-3 text-xs font-medium text-[#444] hover:bg-[#f5f5f5]" onClick={resetForm} disabled={busy}>New Receipt</button> : null}
-                {!documentName ? <button type="button" className="inline-flex h-9 items-center gap-1.5 rounded border border-[#d5d5d5] px-3 text-xs font-medium text-[#444] hover:bg-[#f5f5f5] disabled:opacity-50" onClick={() => void saveReceipt(false)} disabled={busy || !selectedCompany}>
+                {!isSubmitted ? <button type="button" className="inline-flex h-9 items-center gap-1.5 rounded border border-[#d5d5d5] px-3 text-xs font-medium text-[#444] hover:bg-[#f5f5f5] disabled:opacity-50" onClick={() => void saveReceipt(false)} disabled={busy || !selectedCompany}>
                   {busy ? <LoaderCircle size={14} className="animate-spin" /> : <Save size={14} />} Save Draft
                 </button> : null}
                 {!isSubmitted ? <button type="button" className="inline-flex h-9 items-center gap-1.5 rounded bg-[#242424] px-3 text-xs font-medium text-white hover:bg-[#444] disabled:opacity-50" onClick={() => void saveReceipt(true)} disabled={busy || !selectedCompany}>
