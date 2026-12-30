@@ -126,3 +126,37 @@ func TestRegisterHooksPostsOnlyAccountTransactions(t *testing.T) {
 		t.Fatalf("unrelated DocType should be ignored: %v", err)
 	}
 }
+
+
+func TestAccountingGuardsProtectLedgerAndPostedTransactions(t *testing.T) {
+	service, _ := newAccountingTestService(t)
+	registry := hooks.NewRegistry()
+	if err := service.RegisterHooks(registry); err != nil { t.Fatal(err) }
+
+	ledger := &documents.Document{DocType: accountLedgerEntryDocType, Name: "ALE-TEST", Values: map[string]any{}}
+	if err := registry.Run("before_create", ledger); err == nil {
+		t.Fatal("direct ledger creation should be blocked")
+	}
+	if err := registry.Run("before_update", ledger); err == nil {
+		t.Fatal("ledger updates should be blocked")
+	}
+	if err := registry.Run("before_delete", ledger); err == nil {
+		t.Fatal("ledger deletion should be blocked")
+	}
+
+	submitted := &documents.Document{DocType: accountTransactionDocType, DocStatus: int(documents.DocStatusSubmitted), Values: map[string]any{}}
+	if err := registry.Run("before_update", submitted); err == nil {
+		t.Fatal("submitted accounting transaction updates should be blocked")
+	}
+	if err := registry.Run("before_delete", submitted); err == nil {
+		t.Fatal("submitted accounting transaction deletion should be blocked")
+	}
+
+	draft := &documents.Document{DocType: accountTransactionDocType, DocStatus: int(documents.DocStatusDraft), Values: map[string]any{}}
+	if err := registry.Run("before_update", draft); err != nil {
+		t.Fatalf("draft accounting transaction should remain editable: %v", err)
+	}
+	if err := registry.Run("before_delete", draft); err != nil {
+		t.Fatalf("draft accounting transaction should remain deletable: %v", err)
+	}
+}
