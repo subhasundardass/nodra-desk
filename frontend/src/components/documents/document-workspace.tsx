@@ -19,7 +19,7 @@ import { DocumentList } from "./document-list";
 import { WorkspaceHeader, WorkspaceSection } from "../ui/workspace";
 
 const supportedFieldTypes = new Set<DocField["fieldtype"]>([
-  "Data", "SmallText", "Text", "Link", "Date", "Select", "Table",
+  "Data", "SmallText", "Text", "Link", "DynamicLink", "Date", "Select", "Table",
   "Int", "Float", "Currency", "Check", "Datetime", "JSON",
 ]);
 
@@ -29,7 +29,7 @@ function toDocField(field: DocTypeFieldDefinition): DocField {
     ? field.options.filter((item): item is string => typeof item === "string")
     : typeof field.options === "string" && field.fieldtype === "Select"
       ? field.options.split(/\r?\n/).map((item) => item.trim()).filter(Boolean)
-      : typeof field.options === "string" && (field.fieldtype === "Link" || field.fieldtype === "Table")
+      : typeof field.options === "string" && (field.fieldtype === "Link" || field.fieldtype === "DynamicLink" || field.fieldtype === "Table")
         ? field.options
         : undefined;
 
@@ -160,7 +160,15 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, initial
   }, [definition?.name, definitionQuery.data?.checksum, initialDocumentName]);
 
   function updateValue(fieldname: string, value: unknown) {
-    setValues((current) => ({ ...current, [fieldname]: value, ...(activeName === "Account" && fieldname === "company" ? { parent_account: "" } : {}) }));
+    setValues((current) => {
+      const next = { ...current, [fieldname]: value };
+      for (const dependentField of definition?.fields ?? []) {
+        if (dependentField.fieldtype !== "DynamicLink" || dependentField.options !== fieldname) continue;
+        next[dependentField.fieldname] = "";
+      }
+      if (activeName === "Account" && fieldname === "company") next.parent_account = "";
+      return next;
+    });
     setIsDirty(true);
     setFieldErrors((current) => {
       const next = { ...current };
@@ -631,6 +639,9 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, initial
                     <FieldRenderer
                       field={field}
                       value={values[field.fieldname]}
+                      linkTarget={field.fieldtype === "DynamicLink" && typeof field.options === "string"
+                        ? String(values[field.options] ?? "")
+                        : undefined}
                       onChange={(value) => updateValue(field.fieldname, value)}
                       disabled={readOnly || busy}
                       error={fieldErrors[field.fieldname]}
