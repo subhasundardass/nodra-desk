@@ -3,7 +3,7 @@ import { ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen, Search, Settings, S
 import {
   WorkspaceTabs,
   type WorkspaceTab,
-} from "../../../components/layout/workspace-tabs";
+} from "../../components/layout/workspace-tabs";
 import { AppFooter } from "../../components/layout/app-footer";
 import { GlobalCommandWindow, type GlobalCommandItem } from "../../components/command/global-command-window";
 import { GlobalKeyboardNavigation } from "../../components/keyboard/global-keyboard-navigation";
