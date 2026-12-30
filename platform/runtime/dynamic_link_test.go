@@ -14,7 +14,7 @@ func TestRuntimeValidateDynamicLinkRequiresTargetDocType(t *testing.T) {
 	field := metadata.Field{
 		Fieldname: "party",
 		Label: "Party",
-		Fieldtype: "Dynamic Link",
+		Fieldtype: "DynamicLink",
 		Options: "party_type",
 	}
 	err := runtime.validateFieldValue(
@@ -34,7 +34,7 @@ func TestRuntimeValidateDynamicLinkRequiresSelectedTarget(t *testing.T) {
 	field := metadata.Field{
 		Fieldname: "party",
 		Label: "Party",
-		Fieldtype: "Dynamic Link",
+		Fieldtype: "DynamicLink",
 		Options: "party_type",
 	}
 	err := runtime.validateFieldValue(
