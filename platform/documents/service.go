@@ -2,6 +2,7 @@ package documents
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 
 	"github.com/incurl/nodra-desk/platform/metadata"
