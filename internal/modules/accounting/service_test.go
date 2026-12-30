@@ -178,3 +178,32 @@ func TestPostingFailureRollsBackPartialLedgerWrites(t *testing.T) {
 	if err := db.QueryRow("SELECT COUNT(*) FROM tbl_accountledgerentry").Scan(&count); err != nil { t.Fatal(err) }
 	if count != 0 { t.Fatalf("partial ledger entries remained after rollback: %d", count) }
 }
+
+
+func TestReverseHandlesNullRemarks(t *testing.T) {
+	ctx := context.Background()
+	service, db := newAccountingTestService(t)
+	doc := transactionDocument()
+	doc.Values["remarks"] = ""
+	for _, row := range doc.Values["items"].([]any) {
+		row.(map[string]any)["description"] = ""
+	}
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil { t.Fatal(err) }
+	if err := service.post(ctx, tx, doc); err != nil { tx.Rollback(); t.Fatalf("post: %v", err) }
+	if err := tx.Commit(); err != nil { t.Fatal(err) }
+
+	tx, err = db.BeginTx(ctx, nil)
+	if err != nil { t.Fatal(err) }
+	if err := service.reverse(ctx, tx, doc); err != nil { tx.Rollback(); t.Fatalf("reverse entries with NULL remarks: %v", err) }
+	if err := tx.Commit(); err != nil { t.Fatal(err) }
+}
+
+func TestMinorValueRejectsMoreThanTwoDecimalPlaces(t *testing.T) {
+	if _, err := minorValue("12.345"); err == nil {
+		t.Fatal("expected precision validation error")
+	}
+	got, err := minorValue("12.34")
+	if err != nil { t.Fatal(err) }
+	if got != 1234 { t.Fatalf("minor value = %d, want 1234", got) }
+}
