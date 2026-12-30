@@ -176,10 +176,16 @@ func (p *Planner) Plan(
 		plan.Executable = false
 	}
 
-	plan.Operations = append(
-		plan.Operations,
-		p.planIndexes(desired, *existing)...,
-	)
+	indexOperations := p.planIndexes(desired, *existing)
+	for i := range indexOperations {
+		operation := &indexOperations[i]
+		if operation.Kind == OperationCreateIndex && operation.IndexDef != nil && operation.IndexDef.Unique {
+			operation.Breaking = true
+			operation.Reason = "adding a unique index can reject existing duplicate values"
+			plan.Breaking = true
+		}
+	}
+	plan.Operations = append(plan.Operations, indexOperations...)
 
 	sortOperations(plan.Operations)
 	return plan, nil
