@@ -40,6 +40,7 @@ type Field struct {
 	Fieldname        string `json:"fieldname"`
 	Label            string `json:"label"`
 	Fieldtype        string `json:"fieldtype"`
+	Unique           bool   `json:"unique,omitempty"`
 	Options          any    `json:"options,omitempty"`
 	Required         bool   `json:"reqd,omitempty"`
 	ReadOnly         bool   `json:"read_only,omitempty"`
@@ -282,6 +283,9 @@ func (d Definition) Validate() error {
 		fieldTypes[field.Fieldname] = field.Fieldtype
 		if supported && info.Kind == FieldTypeChildTable && field.Fieldtype != "Table" {
 			add(path+".fieldtype", "custom child-table types are not supported by the current storage engine")
+		}
+		if field.Unique && supported && info.Kind == FieldTypeChildTable {
+			add(path+".unique", "unique constraints are supported only on scalar or relation fields")
 		}
 
 		switch field.Fieldtype {
