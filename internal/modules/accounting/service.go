@@ -17,6 +17,7 @@ import (
 
 const (
 	accountTransactionDocType = "AccountTransaction"
+	receiptEntryDocType      = "ReceiptEntry"
 	accountLedgerEntryDocType = "AccountLedgerEntry"
 	accountTable               = "tbl_account"
 	ledgerTable                = "tbl_accountledgerentry"
@@ -89,7 +90,7 @@ func (s *Service) protectUpdates(value any) error {
 	if doc.DocType == accountLedgerEntryDocType {
 		return errors.New("AccountLedgerEntry is append-only and cannot be modified")
 	}
-	if doc.DocType == accountTransactionDocType && doc.DocStatus != documents.DocStatusDraft {
+	if (doc.DocType == accountTransactionDocType || doc.DocType == receiptEntryDocType) && doc.DocStatus != documents.DocStatusDraft {
 		return errors.New("submitted or cancelled accounting transactions cannot be modified")
 	}
 	return nil
@@ -103,7 +104,7 @@ func (s *Service) protectDeletes(value any) error {
 	if doc.DocType == accountLedgerEntryDocType {
 		return errors.New("AccountLedgerEntry is append-only and cannot be deleted")
 	}
-	if doc.DocType == accountTransactionDocType && doc.DocStatus != documents.DocStatusDraft {
+	if (doc.DocType == accountTransactionDocType || doc.DocType == receiptEntryDocType) && doc.DocStatus != documents.DocStatusDraft {
 		return errors.New("submitted or cancelled accounting transactions cannot be deleted")
 	}
 	return nil
@@ -117,10 +118,14 @@ func (s *Service) beforeSubmit(ctx context.Context, tx *sql.Tx, value any) error
 	if doc.DocType == accountLedgerEntryDocType {
 		return errors.New("AccountLedgerEntry is system-managed and cannot be submitted directly")
 	}
-	if doc.DocType != accountTransactionDocType {
+	switch doc.DocType {
+	case accountTransactionDocType:
+		return s.post(ctx, tx, doc)
+	case receiptEntryDocType:
+		return s.postReceipt(ctx, tx, doc)
+	default:
 		return nil
 	}
-	return s.post(ctx, tx, doc)
 }
 
 func (s *Service) beforeCancel(ctx context.Context, tx *sql.Tx, value any) error {
@@ -131,10 +136,14 @@ func (s *Service) beforeCancel(ctx context.Context, tx *sql.Tx, value any) error
 	if doc.DocType == accountLedgerEntryDocType {
 		return errors.New("AccountLedgerEntry is system-managed and cannot be cancelled directly")
 	}
-	if doc.DocType != accountTransactionDocType {
+	switch doc.DocType {
+	case accountTransactionDocType:
+		return s.reverse(ctx, tx, doc)
+	case receiptEntryDocType:
+		return s.reverseVoucher(ctx, tx, doc, receiptEntryDocType)
+	default:
 		return nil
 	}
-	return s.reverse(ctx, tx, doc)
 }
 
 type transactionLine struct {
@@ -222,11 +231,15 @@ func (s *Service) post(ctx context.Context, tx *sql.Tx, doc *documents.Document)
 }
 
 func (s *Service) reverse(ctx context.Context, tx *sql.Tx, doc *documents.Document) error {
+	return s.reverseVoucher(ctx, tx, doc, accountTransactionDocType)
+}
+
+func (s *Service) reverseVoucher(ctx context.Context, tx *sql.Tx, doc *documents.Document, voucherType string) error {
 	rows, err := tx.QueryContext(ctx,
 		"SELECT name, company, account, posting_date, voucher_detail_no, debit, credit, remarks FROM "+ledgerTable+
 			" WHERE voucher_type = "+s.placeholder(1)+" AND voucher_no = "+s.placeholder(2)+" AND is_reversal = "+s.falseLiteral()+
 			" ORDER BY voucher_detail_no",
-		accountTransactionDocType, doc.Name,
+		voucherType, doc.Name,
 	)
 	if err != nil {
 		return fmt.Errorf("load original account ledger entries: %w", err)
@@ -272,7 +285,7 @@ func (s *Service) reverse(ctx context.Context, tx *sql.Tx, doc *documents.Docume
 	var reversed int
 	if err := tx.QueryRowContext(ctx,
 		"SELECT COUNT(*) FROM "+ledgerTable+" WHERE voucher_type = "+s.placeholder(1)+" AND voucher_no = "+s.placeholder(2)+" AND is_reversal = "+s.trueLiteral(),
-		accountTransactionDocType, doc.Name,
+		voucherType, doc.Name,
 	).Scan(&reversed); err != nil {
 		return fmt.Errorf("check existing reversal entries: %w", err)
 	}
@@ -293,6 +306,75 @@ func (s *Service) reverse(ctx context.Context, tx *sql.Tx, doc *documents.Docume
 			remarks: "Reversal of " + original.name,
 		}); err != nil {
 			return fmt.Errorf("reverse account ledger entry %q: %w", original.name, err)
+		}
+	}
+	return nil
+}
+
+func (s *Service) postReceipt(ctx context.Context, tx *sql.Tx, doc *documents.Document) error {
+	company, ok := doc.Values["company"].(string)
+	if !ok || strings.TrimSpace(company) == "" {
+		return errors.New("receipt company is required")
+	}
+	postingDate, err := dateValue(doc.Values["posting_date"])
+	if err != nil {
+		return fmt.Errorf("receipt posting date: %w", err)
+	}
+	cashAccount, _ := doc.Values["cash_bank_account"].(string)
+	cashAccount = strings.TrimSpace(cashAccount)
+	receivedFrom, _ := doc.Values["received_from_account"].(string)
+	receivedFrom = strings.TrimSpace(receivedFrom)
+	if cashAccount == "" || receivedFrom == "" {
+		return errors.New("cash/bank account and received-from account are required")
+	}
+	if cashAccount == receivedFrom {
+		return errors.New("cash/bank account and received-from account must be different")
+	}
+	amount, err := minorValue(doc.Values["amount"])
+	if err != nil {
+		return fmt.Errorf("receipt amount: %w", err)
+	}
+	if amount <= 0 {
+		return errors.New("receipt amount must be greater than zero")
+	}
+	if err := s.validateAccount(ctx, tx, company, cashAccount); err != nil {
+		return fmt.Errorf("cash/bank account: %w", err)
+	}
+	var accountType string
+	if err := tx.QueryRowContext(ctx,
+		"SELECT account_type FROM "+accountTable+" WHERE name = "+s.placeholder(1), cashAccount,
+	).Scan(&accountType); err != nil {
+		return fmt.Errorf("load cash/bank account type: %w", err)
+	}
+	if accountType != "Cash" && accountType != "Bank" {
+		return fmt.Errorf("account %q must have Account Type Cash or Bank", cashAccount)
+	}
+	if err := s.validateAccount(ctx, tx, company, receivedFrom); err != nil {
+		return fmt.Errorf("received-from account: %w", err)
+	}
+	var existing int
+	if err := tx.QueryRowContext(ctx,
+		"SELECT COUNT(*) FROM "+ledgerTable+" WHERE voucher_type = "+s.placeholder(1)+" AND voucher_no = "+s.placeholder(2)+" AND is_reversal = "+s.falseLiteral(),
+		receiptEntryDocType, doc.Name,
+	).Scan(&existing); err != nil {
+		return fmt.Errorf("check existing receipt ledger entries: %w", err)
+	}
+	if existing != 0 {
+		return fmt.Errorf("account ledger entries already exist for %s %q", receiptEntryDocType, doc.Name)
+	}
+	remarks, _ := doc.Values["remarks"].(string)
+	lines := []ledgerInsert{
+		{owner: doc.Owner, company: company, account: cashAccount, postingDate: postingDate, voucherType: receiptEntryDocType, voucherNo: doc.Name, detailNo: 1, debit: amount, remarks: remarks},
+		{owner: doc.Owner, company: company, account: receivedFrom, postingDate: postingDate, voucherType: receiptEntryDocType, voucherNo: doc.Name, detailNo: 2, credit: amount, remarks: remarks},
+	}
+	for i := range lines {
+		name, err := s.nextLedgerName(ctx, tx)
+		if err != nil {
+			return err
+		}
+		lines[i].name = name
+		if err := s.insertLedgerEntry(ctx, tx, lines[i]); err != nil {
+			return fmt.Errorf("post receipt ledger line %d: %w", i+1, err)
 		}
 	}
 	return nil
