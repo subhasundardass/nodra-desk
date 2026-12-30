@@ -1,0 +1,94 @@
+{
+  "name": "AccountLedgerEntry",
+  "module": "Accounting",
+  "description": "Append-only physical ledger entries created by submitted accounting vouchers and their reversals.",
+  "naming_rule": "series",
+  "naming_series": "ALE-YY-########",
+  "title_field": "name",
+  "search_fields": [
+    "name",
+    "company",
+    "account",
+    "voucher_type",
+    "voucher_no"
+  ],
+  "fields": [
+    {
+      "fieldname": "company",
+      "label": "Company",
+      "fieldtype": "Link",
+      "options": "Company",
+      "reqd": true,
+      "in_standard_filter": true
+    },
+    {
+      "fieldname": "account",
+      "label": "Account",
+      "fieldtype": "Link",
+      "options": "Account",
+      "reqd": true,
+      "in_standard_filter": true
+    },
+    {
+      "fieldname": "posting_date",
+      "label": "Posting Date",
+      "fieldtype": "Date",
+      "reqd": true,
+      "in_standard_filter": true
+    },
+    {
+      "fieldname": "voucher_type",
+      "label": "Voucher Type",
+      "fieldtype": "Data",
+      "reqd": true,
+      "in_standard_filter": true
+    },
+    {
+      "fieldname": "voucher_no",
+      "label": "Voucher No",
+      "fieldtype": "Data",
+      "reqd": true,
+      "in_standard_filter": true
+    },
+    {
+      "fieldname": "voucher_detail_no",
+      "label": "Voucher Detail No",
+      "fieldtype": "Int",
+      "reqd": true
+    },
+    {
+      "fieldname": "debit",
+      "label": "Debit",
+      "fieldtype": "Currency",
+      "precision": 2,
+      "reqd": true,
+      "default": 0
+    },
+    {
+      "fieldname": "credit",
+      "label": "Credit",
+      "fieldtype": "Currency",
+      "precision": 2,
+      "reqd": true,
+      "default": 0
+    },
+    {
+      "fieldname": "is_reversal",
+      "label": "Is Reversal",
+      "fieldtype": "Check",
+      "default": false,
+      "in_standard_filter": true
+    },
+    {
+      "fieldname": "reversal_of",
+      "label": "Reversal Of",
+      "fieldtype": "Link",
+      "options": "AccountLedgerEntry"
+    },
+    {
+      "fieldname": "remarks",
+      "label": "Remarks",
+      "fieldtype": "Data"
+    }
+  ]
+}
