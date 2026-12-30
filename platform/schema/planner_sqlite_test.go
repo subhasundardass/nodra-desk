@@ -122,3 +122,31 @@ func TestPlannerKeepsRealSQLiteChangesAndPostgresTypeChangesVisible(t *testing.T
 		t.Fatal("different string defaults must remain different")
 	}
 }
+
+func TestPlannerRequiresBreakingApprovalForNewUniqueIndex(t *testing.T) {
+	existing := TableSchema{
+		Name: "tbl_company",
+		Columns: []ColumnSchema{
+			{Name: "id", DataType: TypeInteger, PrimaryKey: true},
+			{Name: "gstin", DataType: TypeText, Nullable: false},
+		},
+	}
+	desired := existing
+	desired.Indexes = []IndexSchema{
+		{Name: "idx_tbl_company_gstin", Columns: []string{"gstin"}, Unique: true},
+	}
+
+	plan, err := NewPlanner().Plan(desired, &existing)
+	if err != nil {
+		t.Fatalf("plan unique index: %v", err)
+	}
+	if !plan.Breaking {
+		t.Fatal("adding a unique index to an existing table must require breaking approval")
+	}
+	if !plan.Executable {
+		t.Fatal("unique index creation should remain executable after approval")
+	}
+	if len(plan.Operations) != 1 || plan.Operations[0].Kind != OperationCreateIndex || !plan.Operations[0].Breaking {
+		t.Fatalf("operations = %#v, want one breaking create-index operation", plan.Operations)
+	}
+}
