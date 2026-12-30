@@ -19,6 +19,7 @@ export function FieldRenderer(props: FieldRendererProps) {
     case "SmallText": return <SmallTextField {...props} />;
     case "Text": return <TextField {...props} />;
     case "Link": return <LinkField {...props} />;
+    case "DynamicLink": return <LinkField {...props} />;
     case "Date": return <DateField {...props} />;
     case "Datetime": return <DatetimeField {...props} />;
     case "Select": return <SelectField {...props} />;
