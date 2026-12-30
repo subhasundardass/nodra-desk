@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/incurl/nodra-desk/platform/metadata"
 	_ "modernc.org/sqlite"
 )
 
