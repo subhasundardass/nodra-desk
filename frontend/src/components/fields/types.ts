@@ -3,7 +3,7 @@ import type { LinkOption } from "../ui/link-field";
 export type { DocTypeFieldDefinition } from "../../api/types";
 
 export type DocFieldType =
-  | "Data" | "SmallText" | "Text" | "Link" | "Date" | "Select" | "Table"
+  | "Data" | "SmallText" | "Text" | "Link" | "DynamicLink" | "Date" | "Select" | "Table"
   | "Int" | "Float" | "Currency" | "Check" | "Datetime" | "JSON" | "Unsupported";
 
 export interface DocField {
@@ -34,6 +34,7 @@ export interface FieldInputProps {
   readOnly?: boolean;
   error?: string;
   linkOptions?: LinkOption[];
+  linkTarget?: string;
   linkSearch?: (doctype: string, query: string, limit: number) => Promise<LinkOption[]>;
 }
 
