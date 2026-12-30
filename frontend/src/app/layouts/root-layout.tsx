@@ -4,9 +4,9 @@ import {
   WorkspaceTabs,
   type WorkspaceTab,
 } from "../../components/layout/workspace-tabs";
-import { AppFooter } from "../components/layout/app-footer";
-import { GlobalCommandWindow, type GlobalCommandItem } from "../components/command/global-command-window";
-import { GlobalKeyboardNavigation } from "../components/keyboard/global-keyboard-navigation";
+import { AppFooter } from "../../components/layout/app-footer";
+import { GlobalCommandWindow, type GlobalCommandItem } from "../../components/command/global-command-window";
+import { GlobalKeyboardNavigation } from "../../components/keyboard/global-keyboard-navigation";
 import { clearSession, readSession, saveSession } from "../../auth/session";
 import { getCurrentSession, logout } from "../../api/auth";
 import {
@@ -16,7 +16,7 @@ import {
   useNavigate,
 } from "@tanstack/react-router";
 
-import { TreeMenu, type TreeMenuItem } from "../components/ui/tree-menu";
+import { TreeMenu, type TreeMenuItem } from "../../components/ui/tree-menu";
 import {
   findActiveNavigation,
   navigationDefinition,
