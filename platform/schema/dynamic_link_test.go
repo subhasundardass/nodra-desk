@@ -12,7 +12,7 @@ func TestMapperMapsDynamicLinkAsIndexedTextColumn(t *testing.T) {
 		Module: "Testing",
 		Fields: []metadata.Field{
 			{Fieldname: "party_type", Label: "Party Type", Fieldtype: "Select", Options: []string{"Buyer", "Broker"}},
-			{Fieldname: "party", Label: "Party", Fieldtype: "Dynamic Link", Options: "party_type"},
+			{Fieldname: "party", Label: "Party", Fieldtype: "DynamicLink", Options: "party_type"},
 		},
 	}
 	result, err := NewMapper().Map(definition)
