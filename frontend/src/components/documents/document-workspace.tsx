@@ -440,7 +440,7 @@ export function DocumentWorkspace({ initialDocType, initialDocumentName, initial
       } else {
         await deleteDocument(activeName, name);
         void queryClient.invalidateQueries({ queryKey: ["documents", activeName] });
-        setValues(initialValues(definition?.fields ?? []));
+        setValues(initialValues(definition?.fields ?? [], initialFieldOverrides));
         setDocumentName(definition?.is_single ? definition.name : "");
         setDocStatus(0);
         setIsExisting(false);
