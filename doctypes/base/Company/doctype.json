@@ -1,0 +1,95 @@
+{
+  "name": "Company",
+  "module": "Base",
+  "description": "Legal company master. Each Company record represents one GST registration.",
+  "title_field": "company_name",
+  "search_fields": [
+    "name",
+    "company_name",
+    "legal_name",
+    "gstin"
+  ],
+  "fields": [
+    {
+      "fieldname": "company_name",
+      "label": "Company Name",
+      "fieldtype": "Data",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "abbreviation",
+      "label": "Abbreviation",
+      "fieldtype": "Data",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "legal_name",
+      "label": "Legal Name",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "gstin",
+      "label": "GSTIN",
+      "fieldtype": "Data",
+      "reqd": true,
+      "unique": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "pan",
+      "label": "PAN",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "address",
+      "label": "Registered Address",
+      "fieldtype": "SmallText"
+    },
+    {
+      "fieldname": "city",
+      "label": "City",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "state",
+      "label": "State",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "pincode",
+      "label": "PIN Code",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "country",
+      "label": "Country",
+      "fieldtype": "Data",
+      "default": "India"
+    },
+    {
+      "fieldname": "email",
+      "label": "Email",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "phone",
+      "label": "Phone",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "default_currency",
+      "label": "Default Currency",
+      "fieldtype": "Data",
+      "default": "INR"
+    },
+    {
+      "fieldname": "is_active",
+      "label": "Active",
+      "fieldtype": "Check",
+      "default": true,
+      "in_list_view": true
+    }
+  ]
+}
