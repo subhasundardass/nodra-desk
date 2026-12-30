@@ -111,7 +111,13 @@ func (s *Service) protectDeletes(value any) error {
 
 func (s *Service) beforeSubmit(ctx context.Context, tx *sql.Tx, value any) error {
 	doc, ok := value.(*documents.Document)
-	if !ok || doc == nil || doc.DocType != accountTransactionDocType {
+	if !ok || doc == nil {
+		return nil
+	}
+	if doc.DocType == accountLedgerEntryDocType {
+		return errors.New("AccountLedgerEntry is system-managed and cannot be submitted directly")
+	}
+	if doc.DocType != accountTransactionDocType {
 		return nil
 	}
 	return s.post(ctx, tx, doc)
@@ -119,7 +125,13 @@ func (s *Service) beforeSubmit(ctx context.Context, tx *sql.Tx, value any) error
 
 func (s *Service) beforeCancel(ctx context.Context, tx *sql.Tx, value any) error {
 	doc, ok := value.(*documents.Document)
-	if !ok || doc == nil || doc.DocType != accountTransactionDocType {
+	if !ok || doc == nil {
+		return nil
+	}
+	if doc.DocType == accountLedgerEntryDocType {
+		return errors.New("AccountLedgerEntry is system-managed and cannot be cancelled directly")
+	}
+	if doc.DocType != accountTransactionDocType {
 		return nil
 	}
 	return s.reverse(ctx, tx, doc)
