@@ -1137,3 +1137,53 @@ func TestRuntimePassesPersistedRolePermissionsToMethodHandler(t *testing.T) {
 		t.Fatalf("handler permission grant = %#v", result)
 	}
 }
+
+
+func TestRuntimeSubmitRollsBackWhenTransactionalHookFails(t *testing.T) {
+	runtime, repository := newTestRuntime(t)
+	document := documents.NewDocument("TestDocument", map[string]any{"title": "Atomic submit"})
+	document.Name = "TEST-SUBMIT-ROLLBACK"
+	saveTestDocument(t, repository, document)
+
+	if err := runtime.hooks.RegisterTransactional("before_submit", func(ctx context.Context, tx *sql.Tx, value any) error {
+		_, err := tx.ExecContext(ctx, "INSERT INTO table_that_does_not_exist(value) VALUES (?)", "force rollback")
+		return err
+	}); err != nil {
+		t.Fatalf("register transactional hook: %v", err)
+	}
+
+	err := runtime.Submit(context.Background(), Request{
+		Resource: "TestDocument", Method: "submit", Role: "Administrator", Document: document.Name,
+	})
+	if err == nil {
+		t.Fatal("expected transactional hook failure")
+	}
+	if got := getTestDocument(t, repository, document.Name).DocStatus; got != documents.DocStatusDraft {
+		t.Fatalf("document status = %d, want draft after rollback", got)
+	}
+}
+
+func TestRuntimeCancelRollsBackWhenTransactionalHookFails(t *testing.T) {
+	runtime, repository := newTestRuntime(t)
+	document := documents.NewDocument("TestDocument", map[string]any{"title": "Atomic cancel"})
+	document.Name = "TEST-CANCEL-ROLLBACK"
+	document.DocStatus = documents.DocStatusSubmitted
+	saveTestDocument(t, repository, document)
+
+	if err := runtime.hooks.RegisterTransactional("before_cancel", func(ctx context.Context, tx *sql.Tx, value any) error {
+		_, err := tx.ExecContext(ctx, "INSERT INTO table_that_does_not_exist(value) VALUES (?)", "force rollback")
+		return err
+	}); err != nil {
+		t.Fatalf("register transactional hook: %v", err)
+	}
+
+	err := runtime.Cancel(context.Background(), Request{
+		Resource: "TestDocument", Method: "cancel", Role: "Administrator", Document: document.Name,
+	})
+	if err == nil {
+		t.Fatal("expected transactional hook failure")
+	}
+	if got := getTestDocument(t, repository, document.Name).DocStatus; got != documents.DocStatusSubmitted {
+		t.Fatalf("document status = %d, want submitted after rollback", got)
+	}
+}
