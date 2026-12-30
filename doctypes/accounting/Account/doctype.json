@@ -1,0 +1,95 @@
+{
+  "name": "Account",
+  "module": "Accounting",
+  "description": "Company-wise chart of accounts with hierarchical group and ledger accounts.",
+  "naming_rule": "series",
+  "naming_series": "ACC-#####",
+  "is_tree": true,
+  "title_field": "account_name",
+  "search_fields": [
+    "name",
+    "account_name",
+    "account_number",
+    "company"
+  ],
+  "fields": [
+    {
+      "fieldname": "company",
+      "label": "Company",
+      "fieldtype": "Link",
+      "options": "Company",
+      "reqd": true,
+      "in_list_view": true,
+      "in_standard_filter": true
+    },
+    {
+      "fieldname": "account_name",
+      "label": "Account Name",
+      "fieldtype": "Data",
+      "reqd": true,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "account_number",
+      "label": "Account Number",
+      "fieldtype": "Data",
+      "in_list_view": true
+    },
+    {
+      "fieldname": "parent_account",
+      "label": "Parent Account",
+      "fieldtype": "Link",
+      "options": "Account",
+      "in_list_view": true
+    },
+    {
+      "fieldname": "is_group",
+      "label": "Is Group",
+      "fieldtype": "Check",
+      "default": false,
+      "in_list_view": true
+    },
+    {
+      "fieldname": "root_type",
+      "label": "Root Type",
+      "fieldtype": "Select",
+      "options": [
+        "Asset",
+        "Liability",
+        "Equity",
+        "Income",
+        "Expense"
+      ],
+      "reqd": true,
+      "in_list_view": true,
+      "in_standard_filter": true
+    },
+    {
+      "fieldname": "account_type",
+      "label": "Account Type",
+      "fieldtype": "Select",
+      "options": [
+        "Bank",
+        "Cash",
+        "Receivable",
+        "Payable",
+        "Stock",
+        "Tax",
+        "Fixed Asset",
+        "Equity",
+        "Income",
+        "Expense",
+        "Cost of Goods Sold",
+        "Depreciation",
+        "Other"
+      ]
+    },
+    {
+      "fieldname": "is_active",
+      "label": "Active",
+      "fieldtype": "Check",
+      "default": true,
+      "in_list_view": true
+    }
+  ]
+}
