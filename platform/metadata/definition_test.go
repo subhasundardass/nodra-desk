@@ -270,3 +270,31 @@ func TestHashNamingMetadataValidates(t *testing.T) {
 		t.Fatalf("hash naming definition rejected: %v", err)
 	}
 }
+
+func TestUniqueFieldMetadataValidatesAndRoundTrips(t *testing.T) {
+	var definition Definition
+	body := []byte("{\"name\":\"Company\",\"module\":\"Base\",\"fields\":[{\"fieldname\":\"gstin\",\"label\":\"GSTIN\",\"fieldtype\":\"Data\",\"reqd\":true,\"unique\":true}]}")
+	if err := json.Unmarshal(body, &definition); err != nil {
+		t.Fatal(err)
+	}
+	if err := definition.Validate(); err != nil {
+		t.Fatalf("unique scalar field should validate: %v", err)
+	}
+	encoded, err := json.Marshal(definition)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var decoded Definition
+	if err := json.Unmarshal(encoded, &decoded); err != nil {
+		t.Fatal(err)
+	}
+	if len(decoded.Fields) != 1 || !decoded.Fields[0].Unique {
+		t.Fatal("unique metadata was not preserved through JSON round-trip")
+	}
+
+	definition.Fields[0].Fieldtype = "Table"
+	definition.Fields[0].Options = "CompanyItem"
+	if err := definition.Validate(); err == nil || !strings.Contains(err.Error(), ".unique") {
+		t.Fatalf("unique Table field error = %v, want unique field type validation", err)
+	}
+}
