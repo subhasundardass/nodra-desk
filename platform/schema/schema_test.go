@@ -541,3 +541,23 @@ func TestMapperMapsUniqueFieldToUniqueIndex(t *testing.T) {
 		t.Fatal("expected a unique index for GSTIN")
 	}
 }
+
+func TestPostgresUniqueFieldIndexSQL(t *testing.T) {
+	dialect, err := NewDialect(DialectPostgres)
+	if err != nil {
+		t.Fatalf("create PostgreSQL dialect: %v", err)
+	}
+	executor := NewExecutor(nil, dialect)
+	query, err := executor.createIndexSQL("tbl_company", IndexSchema{
+		Name: "idx_tbl_company_gstin",
+		Columns: []string{"gstin"},
+		Unique: true,
+	})
+	if err != nil {
+		t.Fatalf("build unique index SQL: %v", err)
+	}
+	want := `CREATE UNIQUE INDEX "idx_tbl_company_gstin" ON "tbl_company" ("gstin")`
+	if query != want {
+		t.Fatalf("unique index SQL = %q, want %q", query, want)
+	}
+}
