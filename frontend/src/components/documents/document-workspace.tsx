@@ -8,7 +8,7 @@ import {
 
 import {
   ApiError, cancelDocument, createDocument, deleteDocument, getApiErrorMessage, getDocument,
-  getDocType, listDocTypes, searchLinkOptions, submitDocument, updateDocument,
+  getDocType, listDocTypes, listDocuments, searchLinkOptions, submitDocument, updateDocument,
 } from "../../api";
 import type { DocTypeFieldDefinition, LinkOption } from "../../api";
 import { FieldRenderer, type DocField } from "../fields";
