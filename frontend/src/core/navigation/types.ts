@@ -15,7 +15,8 @@ export type AppRoute =
   | "/doctype-detail"
   | "/admin/users"
   | "/admin/roles"
-  | "/admin/audit";
+  | "/admin/audit"
+  | "/accounting";
 
 export interface NavigationDefinition {
   id: string;
