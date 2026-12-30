@@ -17,7 +17,7 @@ func newAccountingTestService(t *testing.T) (*Service, *sql.DB) {
 	db.SetMaxOpenConns(1)
 	_, err = db.Exec(`
 		CREATE TABLE name_series (doctype TEXT NOT NULL, series_key TEXT NOT NULL, current_value BIGINT NOT NULL, PRIMARY KEY(doctype, series_key));
-		CREATE TABLE tbl_account (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, company TEXT NOT NULL, is_group BOOLEAN NOT NULL, is_active BOOLEAN NOT NULL);
+		CREATE TABLE tbl_account (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, company TEXT NOT NULL, is_group BOOLEAN NOT NULL, is_active BOOLEAN NOT NULL, account_type TEXT);
 		CREATE TABLE tbl_accountledgerentry (
 			id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, owner TEXT,
 			created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, revision INTEGER NOT NULL,
@@ -26,10 +26,10 @@ func newAccountingTestService(t *testing.T) (*Service, *sql.DB) {
 			debit NUMERIC NOT NULL, credit NUMERIC NOT NULL, is_reversal BOOLEAN NOT NULL,
 			reversal_of TEXT, remarks TEXT
 		);
-		INSERT INTO tbl_account(name, company, is_group, is_active) VALUES
-			('CASH', 'COMP-1', 0, 1), ('SALES', 'COMP-1', 0, 1),
-			('GROUP', 'COMP-1', 1, 1), ('INACTIVE', 'COMP-1', 0, 0),
-			('OTHER', 'COMP-2', 0, 1);
+		INSERT INTO tbl_account(name, company, is_group, is_active, account_type) VALUES
+			('CASH', 'COMP-1', 0, 1, 'Cash'), ('BANK', 'COMP-1', 0, 1, 'Bank'),
+			('SALES', 'COMP-1', 0, 1, 'Income'), ('GROUP', 'COMP-1', 1, 1, 'Cash'),
+			('INACTIVE', 'COMP-1', 0, 0, 'Cash'), ('OTHER', 'COMP-2', 0, 1, 'Cash');
 	`)
 	if err != nil { db.Close(); t.Fatal(err) }
 	service, err := NewService(db, "sqlite")
@@ -206,4 +206,103 @@ func TestMinorValueRejectsMoreThanTwoDecimalPlaces(t *testing.T) {
 	got, err := minorValue("12.34")
 	if err != nil { t.Fatal(err) }
 	if got != 1234 { t.Fatalf("minor value = %d, want 1234", got) }
+}
+
+
+func receiptDocument() *documents.Document {
+	return &documents.Document{
+		Name: "RCP-26-00001", DocType: receiptEntryDocType, Owner: "admin",
+		Values: map[string]any{
+			"company": "COMP-1",
+			"posting_date": "2026-12-30",
+			"cash_bank_account": "CASH",
+			"received_from_account": "SALES",
+			"amount": float64(250.75),
+			"reference_number": "BANK-REF-1",
+			"remarks": "Receipt test",
+		},
+	}
+}
+
+func TestPostAndReverseReceiptEntry(t *testing.T) {
+	ctx := context.Background()
+	service, db := newAccountingTestService(t)
+	doc := receiptDocument()
+
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil { t.Fatal(err) }
+	if err := service.postReceipt(ctx, tx, doc); err != nil { tx.Rollback(); t.Fatalf("post receipt: %v", err) }
+	if err := tx.Commit(); err != nil { t.Fatal(err) }
+
+	var debit, credit int64
+	if err := db.QueryRow("SELECT COUNT(*) FROM tbl_accountledgerentry WHERE voucher_type = ? AND voucher_no = ? AND is_reversal = 0 AND debit = 250.75 AND credit = 0", receiptEntryDocType, doc.Name).Scan(&debit); err != nil { t.Fatal(err) }
+	if debit != 1 { t.Fatalf("cash debit entries = %d, want 1", debit) }
+	if err := db.QueryRow("SELECT COUNT(*) FROM tbl_accountledgerentry WHERE voucher_type = ? AND voucher_no = ? AND is_reversal = 0 AND credit = 250.75 AND debit = 0", receiptEntryDocType, doc.Name).Scan(&credit); err != nil { t.Fatal(err) }
+	if credit != 1 { t.Fatalf("received-from credit entries = %d, want 1", credit) }
+
+	balance, err := service.GetBalance(ctx, "COMP-1", "CASH")
+	if err != nil { t.Fatal(err) }
+	if balance.DebitMinor != 25075 || balance.CreditMinor != 0 || balance.NetMinor != 25075 {
+		t.Fatalf("unexpected receipt cash balance: %+v", balance)
+	}
+
+	tx, err = db.BeginTx(ctx, nil)
+	if err != nil { t.Fatal(err) }
+	if err := service.reverseVoucher(ctx, tx, doc, receiptEntryDocType); err != nil { tx.Rollback(); t.Fatalf("reverse receipt: %v", err) }
+	if err := tx.Commit(); err != nil { t.Fatal(err) }
+
+	balance, err = service.GetBalance(ctx, "COMP-1", "CASH")
+	if err != nil { t.Fatal(err) }
+	if balance.NetMinor != 0 { t.Fatalf("cash balance after receipt reversal = %d, want 0", balance.NetMinor) }
+	var reversals int
+	if err := db.QueryRow("SELECT COUNT(*) FROM tbl_accountledgerentry WHERE voucher_type = ? AND voucher_no = ? AND is_reversal = 1 AND reversal_of IS NOT NULL", receiptEntryDocType, doc.Name).Scan(&reversals); err != nil { t.Fatal(err) }
+	if reversals != 2 { t.Fatalf("receipt reversal entries = %d, want 2", reversals) }
+}
+
+func TestPostReceiptRejectsInvalidValuesAndAccounts(t *testing.T) {
+	ctx := context.Background()
+	service, db := newAccountingTestService(t)
+	cases := []struct {
+		name string
+		mutate func(*documents.Document)
+	}{
+		{"zero amount", func(doc *documents.Document) { doc.Values["amount"] = float64(0) }},
+		{"negative amount", func(doc *documents.Document) { doc.Values["amount"] = float64(-1) }},
+		{"cash account is not cash or bank", func(doc *documents.Document) { doc.Values["cash_bank_account"] = "SALES" }},
+		{"group cash account", func(doc *documents.Document) { doc.Values["cash_bank_account"] = "GROUP" }},
+		{"inactive cash account", func(doc *documents.Document) { doc.Values["cash_bank_account"] = "INACTIVE" }},
+		{"different company", func(doc *documents.Document) { doc.Values["received_from_account"] = "OTHER" }},
+		{"same account", func(doc *documents.Document) { doc.Values["received_from_account"] = "CASH" }},
+	}
+	for _, test := range cases {
+		t.Run(test.name, func(t *testing.T) {
+			doc := receiptDocument()
+			test.mutate(doc)
+			tx, err := db.BeginTx(ctx, nil)
+			if err != nil { t.Fatal(err) }
+			err = service.postReceipt(ctx, tx, doc)
+			_ = tx.Rollback()
+			if err == nil { t.Fatal("expected receipt validation error") }
+			var count int
+			if err := db.QueryRow("SELECT COUNT(*) FROM tbl_accountledgerentry WHERE voucher_type = ?", receiptEntryDocType).Scan(&count); err != nil { t.Fatal(err) }
+			if count != 0 { t.Fatalf("invalid receipt wrote %d ledger entries", count) }
+		})
+	}
+}
+
+func TestReceiptEntryHooksAndGuards(t *testing.T) {
+	service, db := newAccountingTestService(t)
+	registry := hooks.NewRegistry()
+	if err := service.RegisterHooks(registry); err != nil { t.Fatal(err) }
+
+	ctx := context.Background()
+	doc := receiptDocument()
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil { t.Fatal(err) }
+	if err := registry.RunTransactional(ctx, tx, "before_submit", doc); err != nil { tx.Rollback(); t.Fatalf("receipt submit hook: %v", err) }
+	if err := tx.Commit(); err != nil { t.Fatal(err) }
+
+	submitted := &documents.Document{DocType: receiptEntryDocType, DocStatus: int(documents.DocStatusSubmitted)}
+	if err := registry.Run("before_update", submitted); err == nil { t.Fatal("submitted receipt updates should be blocked") }
+	if err := registry.Run("before_delete", submitted); err == nil { t.Fatal("submitted receipt deletion should be blocked") }
 }
