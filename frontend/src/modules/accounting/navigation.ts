@@ -1,4 +1,4 @@
-import { BookOpen, Calculator, LayoutDashboard } from "lucide-react";
+import { BookOpen, Calculator, LayoutDashboard, ReceiptText } from "lucide-react";
 import type { NavigationDefinition } from "../../core/navigation/types";
 
 export const accountingNavigation: NavigationDefinition[] = [
@@ -18,6 +18,12 @@ export const accountingNavigation: NavigationDefinition[] = [
         label: "Chart of Accounts",
         icon: BookOpen,
         to: "/accounting/chart-of-accounts",
+      },
+      {
+        id: "accounting-receipt-entry",
+        label: "Receipt Entry",
+        icon: ReceiptText,
+        to: "/accounting/receipt-entry",
       },
     ],
   },
