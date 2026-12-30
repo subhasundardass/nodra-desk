@@ -172,7 +172,7 @@ export function ReceiptEntryPage() {
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block space-y-1.5">
                 <span className="text-xs font-medium text-[#444]">Company <span className="text-red-600">*</span></span>
-                <select className="erp-input h-9 w-full px-2 text-xs" value={selectedCompany} onChange={(event) => { setCompany(event.target.value); setCashAccount(""); setReceivedFrom(""); }} disabled={busy || isSubmitted}>
+                <select className="erp-input h-9 w-full px-2 text-xs" value={selectedCompany} onChange={(event) => { setCompany(event.target.value); setCashAccount(""); setReceivedFrom(""); }} disabled={busy || Boolean(documentName)}>
                   <option value="">Select company</option>
                   {companies.map((item) => <option key={item.name} value={item.name}>{String(item.values.company_name ?? item.name)}</option>)}
                 </select>
