@@ -201,3 +201,64 @@ func TestPhysicalChildRowsRollbackWhenChildInsertFails(t *testing.T) {
 	if err := db.QueryRowContext(ctx,"SELECT COUNT(*) FROM tbl_order").Scan(&count); err != nil { t.Fatal(err) }
 	if count != 0 { t.Fatalf("parent insert was not rolled back: %d",count) }
 }
+
+
+func TestUpdateWithTransactionRollsBackDocumentAndSideEffects(t *testing.T) {
+	ctx := context.Background()
+	db, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	_, err = db.Exec(`CREATE TABLE tbl_contact (
+		id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, owner TEXT,
+		created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL,
+		revision INTEGER NOT NULL DEFAULT 1, docstatus INTEGER NOT NULL DEFAULT 0,
+		full_name TEXT
+	);
+	CREATE TABLE ledger_side_effect (id INTEGER PRIMARY KEY AUTOINCREMENT, value TEXT);`)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	repo := NewRepository(db, "sqlite")
+	definition := metadata.Definition{Name: "Contact", Module: "CRM", Fields: []metadata.Field{
+		{Fieldname: "full_name", Label: "Full Name", Fieldtype: "Data"},
+	}}
+	document := Document{DocType: "Contact", Name: "CONTACT-TX", Values: map[string]any{"full_name": "Before"}}
+	if err := repo.Create(ctx, definition, document); err != nil {
+		t.Fatalf("create document: %v", err)
+	}
+	document, err = repo.Get(ctx, definition, document.Name)
+	if err != nil {
+		t.Fatalf("get document: %v", err)
+	}
+	document.Values["full_name"] = "After"
+
+	expectedErr := errors.New("ledger posting rejected")
+	err = repo.UpdateWithTransaction(ctx, definition, document, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, "INSERT INTO ledger_side_effect(value) VALUES (?)", "posted"); err != nil {
+			return err
+		}
+		return expectedErr
+	})
+	if !errors.Is(err, expectedErr) {
+		t.Fatalf("UpdateWithTransaction() error = %v, want %v", err, expectedErr)
+	}
+
+	saved, err := repo.Get(ctx, definition, document.Name)
+	if err != nil {
+		t.Fatalf("get rolled-back document: %v", err)
+	}
+	if saved.Values["full_name"] != "Before" {
+		t.Fatalf("document value = %v, want rollback to Before", saved.Values["full_name"])
+	}
+	var count int
+	if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM ledger_side_effect").Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 0 {
+		t.Fatalf("transaction side effects = %d, want 0 after rollback", count)
+	}
+}
