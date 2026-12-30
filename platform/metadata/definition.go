@@ -295,7 +295,7 @@ func (d Definition) Validate() error {
 				add(path+".options", "must name a valid target DocType")
 			}
 
-		case "Dynamic Link":
+		case "DynamicLink":
 			option, ok := field.Options.(string)
 			if !ok || !fieldNamePattern.MatchString(option) {
 				add(path+".options", "must name the field that contains the target DocType")
@@ -330,7 +330,7 @@ func (d Definition) Validate() error {
 	}
 
 	for i, field := range d.Fields {
-		if field.Fieldtype != "Dynamic Link" {
+		if field.Fieldtype != "DynamicLink" {
 			continue
 		}
 		targetField, ok := field.Options.(string)
