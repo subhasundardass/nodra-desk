@@ -1,9 +1,13 @@
 package hooks
 
 import (
+	"context"
+	"database/sql"
 	"errors"
 	"reflect"
 	"testing"
+
+	_ "modernc.org/sqlite"
 )
 
 // TestRegistryRun verifies registered hooks execute in order.
@@ -109,5 +113,47 @@ func TestNilRegistry(t *testing.T) {
 
 	if err := registry.Run("document.create", nil); err == nil {
 		t.Fatal("Run() on nil registry should return an error")
+	}
+}
+
+
+func TestRegistryRunTransactional(t *testing.T) {
+	db, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	tx, err := db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+
+	registry := NewRegistry()
+	var executed []string
+	if err := registry.RegisterTransactional("before_submit", func(ctx context.Context, tx *sql.Tx, document any) error {
+		executed = append(executed, "first")
+		return nil
+	}); err != nil {
+		t.Fatalf("RegisterTransactional() error = %v", err)
+	}
+	if err := registry.RegisterTransactional("before_submit", func(ctx context.Context, tx *sql.Tx, document any) error {
+		executed = append(executed, "second")
+		return nil
+	}); err != nil {
+		t.Fatalf("RegisterTransactional() error = %v", err)
+	}
+	if err := registry.RunTransactional(context.Background(), tx, "before_submit", nil); err != nil {
+		t.Fatalf("RunTransactional() error = %v", err)
+	}
+	if !reflect.DeepEqual(executed, []string{"first", "second"}) {
+		t.Fatalf("executed = %v, want [first second]", executed)
+	}
+}
+
+func TestRegistryRunTransactionalRequiresTransaction(t *testing.T) {
+	registry := NewRegistry()
+	if err := registry.RunTransactional(context.Background(), nil, "before_submit", nil); err == nil {
+		t.Fatal("RunTransactional() should reject a nil SQL transaction")
 	}
 }
