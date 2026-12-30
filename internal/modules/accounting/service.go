@@ -279,7 +279,7 @@ func (s *Service) reverseVoucher(ctx context.Context, tx *sql.Tx, doc *documents
 		return err
 	}
 	if len(originals) == 0 {
-		return fmt.Errorf("cannot cancel %s %q: no original account ledger entries were found", accountTransactionDocType, doc.Name)
+		return fmt.Errorf("cannot cancel %s %q: no original account ledger entries were found", voucherType, doc.Name)
 	}
 
 	var reversed int
@@ -290,7 +290,7 @@ func (s *Service) reverseVoucher(ctx context.Context, tx *sql.Tx, doc *documents
 		return fmt.Errorf("check existing reversal entries: %w", err)
 	}
 	if reversed != 0 {
-		return fmt.Errorf("reversal entries already exist for %s %q", accountTransactionDocType, doc.Name)
+		return fmt.Errorf("reversal entries already exist for %s %q", voucherType, doc.Name)
 	}
 
 	for _, original := range originals {
@@ -300,7 +300,7 @@ func (s *Service) reverseVoucher(ctx context.Context, tx *sql.Tx, doc *documents
 		}
 		if err := s.insertLedgerEntry(ctx, tx, ledgerInsert{
 			name: name, owner: doc.Owner, company: original.company, account: original.account,
-			postingDate: original.postingDate, voucherType: accountTransactionDocType,
+			postingDate: original.postingDate, voucherType: voucherType,
 			voucherNo: doc.Name, detailNo: original.detailNo, debit: original.credit,
 			credit: original.debit, isReversal: true, reversalOf: original.name,
 			remarks: "Reversal of " + original.name,
