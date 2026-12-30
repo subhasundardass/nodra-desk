@@ -124,7 +124,7 @@ func (r *Runtime) validateValues(
 			continue
 		}
 
-		if err := r.validateFieldValue(ctx, field, value, path); err != nil {
+		if err := r.validateFieldValue(ctx, field, value, path, values); err != nil {
 			return err
 		}
 	}
@@ -137,6 +137,7 @@ func (r *Runtime) validateFieldValue(
 	field metadata.Field,
 	value any,
 	path string,
+	values map[string]any,
 ) error {
 	switch field.Fieldtype {
 	case "Data", "SmallText", "Text":
@@ -178,6 +179,37 @@ func (r *Runtime) validateFieldValue(
 				name,
 				err,
 			)
+		}
+
+	case "Dynamic Link":
+		name, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("%s: must be a document name", path)
+		}
+
+		targetField, ok := field.Options.(string)
+		if !ok || strings.TrimSpace(targetField) == "" {
+			return fmt.Errorf("%s: Dynamic Link field has no valid target field", path)
+		}
+		target, ok := values[targetField].(string)
+		if !ok || strings.TrimSpace(target) == "" {
+			return fmt.Errorf("%s: target DocType field %q must be selected", path, targetField)
+		}
+		if r.metadata == nil {
+			return errors.New("runtime metadata service is required for Dynamic Link validation")
+		}
+		published, err := r.metadata.GetPublished(target)
+		if err != nil || published.Definition.IsChild || published.Definition.IsVirtual || published.Definition.IsSingle {
+			return fmt.Errorf("%s: target DocType %q is not a linkable DocType", path, target)
+		}
+		if r.documents == nil {
+			return errors.New("runtime document service is required for Dynamic Link validation")
+		}
+		if _, err := r.getDocument(ctx, target, name); err != nil {
+			if errors.Is(err, documents.ErrNotFound) {
+				return fmt.Errorf("%s: referenced %s document %q: %w", path, target, name, err)
+			}
+			return fmt.Errorf("%w: %s: failed to validate linked %s document %q: %w", ErrInfrastructure, path, target, name, err)
 		}
 
 	case "Select":
