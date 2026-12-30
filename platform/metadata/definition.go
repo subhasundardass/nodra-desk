@@ -295,6 +295,12 @@ func (d Definition) Validate() error {
 				add(path+".options", "must name a valid target DocType")
 			}
 
+		case "Dynamic Link":
+			option, ok := field.Options.(string)
+			if !ok || !fieldNamePattern.MatchString(option) {
+				add(path+".options", "must name the field that contains the target DocType")
+			}
+
 		case "Select":
 			options, ok := field.Options.([]string)
 			if !ok || len(options) == 0 {
@@ -320,6 +326,19 @@ func (d Definition) Validate() error {
 			(field.Fieldtype != "Float" && field.Fieldtype != "Currency" ||
 				*field.Precision < 0 || *field.Precision > 12) {
 			add(path+".precision", "is supported only for Float or Currency and must be between 0 and 12")
+		}
+	}
+
+	for i, field := range d.Fields {
+		if field.Fieldtype != "Dynamic Link" {
+			continue
+		}
+		targetField, ok := field.Options.(string)
+		if !ok || !fieldNamePattern.MatchString(targetField) {
+			continue
+		}
+		if fieldTypes[targetField] != "Select" {
+			add(fmt.Sprintf("fields[%d].options", i), "must refer to a Select field containing the target DocType")
 		}
 	}
 
