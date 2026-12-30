@@ -112,8 +112,8 @@ func (m *Mapper) Map(definition metadata.Definition) (DocTypeSchema, error) {
 			Name: columnName, Fieldname: field.Fieldname, DataType: dataType,
 			Nullable: !field.Required, Default: field.Default,
 		})
-		if field.Fieldtype == "Link" || field.InStandardFilter {
-			if err := appendIndex(IndexSchema{Name: indexName(tableName, columnName), Columns: []string{columnName}}); err != nil {
+		if field.Unique || field.Fieldtype == "Link" || field.InStandardFilter {
+			if err := appendIndex(IndexSchema{Name: indexName(tableName, columnName), Columns: []string{columnName}, Unique: field.Unique}); err != nil {
 				return DocTypeSchema{}, err
 			}
 		}
@@ -163,6 +163,9 @@ func (m *Mapper) MapChild(definition metadata.Definition) (TableSchema, error) {
 			Name: columnName, Fieldname: field.Fieldname, DataType: dataType,
 			Nullable: !field.Required, Default: field.Default,
 		})
+		if field.Unique {
+			table.Indexes = append(table.Indexes, IndexSchema{Name: indexName(tableName, columnName), Columns: []string{columnName}, Unique: true})
+		}
 	}
 	table.Indexes = []IndexSchema{
 		{Name: indexName(tableName, childParentIDColumn), Columns: []string{childParentIDColumn}},
