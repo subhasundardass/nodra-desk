@@ -40,6 +40,7 @@ func init() {
 		{Name: "SmallText", Kind: FieldTypeScalar, SchemaType: "text", StorageType: "text", Searchable: true, Filterable: true},
 		{Name: "Text", Kind: FieldTypeScalar, SchemaType: "text", StorageType: "text", Searchable: true, Filterable: true},
 		{Name: "Link", Kind: FieldTypeRelation, SchemaType: "text", StorageType: "text", Searchable: true, Filterable: true},
+		{Name: "Dynamic Link", Kind: FieldTypeRelation, SchemaType: "text", StorageType: "text", Searchable: true, Filterable: true},
 		{Name: "Date", Kind: FieldTypeScalar, SchemaType: "date", StorageType: "date", Filterable: true},
 		{Name: "Select", Kind: FieldTypeScalar, SchemaType: "text", StorageType: "text", Searchable: true, Filterable: true},
 		{Name: "Table", Kind: FieldTypeChildTable, StorageType: "relation"},
