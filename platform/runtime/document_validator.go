@@ -181,7 +181,7 @@ func (r *Runtime) validateFieldValue(
 			)
 		}
 
-	case "Dynamic Link":
+	case "DynamicLink":
 		name, ok := value.(string)
 		if !ok {
 			return fmt.Errorf("%s: must be a document name", path)
