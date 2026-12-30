@@ -10,8 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"crypto/sha256"
-	"encoding/hex"
 
 	"github.com/incurl/nodra-desk/platform/documents"
 	"github.com/incurl/nodra-desk/platform/hooks"
@@ -478,8 +476,3 @@ func formatMinor(value int64) string {
 	return formatted
 }
 
-// EntryKey returns a stable opaque identifier for diagnostics and test fixtures.
-func EntryKey(value string) string {
-	sum := sha256.Sum256([]byte(value))
-	return hex.EncodeToString(sum[:8])
-}
