@@ -1,0 +1,52 @@
+{
+  "name": "AccountTransaction",
+  "module": "Accounting",
+  "description": "Double-entry accounting transaction containing debit and credit ledger lines.",
+  "naming_rule": "series",
+  "naming_series": "JV-YY-#####",
+  "is_submittable": true,
+  "title_field": "name",
+  "search_fields": [
+    "name",
+    "company",
+    "posting_date",
+    "reference_number"
+  ],
+  "fields": [
+    {
+      "fieldname": "company",
+      "label": "Company",
+      "fieldtype": "Link",
+      "options": "Company",
+      "reqd": true,
+      "in_list_view": true,
+      "in_standard_filter": true
+    },
+    {
+      "fieldname": "posting_date",
+      "label": "Posting Date",
+      "fieldtype": "Date",
+      "reqd": true,
+      "in_list_view": true,
+      "in_standard_filter": true
+    },
+    {
+      "fieldname": "items",
+      "label": "Accounts",
+      "fieldtype": "Table",
+      "options": "AccountTransactionItem",
+      "reqd": true
+    },
+    {
+      "fieldname": "reference_number",
+      "label": "Reference Number",
+      "fieldtype": "Data",
+      "in_list_view": true
+    },
+    {
+      "fieldname": "remarks",
+      "label": "Remarks",
+      "fieldtype": "SmallText"
+    }
+  ]
+}
