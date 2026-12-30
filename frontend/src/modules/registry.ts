@@ -1,5 +1,6 @@
 import type { NavigationDefinition } from "../core/navigation/types";
 import { accountingModule } from "./accounting";
+import { baseModule } from "./base";
 
 /**
  * A business module owns its pages, data access, components and navigation.
@@ -15,4 +16,7 @@ export interface ApplicationModule {
  * Business modules are registered independently from Nodra Desk system
  * navigation. Each module owns its navigation and page implementations.
  */
-export const registeredModules: ApplicationModule[] = [accountingModule];
+export const registeredModules: ApplicationModule[] = [
+  baseModule,
+  accountingModule,
+];
