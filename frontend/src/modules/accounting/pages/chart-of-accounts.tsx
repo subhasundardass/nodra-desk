@@ -91,7 +91,7 @@ export function ChartOfAccountsPage() {
               <option value="">Select company</option>
               {companies.map((company) => <option key={company.name} value={company.name}>{String(company.values.company_name ?? company.name)}</option>)}
             </select>
-            <Link to="/doctype-form" search={{ doctype: "Account", name: undefined }} className="inline-flex h-9 items-center gap-1.5 rounded bg-[#242424] px-3 text-xs font-medium text-white hover:bg-[#444]"><Plus size={14} /> New Account</Link>
+            <Link to="/doctype-form" search={{ doctype: "Account", name: undefined, company: companyName }} className="inline-flex h-9 items-center gap-1.5 rounded bg-[#242424] px-3 text-xs font-medium text-white hover:bg-[#444]"><Plus size={14} /> New Account</Link>
           </div>
         </div>
         {companiesQuery.isLoading ? <p className="p-5 text-xs text-[#777]">Loading companies…</p> :
