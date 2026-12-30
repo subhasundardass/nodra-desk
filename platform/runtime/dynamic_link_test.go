@@ -2,7 +2,6 @@ package runtime
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"testing"
 
@@ -44,7 +43,7 @@ func TestRuntimeValidateDynamicLinkRequiresSelectedTarget(t *testing.T) {
 		"party",
 		map[string]any{"party_type": ""},
 	)
-	if !errors.Is(err, ErrValidation) && (err == nil || !strings.Contains(err.Error(), "must be selected")) {
+	if err == nil || !strings.Contains(err.Error(), "must be selected") {
 		t.Fatalf("Dynamic Link validation error = %v, want missing target field error", err)
 	}
 }
